@@ -33,8 +33,8 @@ import {
     radians,
     seconds,
 } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
-import { getRngFromSeed, normalRandom, uniformRandBool } from "@cosmos-journeyer/random";
+import type { AerosolModel, Meters } from "@cosmos-journeyer/physics";
+import { getRngFromSeed, normalRandom, randRange, uniformRandBool } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { getCelestialBodyRadius } from "@cosmos-journeyer/universe-model";
 import type {
@@ -173,6 +173,7 @@ export function generateTelluricPlanetModel(
                                 ["O2", 0.21],
                                 ["Ar", 0.01],
                             ],
+                  aerosols: generateAerosols(ocean !== null, rng),
               }
             : null;
 
@@ -225,5 +226,24 @@ export function generateTelluricPlanetModel(
         ocean,
         atmosphere,
         magneticField: generateTelluricMagneticFieldModel(radius, 0.5, rng),
+    };
+}
+
+/**
+ * Generates marine aerosols for ocean worlds or dust aerosols for dry worlds.
+ * @param hasOcean Whether the world has an ocean.
+ * @param rng Seeded random generator.
+ * @returns Aerosol properties with particle radius in metres.
+ */
+function generateAerosols(hasOcean: boolean, rng: ReturnType<typeof getRngFromSeed>): AerosolModel {
+    if (hasOcean) {
+        return { tau550: 0.05, settlingCoefficient: 0.15, particleRadius: 0.5e-6, angstromExponent: 0 };
+    }
+
+    return {
+        tau550: randRange(0.1, 2, rng, GenerationSteps.AEROSOL_TAU_550),
+        settlingCoefficient: randRange(0.15, 0.3, rng, GenerationSteps.AEROSOL_SETTLING_COEFFICIENT),
+        particleRadius: randRange(0.5e-6, 3e-6, rng, GenerationSteps.AEROSOL_PARTICLE_RADIUS),
+        angstromExponent: randRange(0, 1, rng, GenerationSteps.AEROSOL_ANGSTROM_EXPONENT),
     };
 }
