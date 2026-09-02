@@ -38,6 +38,7 @@ import {
     kelvin,
     kilograms,
     meters,
+    pascals,
     radians,
     seconds,
     squareMeters,
@@ -196,8 +197,13 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             depth: meters(10e3),
         },
         atmosphere: {
-            pressure: barToPascal(1.2),
+            seaLevelPressure: barToPascal(1.2),
             greenHouseEffectFactor: 1,
+            gasMix: [
+                ["N2", 0.78],
+                ["O2", 0.21],
+                ["Ar", 0.01],
+            ],
         },
         clouds: {
             color: { r: 0.9, g: 0.9, b: 0.9 },
@@ -420,8 +426,12 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             p: 2,
         },
         atmosphere: {
-            pressure: barToPascal(1),
+            seaLevelPressure: pascals(100_000),
             greenHouseEffectFactor: 1,
+            gasMix: [
+                ["H2", 0.9],
+                ["He", 0.1],
+            ],
         },
         magneticField: {
             north: { latitude: degreesToRadians(80), longitude: radians(0) },

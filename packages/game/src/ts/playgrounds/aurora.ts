@@ -23,6 +23,10 @@ import {
     astronomicalUnitToMeters,
     degreesToRadians,
     EarthMagneticDipoleMoment,
+    EarthMass,
+    EarthRadius,
+    EarthSeaLevelPressure,
+    kilograms,
     meters,
     radians,
     SolarMass,
@@ -59,6 +63,7 @@ export async function createAuroraScene(
     scene.useRightHandedSystem = true;
 
     const planetRadius = meters(1000e3);
+    const planetMass = kilograms(EarthMass * (planetRadius / EarthRadius) ** 2);
 
     const controls = new DefaultControls(scene);
     controls.speed = 500e3;
@@ -104,7 +109,15 @@ export async function createAuroraScene(
             emitsLight: false,
         },
         {
-            atmosphere: new AtmosphereUniforms(planetRadius, 100e3),
+            atmosphere: new AtmosphereUniforms(planetRadius, planetMass, 298, {
+                seaLevelPressure: EarthSeaLevelPressure,
+                greenHouseEffectFactor: 0.5,
+                gasMix: [
+                    ["N2", 0.78],
+                    ["O2", 0.21],
+                    ["Ar", 0.01],
+                ],
+            }),
             rings: null,
         },
         { stellarObjects: [light], shadowCasters: [] },

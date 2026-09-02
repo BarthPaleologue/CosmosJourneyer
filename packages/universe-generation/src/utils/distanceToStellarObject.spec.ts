@@ -105,7 +105,8 @@ describe("distanceToStellarObject", () => {
                 rings: null,
                 atmosphere: {
                     greenHouseEffectFactor: 1,
-                    pressure: pascals(1),
+                    seaLevelPressure: pascals(100_000),
+                    gasMix: [["H2", 1]],
                 },
                 magneticField: {
                     north: { latitude: radians(Math.PI / 2), longitude: radians(0) },
