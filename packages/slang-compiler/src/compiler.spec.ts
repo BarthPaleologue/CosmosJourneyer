@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, expect, test } from "vitest";
 
@@ -13,6 +14,36 @@ beforeAll(async () => {
 });
 afterAll(() => {
     compiler.dispose();
+});
+
+test.each([
+    { name: "buildTerrainChunk", groups: [8, 8, 1], resource: "positions", access: "readWrite" },
+    { name: "computeTerrainHeights", groups: [64, 1, 1], resource: "coordinates", access: undefined },
+])("reflects $name before and after WGSL emission", ({ name, groups, resource, access }) => {
+    const path = fileURLToPath(new URL(`../../game/src/shaders/compute/terrain/${name}.slang`, import.meta.url));
+    const options = { path, source: readFileSync(path, "utf8"), target: "WGSL" } as const;
+    const linked = compiler.compile({ ...options, mode: "link" });
+    const emitted = compiler.compile(options);
+    expect(compiler.version).toBe("2026.19");
+    expect(linked.kind).toBe("shader");
+    if (linked.kind !== "shader" || emitted.kind !== "shader") {
+        throw new Error(JSON.stringify({ linked, emitted }));
+    }
+    expect(linked.code).toBeUndefined();
+    expect(emitted.code).toContain("@compute");
+    expect(linked.reflection).toEqual(emitted.reflection);
+    expect(emitted.dependencies).toEqual([join(path, "../proceduralTerrain.slang")]);
+    expect(linked.reflection.parameters).toHaveLength(3);
+    const first = linked.reflection.parameters[0];
+    expect(first).toMatchObject({
+        name: resource,
+        binding: { kind: "descriptorTableSlot", index: 0 },
+        type: { kind: "resource", baseShape: "structuredBuffer" },
+    });
+    if (access !== undefined) {
+        expect(first).toMatchObject({ type: { access } });
+    }
+    expect(linked.reflection.entryPoints).toMatchObject([{ name: "main", stage: "compute", threadGroupSize: groups }]);
 });
 
 test("links two entry points and refreshes imports and nested includes across compilations", () => {

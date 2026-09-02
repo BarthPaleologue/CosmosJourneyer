@@ -19,7 +19,7 @@
     },
     "license": "AGPL-3.0-only",
     "author": {
-        "name": "Barth\u00e9lemy Pal\u00e9ologue",
+        "name": "Barthélemy Paléologue",
         "email": "barth.paleologue@cosmosjourneyer.com",
         "url": "https://barth.paleologue.fr"
     },
@@ -68,7 +68,6 @@
         "manifold-3d": "3.5.5",
         "markdown-it": "15.0.3",
         "qrcode": "1.5.4",
-        "terrain-generation": "workspace:^",
         "zod": "catalog:"
     },
     "devDependencies": {
@@ -88,7 +87,6 @@
         "typescript": "catalog:",
         "vite": "catalog:",
         "vite-plugin-glsl": "1.6.4",
-        "vite-plugin-wasm": "3.6.0",
         "vitest": "catalog:"
     }
 }

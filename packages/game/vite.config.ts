@@ -3,11 +3,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import basicSsl from "@vitejs/plugin-basic-ssl";
-import { defineConfig } from "vite";
-import type { Plugin } from "vite";
-import glsl from "vite-plugin-glsl";
-import wasm from "vite-plugin-wasm";
 import slang from "slang-vite-loader";
+import { defineConfig } from "vite";
+import glsl from "vite-plugin-glsl";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,14 +66,7 @@ export default defineConfig(({ mode }) => {
             }),
             slang({ target: "WGSL" }),
             glsl(),
-            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unsafe-type-assertion -- The wasm plugin ships its own Plugin type from a different Vite copy.
-            wasm() as Plugin,
         ],
-        worker: {
-            format: "es",
-            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unsafe-type-assertion -- The wasm plugin ships its own Plugin type from a different Vite copy.
-            plugins: () => [wasm() as Plugin],
-        },
         assetsInclude: ["**/*.env", "**/*.babylon", "**/*.glb", "**/*.wasm"],
         build: {
             outDir: "dist",

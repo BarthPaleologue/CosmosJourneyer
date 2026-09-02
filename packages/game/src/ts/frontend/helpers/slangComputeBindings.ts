@@ -1,57 +1,45 @@
 //  This file is part of Cosmos Journeyer
 //  SPDX-License-Identifier: AGPL-3.0-only
 
-import type {
-    ComputeBindingLocation,
-    ComputeBindingMapping,
-} from "@babylonjs/core/Engines/Extensions/engine.computeShader";
-import { err, ok } from "@cosmos-journeyer/typescript";
-import type { Result } from "@cosmos-journeyer/typescript";
+import type { StorageBuffer } from "@babylonjs/core/Buffers/storageBuffer";
+import type { ComputeShader } from "@babylonjs/core/Compute/computeShader";
+import type { ComputeBindingMapping } from "@babylonjs/core/Engines/Extensions/engine.computeShader";
 
-interface SlangReflection {
+type SlangBindings = {
     readonly parameters: ReadonlyArray<{
-        readonly name?: string;
-        readonly binding?: {
-            readonly kind: string;
-            readonly index?: number | string;
-            readonly space?: number | string;
-        };
-        readonly type: { readonly kind: string };
+        readonly name: string;
+        readonly binding: { readonly index: number; readonly space?: number };
+        readonly type: { readonly kind: string; readonly baseShape?: string };
     }>;
+};
+
+export type SlangStorageBuffers<Reflection extends SlangBindings> = {
+    [Parameter in Reflection["parameters"][number] as Parameter["name"]]: Parameter["type"] extends {
+        kind: "resource";
+        baseShape: "structuredBuffer";
+    }
+        ? StorageBuffer
+        : never;
+};
+
+/**
+ * Maps validated Slang descriptor slots to Babylon binding locations.
+ * @param reflection The generated shader reflection.
+ * @returns The descriptor groups and indices Babylon uses to bind resources.
+ */
+export function createComputeBindingMappingFromSlang(reflection: SlangBindings): ComputeBindingMapping {
+    return Object.fromEntries(
+        reflection.parameters.map(({ name, binding }) => [name, { group: binding.space ?? 0, binding: binding.index }]),
+    );
 }
 
 /**
- * Maps reflected Slang resources to Babylon compute shader bindings.
- * @param reflection Slang shader reflection metadata.
- * @returns Binding locations, or an error for an unnamed resource or invalid descriptor binding.
+ * Applies a set of storage buffers checked against the shader's generated interface.
+ * @param shader The receiving Babylon compute shader.
+ * @param buffers The storage buffers by reflected binding name.
  */
-export function createComputeBindingMappingFromSlang(
-    reflection: SlangReflection,
-): Result<ComputeBindingMapping, Error> {
-    const entries: Array<readonly [string, ComputeBindingLocation]> = [];
-
-    for (const parameter of reflection.parameters) {
-        if (parameter.type.kind !== "resource") {
-            continue;
-        }
-        if (parameter.name === undefined) {
-            return err(new Error("Slang reflection contains an unnamed resource"));
-        }
-        if (parameter.binding?.kind !== "descriptorTableSlot" || typeof parameter.binding.index !== "number") {
-            return err(new Error(`Slang resource '${parameter.name}' has no descriptor table binding`));
-        }
-        if (parameter.binding.space !== undefined && typeof parameter.binding.space !== "number") {
-            return err(new Error(`Slang resource '${parameter.name}' has an invalid descriptor set`));
-        }
-
-        entries.push([
-            parameter.name,
-            {
-                group: parameter.binding.space ?? 0,
-                binding: parameter.binding.index,
-            },
-        ]);
+export function bindStorageBuffers(shader: ComputeShader, buffers: Readonly<Record<string, StorageBuffer>>): void {
+    for (const [name, buffer] of Object.entries(buffers)) {
+        shader.setStorageBuffer(name, buffer);
     }
-
-    return ok(Object.fromEntries(entries));
 }
