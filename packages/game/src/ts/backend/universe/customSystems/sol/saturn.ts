@@ -18,7 +18,7 @@
 import {
     degreesToRadians,
     durationToSeconds,
-    EarthSeaLevelPressure,
+    pascals,
     kilograms,
     SaturnMagneticDipoleMoment,
     meters,
@@ -56,8 +56,12 @@ export function getSaturnModel(parentIds: ReadonlyArray<OrbitalObjectId>): GasPl
             p: 2,
         },
         atmosphere: {
-            pressure: EarthSeaLevelPressure,
+            seaLevelPressure: pascals(100_000),
             greenHouseEffectFactor: 0.5,
+            gasMix: [
+                ["H2", 0.9],
+                ["He", 0.1],
+            ],
         },
         magneticField: {
             north: { latitude: degreesToRadians(90), longitude: radians(0) },

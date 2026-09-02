@@ -28,6 +28,7 @@ import {
     UranusMagneticDipoleMoment,
     NeptuneMagneticDipoleMoment,
     meters,
+    pascals,
     radians,
 } from "@cosmos-journeyer/physics";
 import type {
@@ -107,7 +108,7 @@ export function getSolSystemModel(): StarSystemModel {
         type: "telluricPlanet",
         magneticField: null,
         radius: meters(6_051.8e3),
-        mass: kilograms(4.8e20),
+        mass: kilograms(4.865e24),
         spin: {
             siderealPeriod: durationToSeconds({ days: 243.0226 }),
             axialTilt: degreesToRadians(177.36),
@@ -147,8 +148,12 @@ export function getSolSystemModel(): StarSystemModel {
         },
         rings: null,
         atmosphere: {
-            pressure: barToPascal(93),
+            seaLevelPressure: barToPascal(93),
             greenHouseEffectFactor: 0.99,
+            gasMix: [
+                ["CO2", 0.96],
+                ["N2", 0.04],
+            ],
         },
         clouds: {
             layerRadius: meters(6_051.8e3 + 10e3),
@@ -216,8 +221,13 @@ export function getSolSystemModel(): StarSystemModel {
         },
         rings: null,
         atmosphere: {
-            pressure: barToPascal(1),
+            seaLevelPressure: barToPascal(1),
             greenHouseEffectFactor: 0.5,
+            gasMix: [
+                ["N2", 0.78],
+                ["O2", 0.21],
+                ["Ar", 0.01],
+            ],
         },
         clouds: {
             layerRadius: meters(6_371e3 + 30e3),
@@ -332,8 +342,14 @@ export function getSolSystemModel(): StarSystemModel {
             mountains_frequency: 0,
         },
         atmosphere: {
-            pressure: barToPascal(0.006),
+            seaLevelPressure: barToPascal(0.006),
             greenHouseEffectFactor: 0.1,
+            gasMix: [
+                ["CO2", 0.95],
+                ["N2", 0.03],
+                ["Ar", 0.01],
+                ["O2", 0.01],
+            ],
         },
         rings: null,
         clouds: null,
@@ -378,8 +394,13 @@ export function getSolSystemModel(): StarSystemModel {
             textureId: "uranus",
         },
         atmosphere: {
-            pressure: barToPascal(0.1),
+            seaLevelPressure: pascals(100_000),
             greenHouseEffectFactor: 0.5,
+            gasMix: [
+                ["H2", 0.83],
+                ["He", 0.15],
+                ["CH4", 0.02],
+            ],
         },
         rings: {
             innerRadius: meters(50_724e3),
@@ -423,8 +444,13 @@ export function getSolSystemModel(): StarSystemModel {
             textureId: "neptune",
         },
         atmosphere: {
-            pressure: barToPascal(0.1),
+            seaLevelPressure: pascals(100_000),
             greenHouseEffectFactor: 0.7,
+            gasMix: [
+                ["H2", 0.8],
+                ["He", 0.19],
+                ["CH4", 0.01],
+            ],
         },
         rings: null,
         seed: 0,
