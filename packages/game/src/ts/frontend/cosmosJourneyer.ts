@@ -440,7 +440,7 @@ export class CosmosJourneyer {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const engineResult = createRenderingEngine(canvas);
+        const engineResult = await createRenderingEngine(canvas);
         if (!engineResult.success) {
             return engineResult;
         }
