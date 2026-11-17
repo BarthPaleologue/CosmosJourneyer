@@ -97,6 +97,7 @@ describe("space telescope module in Vesta", () => {
                 registerContainer: vi.fn(),
             },
             systemEntities: {
+                registerDiscovery: vi.fn(),
                 registerAuthored: vi.fn(),
                 registerProcedural,
                 registerUpdate,

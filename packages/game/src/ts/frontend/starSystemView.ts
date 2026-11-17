@@ -99,7 +99,7 @@ import { DepthRendererManager } from "./helpers/depthRendererManager";
 import { setCollisionsEnabled } from "./helpers/havok";
 import { InteractionSystem } from "./inputs/interaction/interactionSystem";
 import type { Player } from "./player/player";
-import { isScannerInRange } from "./spaceship/components/discoveryScanner";
+import { isScannerInRange, toScannableObject } from "./spaceship/components/discoveryScanner";
 import type { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import type { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import {
@@ -1302,13 +1302,24 @@ export class StarSystemView implements View {
         this.spaceshipControls.setClosestLandableFacility(starSystem.getLandableFacilityById(nearestObject.id) ?? null);
 
         const shipDiscoveryScanner = spaceship.getInternals().getDiscoveryScanner();
-        if (
-            shipDiscoveryScanner !== null &&
-            isScannerInRange(shipDiscoveryScanner, spaceship.getTransform().getAbsolutePosition(), nearestCelestialBody)
-        ) {
+        const scannableObjects = starSystem.getCelestialBodies().map(toScannableObject);
+        for (const entity of starSystem.getSystemEntities()) {
+            const scannable = this.systemEntityProcessors.discovery.dispatch(entity);
+            if (scannable !== null) {
+                scannableObjects.push(scannable);
+            }
+        }
+        const scanPosition = spaceship.getTransform().getAbsolutePosition();
+        const nearestScannable = scannableObjects.reduce((nearest, object) =>
+            Vector3.Distance(scanPosition, object.getTransform().getAbsolutePosition()) - object.getBoundingRadius() <
+            Vector3.Distance(scanPosition, nearest.getTransform().getAbsolutePosition()) - nearest.getBoundingRadius()
+                ? object
+                : nearest,
+        );
+        if (shipDiscoveryScanner !== null && isScannerInRange(shipDiscoveryScanner, scanPosition, nearestScannable)) {
             const universeId: UniverseObjectId = {
                 systemCoordinates: starSystem.model.coordinates,
-                idInSystem: nearestCelestialBody.model.id,
+                idInSystem: nearestScannable.id,
             };
 
             const isNewDiscovery = this.player.addVisitedObjectIfNew(universeId);
@@ -1317,7 +1328,7 @@ export class StarSystemView implements View {
                     "exploration",
                     "success",
                     this.t("notifications:newDiscovery", {
-                        objectName: nearestCelestialBody.model.name,
+                        objectName: nearestScannable.name,
                     }),
                     15_000,
                 );
