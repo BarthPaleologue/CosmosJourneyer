@@ -142,7 +142,6 @@ export async function createCharacterDemoScene(
     scene.onBeforeRenderObservable.add(() => {
         gravitySystem.update([
             {
-                name: "Planet",
                 mass: kilograms(100000),
                 position: ground.position,
                 radius: groundRadius,

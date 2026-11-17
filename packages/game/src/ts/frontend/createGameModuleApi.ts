@@ -69,6 +69,9 @@ export function createGameModuleApi(
             registerSpatialGeometry: (type, getGeometry) => {
                 systemEntityProcessors.spatialGeometry.register(type, getGeometry);
             },
+            registerGravitySource: (type, getSource) => {
+                systemEntityProcessors.gravitySources.register(type, getSource);
+            },
             registerDiscovery: (type, getObject) => {
                 systemEntityProcessors.discovery.register(type, getObject);
             },

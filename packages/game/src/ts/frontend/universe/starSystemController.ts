@@ -532,14 +532,18 @@ export class StarSystemController {
             }
         }
 
-        this.gravitySystem.update(
-            this.getCelestialBodies().map((body) => ({
-                name: body.model.name,
-                radius: body.getBoundingRadius(),
-                position: body.getTransform().getAbsolutePosition(),
-                mass: body.model.mass,
-            })),
-        );
+        const gravitySources = this.getCelestialBodies().map((body) => ({
+            mass: body.model.mass,
+            radius: body.getBoundingRadius(),
+            position: body.getTransform().getAbsolutePosition(),
+        }));
+        for (const entity of this.systemEntities) {
+            const source = this.systemEntityProcessors.gravitySources.dispatch(entity);
+            if (source !== null) {
+                gravitySources.push(source);
+            }
+        }
+        this.gravitySystem.update(gravitySources);
 
         this.floatingOriginSystem.update(cameraPosition);
 

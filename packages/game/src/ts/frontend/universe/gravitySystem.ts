@@ -22,11 +22,11 @@ import type { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Kilograms, Meters } from "@cosmos-journeyer/physics";
 
-type CelestialBody = {
-    name: string;
+export type GravitySource = {
+    /** Mass in kilograms. */
+    mass: Kilograms;
     position: Vector3;
     radius: Meters;
-    mass: Kilograms;
 };
 
 export class GravitySystem {
@@ -60,7 +60,7 @@ export class GravitySystem {
         return this.filterPhysicsBodies(this.scene.meshes).concat(this.filterPhysicsBodies(this.scene.transformNodes));
     }
 
-    private computeGravity(body: PhysicsBody, celestialBodies: ReadonlyArray<CelestialBody>): Vector3 {
+    private computeGravity(body: PhysicsBody, celestialBodies: ReadonlyArray<GravitySource>): Vector3 {
         const objectMass = body.getMassProperties().mass;
         if (objectMass === undefined || objectMass === 0) {
             return Vector3.Zero();
@@ -83,7 +83,7 @@ export class GravitySystem {
         return totalForce;
     }
 
-    public update(celestialBodies: ReadonlyArray<CelestialBody>): void {
+    public update(celestialBodies: ReadonlyArray<GravitySource>): void {
         for (const physicsBody of this.getPhysicsBodies()) {
             const gravity = this.computeGravity(physicsBody, celestialBodies);
             physicsBody.applyForce(gravity, physicsBody.getObjectCenterWorld());
