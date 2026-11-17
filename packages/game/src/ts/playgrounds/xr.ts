@@ -41,6 +41,7 @@ import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
 import { ItemPool } from "@/utils/itemPool";
 
+import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
 
@@ -133,17 +134,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Julia set. */
     function createJulia(): TransformNode {
         const juliaModel = generateJuliaSetModel("julia", Math.random() * 100_000, "XR Anomaly", []);
-        const julia = new EmptyCelestialBody(juliaModel, scene);
+        const julia = new JuliaSet(juliaModel, scene, depthRendererManager);
+        setupAnomaly(julia);
         julia.getTransform().scalingDeterminant = 1 / 400e3;
         const ringsUniforms = createAnomalyRings(julia.getTransform(), julia.getBoundingRadius());
 
         const juliaPP = new CelestialBodyUberShaderPass(
             {
                 transform: julia.getTransform(),
-                boundingRadius: julia.getBoundingRadius(),
+                boundingRadius: julia.getBoundingRadius() * julia.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: juliaModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,

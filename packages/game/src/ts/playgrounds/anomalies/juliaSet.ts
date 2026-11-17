@@ -22,8 +22,8 @@ import { generateJuliaSetModel } from "@cosmos-journeyer/universe-generation";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
-import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
+
+import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
 
 /**
  * @param engine - Rendering engine.
@@ -45,7 +45,7 @@ export async function createJuliaSetScene(
     camera.wheelPrecision /= 30e3;
     camera.maxZ = 10e7;
 
-    const light = new DirectionalLight("anomalyLight", new Vector3(-1, -1, -1).normalize(), scene);
+    new DirectionalLight("anomalyLight", new Vector3(-1, -1, -1).normalize(), scene);
 
     const depthRendererManager = new DepthRendererManager(scene);
 
@@ -56,28 +56,12 @@ export async function createJuliaSetScene(
         [],
     );
 
-    const anomaly = new EmptyCelestialBody(model, scene);
-
-    const pp = new CelestialBodyUberShaderPass(
-        {
-            transform: anomaly.getTransform(),
-            boundingRadius: anomaly.getBoundingRadius(),
-            emitsLight: false,
-        },
-        { raymarchedBody: model },
-        { stellarObjects: [light], shadowCasters: [] },
-        depthRendererManager,
-        scene,
-    );
-
-    scene.cameras.forEach((cam) => cam.attachPostProcess(pp.get()));
-    scene.onNewCameraAddedObservable.add((cam) => {
-        cam.attachPostProcess(pp.get());
-    });
-
+    const anomaly = new JuliaSet(model, scene, depthRendererManager);
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = getDeltaSeconds(engine);
-        pp.update(deltaSeconds);
+        anomaly.update(getDeltaSeconds(engine));
+    });
+    scene.onDisposeObservable.add(() => {
+        anomaly.dispose();
     });
 
     scene.onBeforeCameraRenderObservable.add((cam) => {
