@@ -41,6 +41,7 @@ import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
 import { ItemPool } from "@/utils/itemPool";
 
+import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
 
 /**
@@ -156,17 +157,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Mandelbox. */
     function createMandelbox(): TransformNode {
         const mandelboxModel = generateMandelboxModel("mandelbox", Math.random() * 100_000, "XR Anomaly", []);
-        const mandelbox = new EmptyCelestialBody(mandelboxModel, scene);
+        const mandelbox = new Mandelbox(mandelboxModel, scene, depthRendererManager);
+        setupAnomaly(mandelbox);
         mandelbox.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(mandelbox.getTransform(), mandelbox.getBoundingRadius());
 
         const mandelboxPP = new CelestialBodyUberShaderPass(
             {
                 transform: mandelbox.getTransform(),
-                boundingRadius: mandelbox.getBoundingRadius(),
+                boundingRadius: mandelbox.getBoundingRadius() * mandelbox.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mandelboxModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
