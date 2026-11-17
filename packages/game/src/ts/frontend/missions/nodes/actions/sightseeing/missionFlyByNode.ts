@@ -18,8 +18,14 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { lightYears, lightYearsToMeters } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
+import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals, universeObjectIdEquals } from "@cosmos-journeyer/universe-model";
-import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
+import type {
+    OrbitalObjectType,
+    StarSystemCoordinates,
+    StarSystemModel,
+    UniverseObjectId,
+} from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
 import { FlyByState } from "@/backend/missions/missionFlyByNodeSerialized";
@@ -28,6 +34,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { wrapVector3 } from "@/frontend/helpers/algebra";
 import { getOrbitalObjectTypeToI18nString } from "@/frontend/helpers/orbitalObject";
+import type { SystemObject } from "@/frontend/universe/systemObject";
 
 import { parseDistance } from "@/utils/strings/parseToStrings";
 
@@ -35,6 +42,13 @@ import { getGoToSystemInstructions } from "../../../common";
 import type { MissionContext } from "../../../missionContext";
 import type { MissionNode } from "../../missionNode";
 import type { MissionNodeBase } from "../../missionNodeBase";
+
+interface FlyBySystem {
+    readonly model: DeepReadonly<StarSystemModel>;
+    getOrbitalObjectById(id: string): { type: OrbitalObjectType } | undefined;
+    getSystemObjectById(id: string): SystemObject | undefined;
+}
+type FlyByContext = { currentSystem: FlyBySystem; playerPosition: Vector3 };
 
 /**
  * Node used to describe a fly-by mission around a target object
@@ -70,7 +84,7 @@ export class MissionFlyByNode implements MissionNodeBase<MissionFlyByNodeSeriali
         return universeObjectIdEquals(this.objectId, other.objectId);
     }
 
-    updateState(context: MissionContext): void {
+    updateState(context: FlyByContext): void {
         if (this.isCompleted()) {
             return;
         }
@@ -84,7 +98,7 @@ export class MissionFlyByNode implements MissionNodeBase<MissionFlyByNodeSeriali
             return;
         }
 
-        const targetObject = currentSystem.getOrbitalObjectById(this.objectId.idInSystem);
+        const targetObject = currentSystem.getSystemObjectById(this.objectId.idInSystem);
         if (targetObject === undefined) {
             return;
         }
@@ -93,29 +107,8 @@ export class MissionFlyByNode implements MissionNodeBase<MissionFlyByNodeSeriali
 
         const distance = Vector3.Distance(playerPosition, targetObject.getTransform().getAbsolutePosition());
 
-        let thresholdMultiplier = 1;
-        switch (targetObject.type) {
-            case "star":
-            case "telluricPlanet":
-            case "telluricSatellite":
-            case "gasPlanet":
-            case "mandelbulb":
-            case "juliaSet":
-            case "mandelbox":
-            case "sierpinskiPyramid":
-            case "mengerSponge":
-            case "custom":
-                thresholdMultiplier = 3;
-                break;
-            case "neutronStar":
-                thresholdMultiplier = 70_000;
-                break;
-            case "blackHole":
-                thresholdMultiplier = 10;
-                break;
-            default:
-                assertUnreachable(targetObject);
-        }
+        const orbitalType = currentSystem.getOrbitalObjectById(this.objectId.idInSystem)?.type;
+        const thresholdMultiplier = orbitalType === "neutronStar" ? 70_000 : orbitalType === "blackHole" ? 10 : 3;
 
         const distanceThreshold = targetObject.getBoundingRadius() * thresholdMultiplier;
 
