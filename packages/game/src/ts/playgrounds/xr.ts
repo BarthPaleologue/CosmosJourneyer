@@ -21,6 +21,7 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import {
     generateJuliaSetModel,
     generateMandelboxModel,
@@ -39,6 +40,8 @@ import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
 import { ItemPool } from "@/utils/itemPool";
+
+import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
 
 /**
  * @param engine - Rendering engine.
@@ -104,17 +107,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Mandelbulb. */
     function createMandelbulb(): TransformNode {
         const mandelBulbModel = generateMandelbulbModel("mandelbulb", Math.random() * 100_000, "XR Anomaly", []);
-        const mandelbulb = new EmptyCelestialBody(mandelBulbModel, scene);
+        const mandelbulb = new Mandelbulb(mandelBulbModel, scene, depthRendererManager);
+        setupAnomaly(mandelbulb);
         mandelbulb.getTransform().scalingDeterminant = 1 / 400e3;
         const ringsUniforms = createAnomalyRings(mandelbulb.getTransform(), mandelbulb.getBoundingRadius());
 
         const mandelbulbPP = new CelestialBodyUberShaderPass(
             {
                 transform: mandelbulb.getTransform(),
-                boundingRadius: mandelbulb.getBoundingRadius(),
+                boundingRadius: mandelbulb.getBoundingRadius() * mandelbulb.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mandelBulbModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -227,6 +231,19 @@ export async function createXrScene(
         setupPP(mengerSpongePP);
 
         return mengerSponge.getTransform();
+    }
+
+    /**
+     * Registers animation and scene ownership for an XR anomaly.
+     * @param anomaly Fractal content owned by the scene.
+     */
+    function setupAnomaly(anomaly: Readonly<{ update(deltaSeconds: Seconds): void; dispose(): void }>): void {
+        scene.onBeforeRenderObservable.add(() => {
+            anomaly.update(getDeltaSeconds(engine));
+        });
+        scene.onDisposeObservable.add(() => {
+            anomaly.dispose();
+        });
     }
 
     /**
