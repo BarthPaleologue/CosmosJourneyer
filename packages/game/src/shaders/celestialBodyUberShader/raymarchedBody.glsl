@@ -21,15 +21,15 @@ uniform float average_screen_size;
 #define RAYMARCHED_BODY_MARCHING_ITERATIONS 64
 
 #if defined(HAS_MANDELBULB)
-#include "./raymarchedBody/mandelbulb.glsl";
+#include "../../ts/modules/fractalAnomalies/mandelbulb/mandelbulb.glsl";
 #endif
 
 #if defined(HAS_MANDELBOX)
-#include "./raymarchedBody/mandelbox.glsl";
+#include "../../ts/modules/fractalAnomalies/mandelbox/mandelbox.glsl";
 #endif
 
 #if defined(HAS_JULIA_SET)
-#include "./raymarchedBody/juliaSet.glsl";
+#include "../../ts/modules/fractalAnomalies/juliaSet/juliaSet.glsl";
 #endif
 
 #if defined(HAS_SIERPINSKI_PYRAMID)
@@ -37,7 +37,7 @@ uniform float average_screen_size;
 #endif
 
 #if defined(HAS_MENGER_SPONGE)
-#include "./raymarchedBody/mengerSponge.glsl";
+#include "../../ts/modules/fractalAnomalies/mengerSponge/mengerSponge.glsl";
 #endif
 
 #include "../utils/pbr.glsl";
