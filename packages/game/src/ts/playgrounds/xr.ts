@@ -37,7 +37,6 @@ import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
-import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
 import { ItemPool } from "@/utils/itemPool";
 
@@ -45,6 +44,7 @@ import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
 import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
+import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
 
 /**
  * @param engine - Rendering engine.
@@ -190,7 +190,10 @@ export async function createXrScene(
             "XR Anomaly",
             [],
         );
-        const sierpinskiPyramid = new EmptyCelestialBody(sierpinskiPyramidModel, scene);
+        const sierpinskiPyramid = new SierpinskiPyramid(sierpinskiPyramidModel, scene);
+        scene.onDisposeObservable.add(() => {
+            sierpinskiPyramid.dispose();
+        });
         sierpinskiPyramid.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(
             sierpinskiPyramid.getTransform(),
@@ -200,10 +203,11 @@ export async function createXrScene(
         const sierpinskiPyramidPP = new CelestialBodyUberShaderPass(
             {
                 transform: sierpinskiPyramid.getTransform(),
-                boundingRadius: sierpinskiPyramid.getBoundingRadius(),
+                boundingRadius:
+                    sierpinskiPyramid.getBoundingRadius() * sierpinskiPyramid.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: sierpinskiPyramidModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
