@@ -34,14 +34,6 @@ import type { Scene } from "@babylonjs/core/scene";
 import { meters, radians } from "@cosmos-journeyer/physics";
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { arraysEqual, assertUnreachable } from "@cosmos-journeyer/typescript";
-import type { DeepReadonly } from "@cosmos-journeyer/typescript";
-import type {
-    JuliaSetModel,
-    MandelboxModel,
-    MandelbulbModel,
-    MengerSpongeModel,
-    SierpinskiPyramidModel,
-} from "@cosmos-journeyer/universe-model";
 
 import type { HasBoundingSphere } from "@/frontend/universe/architecture/hasBoundingSphere";
 import type { CelestialBody } from "@/frontend/universe/architecture/orbitalObject";
@@ -441,37 +433,6 @@ export class PostProcessManager {
         );
     }
 
-    private addRaymarchedBody(
-        body: Transformable & HasBoundingSphere,
-        model: DeepReadonly<
-            MandelbulbModel | JuliaSetModel | MandelboxModel | SierpinskiPyramidModel | MengerSpongeModel
-        >,
-        stellarObjects: ReadonlyArray<DirectionalLight>,
-        ringsUniforms: RingsUniforms | null,
-    ): void {
-        const raymarchedBodyPass = new CelestialBodyUberShaderPass(
-            {
-                transform: body.getTransform(),
-                boundingRadius: body.getBoundingRadius(),
-                emitsLight: false,
-            },
-            {
-                raymarchedBody: model,
-                rings: ringsUniforms,
-            },
-            { stellarObjects, shadowCasters: [] },
-            this.depthRendererManager,
-            this.scene,
-        );
-        this.celestialBodyUberShaders.push(raymarchedBodyPass);
-
-        this.registerBodyPostProcesses(
-            body,
-            [raymarchedBodyPass.get()],
-            meters(Math.max(body.getBoundingRadius(), this.getRingsPostProcessRadius(ringsUniforms))),
-        );
-    }
-
     public addCelestialBodies(
         bodies: ReadonlyArray<CelestialBody>,
         stellarLightSources: StellarLightSources,
@@ -497,21 +458,6 @@ export class PostProcessManager {
                     break;
                 case "gasPlanet":
                     this.addGasPlanet(object, lightSources);
-                    break;
-                case "mandelbulb":
-                    this.addRaymarchedBody(object, object.model, lightSources, object.ringsUniforms);
-                    break;
-                case "juliaSet":
-                    this.addRaymarchedBody(object, object.model, lightSources, object.ringsUniforms);
-                    break;
-                case "mandelbox":
-                    this.addRaymarchedBody(object, object.model, lightSources, object.ringsUniforms);
-                    break;
-                case "sierpinskiPyramid":
-                    this.addRaymarchedBody(object, object.model, lightSources, object.ringsUniforms);
-                    break;
-                case "mengerSponge":
-                    this.addRaymarchedBody(object, object.model, lightSources, object.ringsUniforms);
                     break;
                 default:
                     assertUnreachable(object);

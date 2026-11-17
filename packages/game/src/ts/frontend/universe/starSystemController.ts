@@ -44,7 +44,7 @@ import { StellarLightSystem } from "../helpers/stellarLightSystem";
 import type { SystemEntity } from "../systemEntity/systemEntity";
 import type { SystemEntityLoadContext, SystemEntityLoader } from "../systemEntity/systemEntityLoader";
 import type { SystemEntityProcessors, SystemEntityUpdateContext } from "../systemEntity/systemEntityProcessors";
-import type { Anomaly, CelestialBody, OrbitalObject, Planet, StellarObject } from "./architecture/orbitalObject";
+import type { CelestialBody, OrbitalObject, Planet, StellarObject } from "./architecture/orbitalObject";
 import { GravitySystem } from "./gravitySystem";
 import { KeplerianOrbitalSimulation } from "./keplerianOrbitalSimulation";
 import type { KeplerianObject, OrbitalTransform } from "./keplerianOrbitalSimulation";
@@ -82,8 +82,6 @@ export class StarSystemController {
     private readonly planets: ReadonlyArray<Planet>;
 
     private readonly satellites: ReadonlyArray<TelluricPlanet>;
-
-    private readonly anomalies: ReadonlyArray<Anomaly>;
 
     private readonly systemEntityProcessors: SystemEntityProcessors;
 
@@ -139,7 +137,6 @@ export class StarSystemController {
         this.stellarObjects = orbitalObjects.stellarObjects;
         this.planets = orbitalObjects.planets;
         this.satellites = orbitalObjects.satellites;
-        this.anomalies = orbitalObjects.anomalies;
 
         this.systemEntities = systemEntities;
         this.systemView = createSystemView(contentModel, [
@@ -188,7 +185,7 @@ export class StarSystemController {
         systemEntityProcessors: SystemEntityProcessors,
     ): Promise<Result<StarSystemController, Error>> {
         const result = await loader.load(model, assets, scene, progressMonitor);
-        const orbitalObjects = [...result.stellarObjects, ...result.planets, ...result.satellites, ...result.anomalies];
+        const orbitalObjects = [...result.stellarObjects, ...result.planets, ...result.satellites];
 
         const orbitalSimulation = new KeplerianOrbitalSimulation([]);
         orbitalSimulation.addObjects(orbitalObjects.map(toKeplerian));
@@ -249,7 +246,7 @@ export class StarSystemController {
      * @returns The celestial bodies in the current system.
      */
     public getCelestialBodies(): ReadonlyArray<CelestialBody> {
-        return [...this.getStellarObjects(), ...this.getPlanetaryMassObjects(), ...this.getAnomalies()];
+        return [...this.getStellarObjects(), ...this.getPlanetaryMassObjects()];
     }
 
     /**
@@ -295,14 +292,6 @@ export class StarSystemController {
      */
     public getPlanetaryMassObjects(): ReadonlyArray<Planet> {
         return [...this.getPlanets(), ...this.satellites];
-    }
-
-    /**
-     * Returns all anomalies registered in the current star system.
-     * @returns The anomalies in the current system.
-     */
-    public getAnomalies(): ReadonlyArray<Anomaly> {
-        return this.anomalies;
     }
 
     /** @returns Orbital objects and entity geometry that can anchor saved coordinates. */
@@ -626,9 +615,6 @@ export class StarSystemController {
             systemEntity.placement.getTransform().dispose();
         }
 
-        this.anomalies.forEach((anomaly) => {
-            anomaly.dispose();
-        });
         this.satellites.forEach((satellite) => {
             satellite.dispose(pools.ringsPatternLut, pools.cloudsLut);
         });

@@ -24,7 +24,7 @@ import type { OrbitalObjectId, StarSystemCoordinates, UniverseObjectId } from "@
 
 import type { Spaceship } from "../spaceship/spaceship";
 import type { SystemEntity } from "../systemEntity/systemEntity";
-import type { Anomaly, OrbitalObject } from "../universe/architecture/orbitalObject";
+import type { OrbitalObject } from "../universe/architecture/orbitalObject";
 import type { ILandingPad } from "../universe/orbitalFacility/landingPadProvider";
 import type { StarSystemController } from "../universe/starSystemController";
 import type { SystemTarget } from "../universe/systemTarget";
@@ -87,12 +87,6 @@ export function getSystemTargets(
  */
 export function createOrbitalObjectTarget(orbitalObject: OrbitalObject): Target {
     switch (orbitalObject.type) {
-        case "juliaSet":
-        case "mandelbox":
-        case "mandelbulb":
-        case "mengerSponge":
-        case "sierpinskiPyramid":
-            return createAnomalyTarget(orbitalObject);
         case "star":
         case "neutronStar":
         case "blackHole":
@@ -127,20 +121,6 @@ export function createOrbitalObjectTarget(orbitalObject: OrbitalObject): Target 
     return {
         ...baseTarget,
         type: orbitalObject.model.type,
-    };
-}
-
-/**
- * Creates the target representation for a procedural anomaly.
- * @param anomaly Anomaly to represent.
- * @returns Target data backed by the anomaly's transform and bounds.
- */
-function createAnomalyTarget(anomaly: Anomaly): Target {
-    return {
-        type: TargetType.ANOMALY,
-        properName: anomaly.model.name,
-        getTransform: () => anomaly.getTransform(),
-        getBoundingRadius: () => anomaly.getBoundingRadius(),
     };
 }
 

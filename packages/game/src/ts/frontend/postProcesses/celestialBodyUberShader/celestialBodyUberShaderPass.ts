@@ -26,9 +26,6 @@ import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import type { Scene } from "@babylonjs/core/scene";
 import { seconds } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
-import { assertUnreachable } from "@cosmos-journeyer/typescript";
-import type { DeepReadonly } from "@cosmos-journeyer/typescript";
-import type { AnomalyModel } from "@cosmos-journeyer/universe-model";
 
 import type { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import type { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
@@ -60,23 +57,12 @@ const UberShaderUniformNames = {
     ELAPSED_SECONDS: "elapsedSeconds",
 } as const;
 
-const RaymarchedBodyUniformNames = {
-    ACCENT_COLOR: "accent_color",
-    AVERAGE_SCREEN_SIZE: "average_screen_size",
-    MANDELBULB_POWER: "mandelbulb_power",
-    MANDELBOX_MR2: "mandelbox_mr2",
-    MANDELBOX_SPREAD: "mandelbox_spread",
-} as const;
-
 const MatterJetsUniformNames = {
     INVERSE_ROTATION: "inverse_rotation",
     DIPOLE_TILT: "dipole_tilt",
 } as const;
 
-type RaymarchedBodyModel = AnomalyModel;
-
 export type CelestialBodyUberShaderFeatures = {
-    readonly raymarchedBody: DeepReadonly<RaymarchedBodyModel> | null;
     readonly matterJets: MatterJetsSettings | null;
     readonly atmosphere: AtmosphereUniforms | null;
     readonly clouds: CloudsUniforms | null;
@@ -119,7 +105,6 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
     ) {
         const bodyTransform = body.transform;
         const enabledFeatures: CelestialBodyUberShaderFeatures = {
-            raymarchedBody: features.raymarchedBody ?? null,
             matterJets: features.matterJets ?? null,
             atmosphere: features.atmosphere ?? null,
             clouds: features.clouds ?? null,
@@ -138,14 +123,6 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
         ];
         const samplers: Array<string> = [...Object.values(SamplerUniformNames)];
         const defines: Array<string> = [];
-
-        if (enabledFeatures.raymarchedBody !== null) {
-            uniforms.push(...Object.values(RaymarchedBodyUniformNames));
-            defines.push(
-                "#define HAS_RAYMARCHED_BODY",
-                `#define ${getRaymarchedBodyDefine(enabledFeatures.raymarchedBody)}`,
-            );
-        }
 
         if (enabledFeatures.matterJets !== null) {
             uniforms.push(...Object.values(MatterJetsUniformNames));
@@ -215,14 +192,6 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
 
             enabledFeatures.atmosphere?.setUniforms(effect);
 
-            if (enabledFeatures.raymarchedBody !== null) {
-                setRaymarchedBodyUniforms(
-                    effect,
-                    enabledFeatures.raymarchedBody,
-                    (scene.getEngine().getRenderWidth() + scene.getEngine().getRenderHeight()) / 2,
-                );
-            }
-
             if (enabledFeatures.matterJets !== null) {
                 bodyTransform.getWorldMatrix().getRotationMatrixToRef(this.matterJetsInverseRotation);
                 this.matterJetsInverseRotation.transposeToRef(this.matterJetsInverseRotation);
@@ -262,64 +231,5 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
 
     dispose(camera: Camera): void {
         this.postProcess.dispose(camera);
-    }
-}
-
-/**
- * @param raymarchedBody Model of the raymarched body rendered by the shader.
- * @returns Define name used to compile the body's distance estimator.
- */
-function getRaymarchedBodyDefine(raymarchedBody: DeepReadonly<RaymarchedBodyModel>): string {
-    switch (raymarchedBody.type) {
-        case "mandelbulb":
-            return "HAS_MANDELBULB";
-        case "juliaSet":
-            return "HAS_JULIA_SET";
-        case "mandelbox":
-            return "HAS_MANDELBOX";
-        case "sierpinskiPyramid":
-            return "HAS_SIERPINSKI_PYRAMID";
-        case "mengerSponge":
-            return "HAS_MENGER_SPONGE";
-        default:
-            return assertUnreachable(raymarchedBody);
-    }
-}
-
-/**
- * Binds the shape-specific parameters for a raymarched body to the shader.
- * @param effect Effect receiving the body's uniforms.
- * @param raymarchedBody Model supplying the shape and material parameters.
- * @param averageScreenSize Body's average projected size used for shader detail.
- * @returns No value; writes the body's uniforms to `effect`.
- */
-function setRaymarchedBodyUniforms(
-    effect: Effect,
-    raymarchedBody: DeepReadonly<RaymarchedBodyModel>,
-    averageScreenSize: number,
-): void {
-    effect.setFloat(RaymarchedBodyUniformNames.AVERAGE_SCREEN_SIZE, averageScreenSize);
-
-    switch (raymarchedBody.type) {
-        case "mandelbulb":
-            effect.setColor3(RaymarchedBodyUniformNames.ACCENT_COLOR, raymarchedBody.accentColor);
-            effect.setFloat(RaymarchedBodyUniformNames.MANDELBULB_POWER, raymarchedBody.power);
-            break;
-        case "juliaSet":
-            effect.setColor3(RaymarchedBodyUniformNames.ACCENT_COLOR, raymarchedBody.accentColor);
-            break;
-        case "mandelbox":
-            effect.setColor3(RaymarchedBodyUniformNames.ACCENT_COLOR, raymarchedBody.color);
-            effect.setFloat(RaymarchedBodyUniformNames.MANDELBOX_MR2, raymarchedBody.mr2);
-            effect.setFloat(RaymarchedBodyUniformNames.MANDELBOX_SPREAD, raymarchedBody.spread);
-            break;
-        case "sierpinskiPyramid":
-            effect.setColor3(RaymarchedBodyUniformNames.ACCENT_COLOR, raymarchedBody.accentColor);
-            break;
-        case "mengerSponge":
-            effect.setColor3(RaymarchedBodyUniformNames.ACCENT_COLOR, raymarchedBody.color);
-            break;
-        default:
-            return assertUnreachable(raymarchedBody);
     }
 }

@@ -21,6 +21,7 @@ import type { Result } from "@cosmos-journeyer/typescript";
 import { AuroraModule } from "./aurora";
 import { ChronosModule } from "./chronos";
 import { DarkKnightModule } from "./darkKnight";
+import { FractalAnomalyModule } from "./fractalAnomalies";
 import type { GameModule } from "./gameModule";
 import type { GameModuleApi } from "./gameModuleApi";
 import { MonolithModule } from "./monolith";
@@ -33,6 +34,7 @@ import { VestaModule } from "./vesta";
 export function getBuiltinModules(): Array<GameModule> {
     return [
         OrbitalFacilitiesModule,
+        FractalAnomalyModule,
         DarkKnightModule,
         AuroraModule,
         // MagnetosphereGizmoModule,
