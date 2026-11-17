@@ -44,6 +44,7 @@ import { ItemPool } from "@/utils/itemPool";
 import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
+import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
 
 /**
  * @param engine - Rendering engine.
@@ -216,17 +217,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Menger sponge. */
     function createMengerSponge(): TransformNode {
         const mengerSpongeModel = generateMengerSpongeModel("menger", Math.random() * 100_000, "XR Anomaly", []);
-        const mengerSponge = new EmptyCelestialBody(mengerSpongeModel, scene);
+        const mengerSponge = new MengerSponge(mengerSpongeModel, scene, depthRendererManager);
+        setupAnomaly(mengerSponge);
         mengerSponge.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(mengerSponge.getTransform(), mengerSponge.getBoundingRadius());
 
         const mengerSpongePP = new CelestialBodyUberShaderPass(
             {
                 transform: mengerSponge.getTransform(),
-                boundingRadius: mengerSponge.getBoundingRadius(),
+                boundingRadius: mengerSponge.getBoundingRadius() * mengerSponge.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mengerSpongeModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
