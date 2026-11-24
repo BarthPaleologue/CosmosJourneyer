@@ -15,6 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine, NullEngineOptions } from "@babylonjs/core/Engines/nullEngine";
 import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
@@ -30,6 +31,7 @@ import { CrateMaterial } from "@/frontend/assets/materials/crate";
 import { FoilMaterial } from "@/frontend/assets/materials/foil";
 import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
+import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
@@ -51,11 +53,14 @@ describe("space telescope module in Vesta", () => {
     const registerProcedural = vi.fn();
     const registerUpdate = vi.fn();
     const registerAuthoredSystem = vi.fn();
+    let depthRendererManager: DepthRendererManager;
     beforeEach(() => {
         const engineOptions = new NullEngineOptions();
         engineOptions.useHighPrecisionMatrix = true;
         engine = new NullEngine(engineOptions);
         scene = new Scene(engine);
+        new FreeCamera("camera", Vector3.Zero(), scene);
+        depthRendererManager = new DepthRendererManager(scene);
         const shared = new PBRMaterial("sharedMaterial", scene);
         const texture = new Texture(null, scene);
         const common = { albedo: texture, normalHeight: texture, ambientOcclusion: texture };
@@ -193,6 +198,7 @@ describe("space telescope module in Vesta", () => {
             scene,
             assets,
             moduleAssets: new ModuleAssets([]),
+            depthRendererManager,
             orbitalObjects: [],
             orbitalSimulation,
             terrainSystem: {

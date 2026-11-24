@@ -580,6 +580,7 @@ export class StarSystemView implements View {
             this.terrainSystem,
             this.assets,
             this.moduleAssets,
+            this.depthRendererManager,
             this.scene,
             this.progressMonitor,
             this.systemEntityProcessors,

@@ -17,7 +17,9 @@
 
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -57,5 +59,51 @@ describe("DepthRendererManager lifecycle", () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
         expect(disposeManager).toHaveBeenCalledOnce();
         expect(engine.onResizeObservable.observers.length).toBe(resizeObservers);
+    });
+});
+
+describe("DepthRendererManager material overrides", () => {
+    let engine: NullEngine;
+    let scene: Scene;
+    beforeEach(() => {
+        engine = new NullEngine();
+        scene = new Scene(engine);
+    });
+    afterEach(() => {
+        scene.dispose();
+        engine.dispose();
+    });
+
+    it("uses the custom material for existing cameras and cameras created later", () => {
+        const first = new FreeCamera("first", Vector3.Zero(), scene);
+        const manager = new DepthRendererManager(scene);
+        const mesh = CreateBox("proxy", {}, scene);
+        const material = new StandardMaterial("depth", scene);
+        manager.setMaterialForRendering(mesh, material);
+        const second = new FreeCamera("second", Vector3.Zero(), scene);
+        for (const camera of [first, second]) {
+            manager.setActiveCamera(camera);
+            const pass = manager.getDepthRenderer(camera).getDepthMap().renderPassId;
+            expect(mesh.getMaterialForRenderPass(pass)).toBe(material);
+        }
+    });
+
+    it("forgets destroyed proxies and releases material overrides on disposal", () => {
+        const first = new FreeCamera("first", Vector3.Zero(), scene);
+        const manager = new DepthRendererManager(scene);
+        const disposed = CreateBox("destroyed proxy", {}, scene);
+        const live = CreateBox("live proxy", {}, scene);
+        const material = new StandardMaterial("depth", scene);
+        manager.setMaterialForRendering(disposed, material);
+        manager.setMaterialForRendering(live, material);
+        disposed.dispose();
+        const camera = new FreeCamera("new camera", Vector3.Zero(), scene);
+        const pass = manager.getDepthRenderer(camera).getDepthMap().renderPassId;
+        expect(disposed.getMaterialForRenderPass(pass)).toBeUndefined();
+        expect(live.getMaterialForRenderPass(pass)).toBe(material);
+        const firstPass = manager.getDepthRenderer(first).getDepthMap().renderPassId;
+        manager.dispose();
+        expect(live.getMaterialForRenderPass(firstPass)).toBeUndefined();
+        expect(live.getMaterialForRenderPass(pass)).toBeUndefined();
     });
 });

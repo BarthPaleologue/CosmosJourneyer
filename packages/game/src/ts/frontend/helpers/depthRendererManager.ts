@@ -18,8 +18,10 @@
 import "@babylonjs/core/Rendering/depthRendererSceneComponent";
 
 import type { Camera } from "@babylonjs/core/Cameras/camera";
+import type { Material } from "@babylonjs/core/Materials/material";
 import type { TextureSize } from "@babylonjs/core/Materials/Textures/textureCreationOptions";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { DepthRenderer } from "@babylonjs/core/Rendering/depthRenderer";
 import type { Scene } from "@babylonjs/core/scene";
 
@@ -30,6 +32,7 @@ export class DepthRendererManager {
     private readonly cameraToDepthRenderer = new Map<Camera, DepthRenderer>();
     private readonly scene: Scene;
     private readonly removeObservers: () => void;
+    private readonly depthMaterials = new Map<AbstractMesh, Material>();
     private activeCamera: Camera | null = null;
 
     constructor(scene: Scene) {
@@ -99,13 +102,39 @@ export class DepthRendererManager {
             depthRenderer = this.scene.enableDepthRenderer(camera, true, true);
             depthRenderer.clearColor = new Color4(0, 0, 0, 1);
             this.cameraToDepthRenderer.set(camera, depthRenderer);
+            for (const [mesh, material] of this.depthMaterials) {
+                depthRenderer.setMaterialForRendering(mesh, material);
+            }
         }
 
         return depthRenderer;
     }
 
+    /**
+     * Uses the material to render the mesh into every camera’s linear depth map.
+     * @param mesh Proxy whose depth must come from its surface shader.
+     * @param material Borrowed material writing linear depth in its red channel.
+     */
+    setMaterialForRendering(mesh: AbstractMesh, material: Material): void {
+        if (!this.depthMaterials.has(mesh)) {
+            mesh.onDisposeObservable.addOnce(() => {
+                this.depthMaterials.delete(mesh);
+            });
+        }
+        this.depthMaterials.set(mesh, material);
+        for (const renderer of this.cameraToDepthRenderer.values()) {
+            renderer.setMaterialForRendering(mesh, material);
+        }
+    }
+
     dispose(): void {
         this.removeObservers();
+        for (const [mesh] of this.depthMaterials) {
+            for (const renderer of this.cameraToDepthRenderer.values()) {
+                renderer.setMaterialForRendering(mesh);
+            }
+        }
+        this.depthMaterials.clear();
         for (const depthRenderer of this.cameraToDepthRenderer.values()) {
             depthRenderer.dispose();
         }

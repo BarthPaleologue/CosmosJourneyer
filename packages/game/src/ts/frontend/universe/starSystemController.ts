@@ -37,6 +37,7 @@ import { SystemTarget } from "@/frontend/universe/systemTarget";
 
 import { Settings } from "@/settings";
 
+import type { DepthRendererManager } from "../helpers/depthRendererManager";
 import { FloatingOriginSystem } from "../helpers/floatingOriginSystem";
 import { toKeplerian } from "../helpers/orbitalObject";
 import { StellarLightSystem } from "../helpers/stellarLightSystem";
@@ -181,6 +182,7 @@ export class StarSystemController {
         terrainSystem: ITerrainSystem,
         assets: RenderingAssets,
         moduleAssets: ModuleAssets,
+        depthRendererManager: DepthRendererManager,
         scene: Scene,
         progressMonitor: ILoadingProgressMonitor,
         systemEntityProcessors: SystemEntityProcessors,
@@ -195,6 +197,7 @@ export class StarSystemController {
             scene,
             assets,
             moduleAssets,
+            depthRendererManager,
             terrainSystem,
             orbitalObjects,
             orbitalSimulation,
