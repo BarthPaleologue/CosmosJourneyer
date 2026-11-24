@@ -24,7 +24,6 @@ import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
@@ -93,7 +92,7 @@ export async function createSpaceStationScene(
         systemModel,
     );
 
-    const spaceStation = new SpaceStation(spaceStationModel, { assets, scene, moduleAssets: new ModuleAssets([]) });
+    const spaceStation = new SpaceStation(spaceStationModel, assets, scene);
     const clusteredLightingSystem = new ClusteredLightingSystem(scene);
     clusteredLightingSystem.registerRegion(spaceStation);
 

@@ -19,15 +19,17 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Light } from "@babylonjs/core/Lights/light";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
+import type { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
 import type { SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
 
+import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
-import type { SystemContent, SystemContentFactoryContext } from "@/frontend/systemEntity/systemEntity";
+import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 import { LandingPadProvider } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
@@ -49,10 +51,7 @@ export class SpaceStation implements SystemContent {
 
     private readonly landingPadProvider: LandingPadProvider;
 
-    constructor(
-        model: DeepReadonly<SystemEntityModel<SpaceStationModel>>,
-        { assets, scene }: SystemContentFactoryContext,
-    ) {
+    constructor(model: DeepReadonly<SystemEntityModel<SpaceStationModel>>, assets: RenderingAssets, scene: Scene) {
         this.name = model.name;
 
         this.root = new TransformNode(this.name, scene);

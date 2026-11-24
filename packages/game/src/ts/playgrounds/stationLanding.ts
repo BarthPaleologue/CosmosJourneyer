@@ -24,7 +24,6 @@ import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
@@ -102,7 +101,7 @@ export async function createStationLandingScene(
         systemModel,
     );
 
-    const spaceStation = new SpaceStation(spaceStationModel, { assets, scene, moduleAssets: new ModuleAssets([]) });
+    const spaceStation = new SpaceStation(spaceStationModel, assets, scene);
     const clusteredLightingSystem = new ClusteredLightingSystem(scene);
     clusteredLightingSystem.registerRegion(spaceStation);
     clusteredLightingSystem.registerRegion(shipControls.getSpaceship());
