@@ -29,11 +29,12 @@ import type { Scene } from "@babylonjs/core/scene";
 export class DepthRendererManager {
     private readonly cameraToDepthRenderer = new Map<Camera, DepthRenderer>();
     private readonly scene: Scene;
+    private readonly removeObservers: () => void;
     private activeCamera: Camera | null = null;
 
     constructor(scene: Scene) {
         this.scene = scene;
-        this.scene.onCameraRemovedObservable.add((camera) => {
+        const cameraRemovedObserver = this.scene.onCameraRemovedObservable.add((camera) => {
             const depthRenderer = this.cameraToDepthRenderer.get(camera);
             if (depthRenderer !== undefined) {
                 depthRenderer.dispose();
@@ -41,7 +42,7 @@ export class DepthRendererManager {
             }
         });
 
-        this.scene.getEngine().onResizeObservable.add((engine) => {
+        const resizeObserver = this.scene.getEngine().onResizeObservable.add((engine) => {
             const newSize = {
                 width: engine.getRenderWidth(),
                 height: engine.getRenderHeight(),
@@ -50,6 +51,15 @@ export class DepthRendererManager {
                 depthRenderer.getDepthMap().resize(newSize);
             }
         });
+
+        const disposeObserver = scene.onDisposeObservable.addOnce(() => {
+            this.dispose();
+        });
+        this.removeObservers = () => {
+            scene.onCameraRemovedObservable.remove(cameraRemovedObserver);
+            scene.getEngine().onResizeObservable.remove(resizeObserver);
+            scene.onDisposeObservable.remove(disposeObserver);
+        };
 
         for (const camera of this.scene.cameras) {
             this.getDepthRenderer(camera);
@@ -95,6 +105,7 @@ export class DepthRendererManager {
     }
 
     dispose(): void {
+        this.removeObservers();
         for (const depthRenderer of this.cameraToDepthRenderer.values()) {
             depthRenderer.dispose();
         }

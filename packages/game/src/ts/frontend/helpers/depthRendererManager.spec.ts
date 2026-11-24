@@ -1,0 +1,61 @@
+//  This file is part of Cosmos Journeyer
+//
+//  Copyright (C) 2026 Barthélemy Paléologue <barth.paleologue@cosmosjourneyer.com>
+//
+//  This program is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU Affero General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful,
+//  but WITHOUT ANY WARRANTY; without even the implied warranty of
+//  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//  GNU Affero General Public License for more details.
+//
+//  You should have received a copy of the GNU Affero General Public License
+//  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Scene } from "@babylonjs/core/scene";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { DepthRendererManager } from "./depthRendererManager";
+
+describe("DepthRendererManager lifecycle", () => {
+    let engine: NullEngine;
+    let scene: Scene;
+    let camera: FreeCamera;
+    beforeEach(() => {
+        engine = new NullEngine();
+        scene = new Scene(engine);
+        camera = new FreeCamera("camera", Vector3.Zero(), scene);
+    });
+    afterEach(() => {
+        scene.dispose();
+        engine.dispose();
+    });
+
+    it("releases its depth renderers and unregisters observers when disposed explicitly", async () => {
+        const resizeObservers = engine.onResizeObservable.observers.length;
+        const cameraObservers = scene.onCameraRemovedObservable.observers.length;
+        const manager = new DepthRendererManager(scene);
+        const disposeRenderer = vi.spyOn(manager.getDepthRenderer(camera), "dispose");
+        manager.dispose();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(disposeRenderer).toHaveBeenCalledOnce();
+        expect(engine.onResizeObservable.observers.length).toBe(resizeObservers);
+        expect(scene.onCameraRemovedObservable.observers.length).toBe(cameraObservers);
+    });
+
+    it("disposes the manager and releases the engine resize observer when its scene is destroyed", async () => {
+        const resizeObservers = engine.onResizeObservable.observers.length;
+        const manager = new DepthRendererManager(scene);
+        const disposeManager = vi.spyOn(manager, "dispose");
+        scene.dispose();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(disposeManager).toHaveBeenCalledOnce();
+        expect(engine.onResizeObservable.observers.length).toBe(resizeObservers);
+    });
+});
