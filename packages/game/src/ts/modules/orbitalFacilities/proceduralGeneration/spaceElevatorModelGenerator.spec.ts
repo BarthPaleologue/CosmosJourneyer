@@ -1,5 +1,5 @@
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { getOrbitalPeriod, kilograms, radians } from "@cosmos-journeyer/physics";
+import { getOrbitalPeriod, radians } from "@cosmos-journeyer/physics";
 import { describe, expect, it } from "vitest";
 
 import { computeAbsoluteOrientation, computeSpinAxisOrientation, getPointOnOrbitLocal } from "@/frontend/helpers/orbit";
@@ -23,7 +23,7 @@ describe("space elevator synchronous attitude", () => {
         );
         const model = generateSpaceElevatorModel("elevator", 42, planet, starSystem);
         const { orbit, attitude } = model.placement;
-        const period = getOrbitalPeriod(orbit.semiMajorAxis, kilograms(planet.mass));
+        const period = getOrbitalPeriod(orbit.semiMajorAxis, planet.mass);
         const local = attitude.localFrameOrientation;
         const modelOrientation = Quaternion.RotationYawPitchRoll(local.yaw, local.pitch, local.roll);
         for (const phase of [-1, 0, 0.125, 0.25, 0.5, 0.75, 1, 10]) {
