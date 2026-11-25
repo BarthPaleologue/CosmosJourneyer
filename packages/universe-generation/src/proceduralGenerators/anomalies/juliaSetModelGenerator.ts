@@ -40,7 +40,7 @@ export function generateJuliaSetModel(
 ): JuliaSetModel {
     const rng = getRngFromSeed(seed);
 
-    const radius = 1000e3;
+    const radius = meters(1000e3);
 
     const accentColor = hsvToRgb({
         h: 360 * rng(GenerationSteps.ACCENT_COLOR),
@@ -48,7 +48,7 @@ export function generateJuliaSetModel(
         v: 0.8,
     });
 
-    const orbitRadius = rng(GenerationSteps.ORBIT) * 15e9;
+    const orbitRadius = meters(rng(GenerationSteps.ORBIT) * 15e9);
 
     const orbitalP = clamp(0.5, 3.0, normalRandom(1.0, 0.3, rng, GenerationSteps.ORBIT + 80));
 
@@ -56,7 +56,7 @@ export function generateJuliaSetModel(
 
     const orbit: Orbit = {
         parentIds: parentIds,
-        semiMajorAxis: meters(orbitRadius),
+        semiMajorAxis: orbitRadius,
         p: orbitalP,
         plane: {
             inclination: degreesToRadians(normalRandom(90, 20, rng, GenerationSteps.ORBIT + 160)),

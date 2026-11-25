@@ -301,7 +301,7 @@ const blackHoleModel: BlackHoleModel = {
     id: "blackHole",
     name: "Black Hole",
     mass: kilograms(1e30),
-    accretionDiskRadius: 0,
+    accretionDiskRadius: meters(0),
     blackBodyTemperature: 0,
     orbit: {
         parentIds: [],
@@ -386,7 +386,7 @@ const stationSystem: StarSystemContentModel = { system: blackHoleSystemModel, en
 
 it("uses the outer accretion disk radius for the black hole lens flare", async () => {
     const { view, engine, player } = await createTestView();
-    const accretionDiskRadius = 12_000;
+    const accretionDiskRadius = meters(12_000);
     engine._features.supportCSM = true;
     vi.spyOn(engine, "createDepthStencilTexture").mockImplementation(
         () => new InternalTexture(engine, InternalTextureSource.Depth),
