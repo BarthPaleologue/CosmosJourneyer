@@ -120,7 +120,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         },
         orbit: {
             parentIds: ["vesta"],
-            semiMajorAxis: meters(janusOrbitRadius),
+            semiMajorAxis: janusOrbitRadius,
             eccentricity: 0,
             plane: {
                 inclination: degreesToRadians(8),
@@ -230,7 +230,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         },
     } satisfies TelluricPlanetModel;
 
-    const adonisOrbitRadius = aphrodite.rings.outerRadius * 2;
+    const adonisOrbitRadius = meters(aphrodite.rings.outerRadius * 2);
     const adonis = {
         type: "telluricSatellite",
         name: "Adonis",
@@ -241,7 +241,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         seed: 74,
         orbit: {
             parentIds: ["aphrodite"],
-            semiMajorAxis: meters(adonisOrbitRadius),
+            semiMajorAxis: adonisOrbitRadius,
             eccentricity: 0,
             plane: {
                 inclination: degreesToRadians(-4),
@@ -254,7 +254,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         spin: {
             axialTilt: degreesToRadians(0.2),
             axisAzimuth: degreesToRadians(22),
-            siderealPeriod: getOrbitalPeriod(meters(adonisOrbitRadius), aphrodite.mass),
+            siderealPeriod: getOrbitalPeriod(adonisOrbitRadius, aphrodite.mass),
             initialRotationAngle: degreesToRadians(18),
         },
         terrainSettings: {
@@ -290,7 +290,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         seed: 62,
         orbit: {
             parentIds: ["aphrodite"],
-            semiMajorAxis: meters(phileasOrbitRadius),
+            semiMajorAxis: phileasOrbitRadius,
             eccentricity: 0,
             plane: {
                 inclination: degreesToRadians(1),
@@ -387,7 +387,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
                     axialTilt: radians(0),
                     initialRotationAngle: radians(0),
                 },
-                localFrameOrientation: { yaw: 0, pitch: 0, roll: 0 },
+                localFrameOrientation: { yaw: radians(0), pitch: radians(0), roll: radians(0) },
             },
         },
     };
@@ -449,12 +449,12 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             position: {
                 latitude: radians(0.02151829597894311),
                 longitude: radians(2.426090777615558),
-                heightAboveGround: -0.3,
+                heightAboveGround: meters(-0.3),
             },
             rotation: {
-                roll: 0,
-                pitch: 0,
-                heading: 0,
+                roll: radians(0),
+                pitch: radians(0),
+                heading: radians(0),
             },
         },
     };
@@ -469,7 +469,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             mass: kilograms(100_000),
             orbit: {
                 parentIds: [vesta.id],
-                semiMajorAxis: meters(spaceTelescopeOrbitRadius),
+                semiMajorAxis: spaceTelescopeOrbitRadius,
                 eccentricity: 0,
                 plane: {
                     inclination: radians(0),
@@ -486,7 +486,7 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
                     initialRotationAngle: radians(0),
                     siderealPeriod: getOrbitalPeriod(spaceTelescopeOrbitRadius, vesta.mass),
                 },
-                localFrameOrientation: { yaw: 0, pitch: 0, roll: -Math.PI / 2 },
+                localFrameOrientation: { yaw: radians(0), pitch: radians(0), roll: radians(-Math.PI / 2) },
             },
         },
     };
@@ -520,9 +520,9 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
                     siderealPeriod: durationToSeconds({ minutes: 4, seconds: 23 }),
                 },
                 localFrameOrientation: {
-                    yaw: 0,
-                    pitch: 0,
-                    roll: 0,
+                    yaw: radians(0),
+                    pitch: radians(0),
+                    roll: radians(0),
                 },
             },
         },
