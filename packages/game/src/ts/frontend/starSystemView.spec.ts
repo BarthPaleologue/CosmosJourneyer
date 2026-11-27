@@ -34,7 +34,7 @@ import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { kelvin, kilograms, meters, radians, seconds } from "@cosmos-journeyer/physics";
-import { err, ok } from "@cosmos-journeyer/typescript";
+import { ok } from "@cosmos-journeyer/typescript";
 import type { BlackHoleModel, StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { createInstance } from "i18next";
 import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
@@ -355,13 +355,13 @@ function registerStation(context: TestViewContext): TransformNode {
     );
     entityProcessors.spatialGeometry.register(stationType, (entity) => ({
         getTransform: () => entity.content.getTransform(),
-        getBoundingRadius: () => 100,
+        getBoundingRadius: () => meters(100),
     }));
     entityProcessors.targeting.register(stationType, (entity): Array<Target> => [
         {
             type: "spaceStation",
             getTransform: () => entity.content.getTransform(),
-            getBoundingRadius: () => 100,
+            getBoundingRadius: () => meters(100),
         },
     ]);
     return transform;
@@ -494,7 +494,7 @@ it("lights a station as it moves into range and deactivates it before disposal",
     light.parent = station;
     entityProcessors.lightingRegions.register(stationType, () => ({
         getTransform: () => station,
-        getBoundingRadius: () => 100,
+        getBoundingRadius: () => meters(100),
         getLights: () => [light],
     }));
     entityProcessors.registerUpdate(stationType, (entity, { observerPosition }) => {
@@ -661,10 +661,10 @@ describe("station save loading", () => {
         padTransform.position.set(20, 30, 40);
         const pad: ILandingPad = {
             getTransform: () => padTransform,
-            getBoundingRadius: () => 10,
+            getBoundingRadius: () => meters(10),
             getIdentifier: () => "A",
             getPadSize: () => LandingPadSize.SMALL,
-            getPadHeight: () => 1,
+            getPadHeight: () => meters(1),
         };
         const provider = new LandingPadProvider([pad]);
         entityProcessors.landingPadProviders.register(stationType, () => provider);
