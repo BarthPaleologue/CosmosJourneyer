@@ -377,7 +377,7 @@ async function enterSystem(view: StarSystemView, content: StarSystemContentModel
     if (!result.success) {
         throw result.error;
     }
-    view.initStarSystem(0);
+    view.initStarSystem(seconds(0));
     return result.value;
 }
 
