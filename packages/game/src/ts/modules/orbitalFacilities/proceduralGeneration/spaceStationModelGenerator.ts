@@ -89,11 +89,11 @@ export function generateSpaceStationModel(
         parentMaxRadius = parentBody.rings?.outerRadius ?? parentMaxRadius;
     }
 
-    const orbitRadius = (2 + clamp(normalRandom(2, 1, rng, GenerationSteps.ORBIT), 0, 10)) * parentMaxRadius;
+    const orbitRadius = meters((2 + clamp(normalRandom(2, 1, rng, GenerationSteps.ORBIT), 0, 10)) * parentMaxRadius);
 
     const orbit: Orbit = {
         parentIds: [parentBody.id],
-        semiMajorAxis: meters(orbitRadius),
+        semiMajorAxis: orbitRadius,
         p: 2,
         plane: {
             inclination: degreesToRadians(normalRandom(0, 10, rng, GenerationSteps.ORBIT + 10)),
@@ -140,7 +140,7 @@ export function generateSpaceStationModel(
         sections.push(generateUtilitySectionModel(SeedHalfRange * rng(132 + 10 * sections.length)));
     }
 
-    let totalIrradiance = 0;
+    let totalIrradiance = wattsPerSquareMeter(0);
     if (parentBody.type === "star" || parentBody.type === "neutronStar" || parentBody.type === "blackHole") {
         totalIrradiance = getSphereIrradianceAtDistance(
             parentBody.blackBodyTemperature,
@@ -151,27 +151,26 @@ export function generateSpaceStationModel(
         const distancesToStellarObjects = getDistancesToStellarObjects(parentBody.orbit, systemModel);
 
         for (const [model, distance] of distancesToStellarObjects) {
-            totalIrradiance += getSphereIrradianceAtDistance(
-                model.blackBodyTemperature,
-                getCelestialBodyRadius(model),
-                meters(distance),
+            totalIrradiance = wattsPerSquareMeter(
+                totalIrradiance +
+                    getSphereIrradianceAtDistance(model.blackBodyTemperature, getCelestialBodyRadius(model), distance),
             );
         }
     }
 
     const totalEnergyRequirementKWhPerYear = population * annualEnergyPerCapitaKWh;
-    const totalPowerRequirementW = kwhPerYearToWatts(totalEnergyRequirementKWhPerYear);
-    const solarPanelSurfaceM2 = getSolarPanelSurfaceFromEnergyRequirement(
+    const totalPowerRequirement = kwhPerYearToWatts(totalEnergyRequirementKWhPerYear);
+    const solarPanelSurface = getSolarPanelSurfaceFromEnergyRequirement(
         solarPanelEfficiency,
-        totalPowerRequirementW,
-        wattsPerSquareMeter(totalIrradiance),
+        totalPowerRequirement,
+        totalIrradiance,
     );
 
-    const maxSolarPanelSurfaceM2 = km2ToM2(150);
-    if (solarPanelSurfaceM2 <= maxSolarPanelSurfaceM2) {
-        sections.push(generateSolarSectionModel(SeedHalfRange * rng(31), solarPanelSurfaceM2));
+    const maxSolarPanelSurface = km2ToM2(150);
+    if (solarPanelSurface <= maxSolarPanelSurface) {
+        sections.push(generateSolarSectionModel(SeedHalfRange * rng(31), solarPanelSurface));
     } else {
-        sections.push(generateFusionSectionModel(totalPowerRequirementW));
+        sections.push(generateFusionSectionModel(totalPowerRequirement));
     }
 
     const utilitySectionCount2 = 5 + Math.floor(rng(23) * 5);
@@ -180,7 +179,7 @@ export function generateSpaceStationModel(
     }
 
     const housingSurface = km2ToM2(population / targetPopulationDensity);
-    let agricultureSurface = 0;
+    let agricultureSurface = squareMeters(0);
     for (const [fraction, cropType] of agricultureMix) {
         const requiredDailyKCal = population * IndividualAverageDailyIntake;
 
@@ -189,8 +188,9 @@ export function generateSpaceStationModel(
 
         const requiredArea = requiredDailyKCal / producedDailyKCalPerArea;
 
-        agricultureSurface += fraction * requiredArea;
+        agricultureSurface = squareMeters(agricultureSurface + fraction * requiredArea);
     }
+    const habitatSurfaces = { housing: housingSurface, agriculture: agricultureSurface };
 
     const habitatType = wheelOfFortune(
         [
@@ -202,28 +202,13 @@ export function generateSpaceStationModel(
     );
     switch (habitatType) {
         case "ring":
-            sections.push(
-                generateRingHabitatModel(SeedHalfRange * rng(27), {
-                    housing: housingSurface,
-                    agriculture: squareMeters(agricultureSurface),
-                }),
-            );
+            sections.push(generateRingHabitatModel(SeedHalfRange * rng(27), habitatSurfaces));
             break;
         case "helix":
-            sections.push(
-                generateHelixHabitatModel(SeedHalfRange * rng(19), {
-                    housing: housingSurface,
-                    agriculture: squareMeters(agricultureSurface),
-                }),
-            );
+            sections.push(generateHelixHabitatModel(SeedHalfRange * rng(19), habitatSurfaces));
             break;
         case "cylinder":
-            sections.push(
-                generateCylinderHabitatModel(SeedHalfRange * rng(13), {
-                    housing: housingSurface,
-                    agriculture: squareMeters(agricultureSurface),
-                }),
-            );
+            sections.push(generateCylinderHabitatModel(SeedHalfRange * rng(13), habitatSurfaces));
             break;
         default:
             return assertUnreachable(habitatType);
