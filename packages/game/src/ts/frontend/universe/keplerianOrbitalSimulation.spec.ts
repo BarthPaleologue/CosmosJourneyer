@@ -19,7 +19,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { meters, radians, seconds } from "@cosmos-journeyer/physics";
+import { kilograms, meters, radians, seconds } from "@cosmos-journeyer/physics";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { KeplerianObject } from "./keplerianOrbitalSimulation";
@@ -57,7 +57,7 @@ function createTestOrbitalObject(
 
     return {
         id,
-        mass: 1,
+        mass: kilograms(1),
         orbit: {
             parentIds,
             argumentOfPeriapsis: radians(0),
@@ -105,7 +105,7 @@ describe("KeplerianOrbitalSimulation", () => {
         const moon = createTestOrbitalObject(scene, { id: "moon", parentIds: ["planet"], semiMajorAxis: 3 });
 
         const simulation = new KeplerianOrbitalSimulation([star, planet, moon]);
-        simulation.update(0);
+        simulation.update(seconds(0));
 
         const planetTransform = simulation.getTransform("planet");
         const moonTransform = simulation.getTransform("moon");
@@ -129,7 +129,7 @@ describe("KeplerianOrbitalSimulation", () => {
         });
 
         const simulation = new KeplerianOrbitalSimulation([reference]);
-        simulation.update(1);
+        simulation.update(seconds(1));
 
         const relativeTransform = simulation.getRelativeTransform("reference", "reference", "reference");
 
@@ -160,7 +160,7 @@ describe("KeplerianOrbitalSimulation", () => {
         });
 
         const simulation = new KeplerianOrbitalSimulation([reference, target]);
-        simulation.update(1);
+        simulation.update(seconds(1));
 
         const relativeTransform = simulation.getRelativeTransform("target", "reference", "inertial");
 

@@ -17,6 +17,8 @@
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Quaternion } from "@babylonjs/core/Maths/math.vector";
+import { kilograms, seconds } from "@cosmos-journeyer/physics";
+import type { Kilograms } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { Orbit, SpinModel } from "@cosmos-journeyer/universe-model";
 
@@ -34,7 +36,7 @@ export type RelativeTransformFrame = "reference" | "inertial";
 export type KeplerianObject = Transformable &
     Readonly<{
         readonly id: string;
-        readonly mass: number;
+        readonly mass: Kilograms;
         readonly orbit: DeepReadonly<Orbit>;
         readonly spin: DeepReadonly<SpinModel>;
     }>;
@@ -52,7 +54,7 @@ export class KeplerianOrbitalSimulation {
 
     private readonly objectsAwaitingParents = new Set<KeplerianObject>();
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     public constructor(orbitalObjects: ReadonlyArray<KeplerianObject>) {
         this.addObjects(orbitalObjects);
@@ -104,7 +106,7 @@ export class KeplerianOrbitalSimulation {
     }
 
     public update(elapsedSeconds: number): void {
-        this.elapsedSeconds = elapsedSeconds;
+        this.elapsedSeconds = seconds(elapsedSeconds);
         this.transformCache.clear();
     }
 
@@ -186,12 +188,12 @@ export class KeplerianOrbitalSimulation {
         }
 
         const barycenter = Vector3.Zero();
-        let sumOfMasses = 0;
+        let sumOfMasses = kilograms(0);
         for (const parent of parents) {
             const parentTransform = this.getTransformFromObject(parent);
             const parentMass = parent.mass;
             barycenter.addInPlace(parentTransform.position.scale(parentMass));
-            sumOfMasses += parentMass;
+            sumOfMasses = kilograms(sumOfMasses + parentMass);
         }
         if (sumOfMasses === 0) {
             const initialPosition = this.initialPositions.get(object);

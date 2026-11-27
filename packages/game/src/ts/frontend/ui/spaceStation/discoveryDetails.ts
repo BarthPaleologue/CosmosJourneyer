@@ -170,9 +170,9 @@ export class DiscoveryDetails {
 
         const parentIds = objectModel.object.orbit.parentIds;
         const parentModels = parentIds.map((id) => getObjectModelById(id, systemModel.system));
-        const parentMass = parentModels.reduce((acc, model) => acc + (model?.mass ?? 0), 0);
+        const parentMass = kilograms(parentModels.reduce((acc, model) => acc + (model?.mass ?? 0), 0));
 
-        const orbitalPeriod = getOrbitalPeriod(objectModel.object.orbit.semiMajorAxis, kilograms(parentMass));
+        const orbitalPeriod = getOrbitalPeriod(objectModel.object.orbit.semiMajorAxis, parentMass);
         this.orbitDuration.innerText = this.t("orbit:period", {
             value: parseSecondsPrecise(orbitalPeriod, this.t),
         });
