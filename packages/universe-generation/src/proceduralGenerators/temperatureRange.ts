@@ -17,7 +17,7 @@
 
 import { clamp, lerp } from "#/utils/math";
 import { EarthSeaLevelPressure, kelvin } from "@cosmos-journeyer/physics";
-import type { Kelvin } from "@cosmos-journeyer/physics";
+import type { Kelvin, Pascals } from "@cosmos-journeyer/physics";
 
 /**
  * @param effectiveTemperature Effective temperature in kelvins.
@@ -27,20 +27,20 @@ import type { Kelvin } from "@cosmos-journeyer/physics";
  */
 export function getTemperatureRange(
     effectiveTemperature: Kelvin,
-    greenHouseOffset: number,
-    atmospherePressure: number,
+    greenHouseOffset: Kelvin,
+    atmospherePressure: Pascals,
 ): { min: Kelvin; max: Kelvin } {
     const heatRedistribution = clamp(atmospherePressure / (2 * EarthSeaLevelPressure), 0, 1);
     const meanSurfaceTemperature = kelvin(effectiveTemperature + greenHouseOffset);
 
     const latitudinalSpan = lerp(60.0, 15.0, heatRedistribution);
     const poleTemperatureOffset = -0.65 * latitudinalSpan;
-    const poleTemperature = meanSurfaceTemperature + poleTemperatureOffset;
+    const poleTemperature = kelvin(meanSurfaceTemperature + poleTemperatureOffset);
     const equatorTemperatureOffset = 0.35 * latitudinalSpan;
-    const equatorTemperature = meanSurfaceTemperature + equatorTemperatureOffset;
+    const equatorTemperature = kelvin(meanSurfaceTemperature + equatorTemperatureOffset);
 
     return {
-        min: kelvin(poleTemperature),
-        max: kelvin(equatorTemperature),
+        min: poleTemperature,
+        max: equatorTemperature,
     };
 }
