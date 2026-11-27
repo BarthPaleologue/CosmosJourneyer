@@ -646,10 +646,10 @@ export class StarSystemView implements View {
             this.postProcessManager.sphereShadows.addShadowCaster(sphereOccluder);
         }
 
-        const currentJumpRange = spaceship.getInternals().getWarpDrive()?.rangeLY ?? 0;
+        const currentJumpRange = spaceship.getInternals().getWarpDrive()?.rangeLY ?? lightYears(0);
         for (const neighbor of getNeighborStarSystemCoordinates(
             starSystem.model.coordinates,
-            Math.min(currentJumpRange, Settings.VISIBLE_NEIGHBORHOOD_MAX_RADIUS_LY),
+            lightYears(Math.min(currentJumpRange, Settings.VISIBLE_NEIGHBORHOOD_MAX_RADIUS_LY)),
             this.universeBackend,
         )) {
             starSystem.addSystemTarget(neighbor.coordinates, this.universeBackend);
