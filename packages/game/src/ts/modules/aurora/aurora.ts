@@ -31,8 +31,16 @@ import {
     meters,
     pascals,
     radians,
+    wattsPerSquareMeter,
 } from "@cosmos-journeyer/physics";
-import type { AmpereSquareMeters, LocalStellarWindModel, Meters, Radians } from "@cosmos-journeyer/physics";
+import type {
+    AmpereSquareMeters,
+    LocalStellarWindModel,
+    Meters,
+    Pascals,
+    Radians,
+    WattsPerSquareMeter,
+} from "@cosmos-journeyer/physics";
 import type { IndexedRng } from "@cosmos-journeyer/random";
 import { randRange, seededSquirrelNoise } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
@@ -97,31 +105,31 @@ export class Aurora implements SystemContent {
     update(sources: ReadonlyArray<StellarWindSource>): void {
         const position = this.root.getAbsolutePosition();
 
-        let pressure = 0;
+        let pressure = pascals(0);
         let dominantWind: LocalStellarWindModel | null = null;
-        let dominantPressure = -1;
+        let dominantPressure: Pascals | null = null;
         for (const source of sources) {
-            const distance = Vector3.Distance(position, source.position);
-            const wind = getStellarWind(source.mass, source.radius, meters(distance));
+            const distance = meters(Vector3.Distance(position, source.position));
+            const wind = getStellarWind(source.mass, source.radius, distance);
             const sourcePressure = getStellarWindDynamicPressure(wind);
             // Approximate multiple winds by adding their scalar dynamic pressures.
-            pressure += sourcePressure;
-            if (sourcePressure > dominantPressure) {
+            pressure = pascals(pressure + sourcePressure);
+            if (dominantPressure === null || sourcePressure > dominantPressure) {
                 dominantPressure = sourcePressure;
                 dominantWind = wind;
             }
         }
 
-        const standoffDistance = getMagnetopauseStandoffDistance(this.moment, pascals(pressure));
+        const standoffDistance = getMagnetopauseStandoffDistance(this.moment, pressure);
         if (pressure <= 0 || standoffDistance <= this.planetRadius) {
             // A crushed magnetosphere has no closed dipole field lines above the surface.
             this.root.setEnabled(false);
-            this.material.setEnergyFlux(0);
+            this.material.setEnergyFlux(wattsPerSquareMeter(0));
             return;
         }
         this.root.setEnabled(true);
 
-        let energyFlux = 0;
+        let energyFlux: WattsPerSquareMeter = wattsPerSquareMeter(0);
         if (dominantWind !== null) {
             const capLatitude = getPolarCapLatitude(this.planetRadius, this.moment, dominantWind);
             energyFlux = getAuroralVisibleEnergyFlux(this.planetRadius, this.moment, dominantWind, [
@@ -132,12 +140,12 @@ export class Aurora implements SystemContent {
         this.material.setEnergyFlux(energyFlux);
 
         const latitudeNorthPolward = getDipoleFieldLineLatitude(standoffDistance, this.planetRadius);
-        const latitudeNorthEquatorward = latitudeNorthPolward - degreesToRadians(3);
+        const latitudeNorthEquatorward = radians(latitudeNorthPolward - degreesToRadians(3));
         const latitudeCircumference = this.planetRadius * Math.sin(latitudeNorthPolward);
         const ribbonCountPerHemisphere = Math.min(Math.ceil(latitudeCircumference / 40e3), maxRibbonCountPerHemisphere);
 
         createRibbonMatrixBuffer(
-            [radians(latitudeNorthEquatorward), latitudeNorthPolward],
+            [latitudeNorthEquatorward, latitudeNorthPolward],
             this.planetRadius,
             ribbonCountPerHemisphere,
             this.matrixBuffer,
@@ -147,7 +155,7 @@ export class Aurora implements SystemContent {
         );
 
         createRibbonMatrixBuffer(
-            [radians(latitudeNorthPolward * -1), radians(latitudeNorthEquatorward * -1)],
+            [radians(0 - latitudeNorthPolward), radians(0 - latitudeNorthEquatorward)],
             this.planetRadius,
             ribbonCountPerHemisphere,
             this.matrixBuffer,
@@ -200,18 +208,18 @@ function createRibbonMatrixBuffer(
         const baseRngIndex = indexOffset + i * 3;
         // Longitude is drawn uniformly so that the seed fully reshuffles the
         // ribbon longitudes instead of only jittering a regular ring.
-        const longitude = randRange(0, 2 * Math.PI, rng, baseRngIndex);
-        const latitude = randRange(latitudeRange[0], latitudeRange[1], rng, baseRngIndex + 1);
-        geographicToCartesianToRef(radians(latitude), radians(longitude), localUp);
+        const longitude = radians(randRange(0, 2 * Math.PI, rng, baseRngIndex));
+        const latitude = radians(randRange(latitudeRange[0], latitudeRange[1], rng, baseRngIndex + 1));
+        geographicToCartesianToRef(latitude, longitude, localUp);
 
         localUp.scaleToRef(planetRadius, position);
 
-        Quaternion.RotationAxisToRef(Axis.Y, -longitude + Math.PI / 2, longitudeRotation);
+        Quaternion.RotationAxisToRef(Axis.Y, Math.PI / 2 - longitude, longitudeRotation);
         Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, localUp, localUpRotation);
 
         Quaternion.RotationAxisToRef(
             localUp,
-            randRange(tangentialMaxDivergence * -1, tangentialMaxDivergence, rng, baseRngIndex + 2),
+            randRange(0 - tangentialMaxDivergence, tangentialMaxDivergence, rng, baseRngIndex + 2),
             localYaw,
         );
 
