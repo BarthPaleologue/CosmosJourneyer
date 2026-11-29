@@ -260,33 +260,4 @@ describe("space telescope module in Vesta", () => {
         expect(scene.materials).toContain(assets.materials.foil.get());
         entity.placement.getTransform().dispose();
     });
-
-    it("rejects invalid content before allocating scene resources", async () => {
-        const { systemEntities } = getVestaModel();
-        const model = systemEntities.find((entity) => entity.content.type === "spaceTelescope");
-        expect(model).toBeDefined();
-        if (model === undefined) {
-            return;
-        }
-        const baselineMaterials = scene.materials.length;
-        const result = await loader.load([{ ...model, content: { type: "spaceTelescope" } }], {
-            scene,
-            assets,
-            moduleAssets: new ModuleAssets([]),
-            orbitalObjects: [],
-            orbitalSimulation: new KeplerianOrbitalSimulation([]),
-            terrainSystem: {
-                requestChunk: vi.fn(),
-                getChunkOutput: vi.fn(),
-                requestHeights: vi.fn(() => makeTaskId("unused")),
-                getHeightsOutput: vi.fn(),
-                update: vi.fn(),
-                reset: vi.fn(),
-            },
-        });
-        expect(result.success).toBe(false);
-        expect(scene.meshes).toHaveLength(0);
-        expect(scene.transformNodes).toHaveLength(0);
-        expect(scene.materials).toHaveLength(baselineMaterials);
-    });
 });

@@ -46,7 +46,6 @@ export class SpaceTelescope implements SystemContent {
     readonly radius: Meters;
 
     /**
-     * Requires a model validated by the content factory.
      * @param model - Telescope geometry.
      * @param insulation - Foil material.
      * @param scene - Scene owning the representation.

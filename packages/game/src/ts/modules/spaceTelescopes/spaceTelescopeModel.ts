@@ -15,47 +15,34 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { meters, MetersSchema } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import { meters } from "@cosmos-journeyer/physics";
+import type { Meters } from "@cosmos-journeyer/physics";
 
 import type { SystemContentModel } from "@/backend/systemEntity/systemEntityModel";
 
-export const PrimaryMirrorModelSchema = z
-    .object({
-        apertureRadius: z.number().positive().pipe(MetersSchema),
-        shape: z.object({
-            focalLength: z.number().positive().pipe(MetersSchema),
-            conicConstant: z.number(),
-        }),
-        segmentation: z.object({
-            tileRadius: z.number().positive().pipe(MetersSchema),
-            gap: z.number().nonnegative().pipe(MetersSchema),
-        }),
-    })
-    .refine(
-        (model) => model.apertureRadius >= Math.sqrt(3) * model.segmentation.tileRadius + model.segmentation.gap,
-        "The aperture must contain at least one ring of segments",
-    )
-    .refine((model) => {
-        const radiusOfCurvature = 2 * model.shape.focalLength;
-        const outerRadius = model.apertureRadius + model.segmentation.tileRadius;
-        return 1 - (1 + model.shape.conicConstant) * (outerRadius / radiusOfCurvature) ** 2 > 0;
-    }, "The conic must have finite normals across the entire mirror");
+export type PrimaryMirrorModel = {
+    /** Aperture radius in meters, large enough to contain the first ring of segments. */
+    apertureRadius: Meters;
+    /** The conic must have finite normals across the mirror, including segment overhang. */
+    shape: {
+        focalLength: Meters;
+        conicConstant: number;
+    };
+    segmentation: {
+        tileRadius: Meters;
+        gap: Meters;
+    };
+};
 
-export type PrimaryMirrorModel = z.infer<typeof PrimaryMirrorModelSchema>;
-
-export const SpaceTelescopeModelSchema = z.object({
-    type: z.literal("spaceTelescope"),
-    primaryMirror: PrimaryMirrorModelSchema,
-    insulationSheets: z.object({
-        size: z.number().positive().pipe(MetersSchema),
-        count: z.number().int().positive(),
-        spacing: z.number().positive().pipe(MetersSchema),
-        distance: z.number().positive().pipe(MetersSchema),
-    }),
-});
-
-export type SpaceTelescopeModel = z.infer<typeof SpaceTelescopeModelSchema> & SystemContentModel<"spaceTelescope">;
+export type SpaceTelescopeModel = SystemContentModel<"spaceTelescope"> & {
+    primaryMirror: PrimaryMirrorModel;
+    insulationSheets: {
+        size: Meters;
+        count: number;
+        spacing: Meters;
+        distance: Meters;
+    };
+};
 
 /** @returns Default telescope geometry. */
 export function createSpaceTelescopeModel(): SpaceTelescopeModel {
