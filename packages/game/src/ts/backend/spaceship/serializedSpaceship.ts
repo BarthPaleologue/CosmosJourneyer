@@ -22,21 +22,10 @@ import { SerializedOptionalComponentSchema } from "./serializedComponents/option
 import { SerializedThrustersSchema } from "./serializedComponents/thrusters";
 import { SerializedWarpDriveSchema } from "./serializedComponents/warpDrive";
 
-export const BaseSpaceshipSchema = z.object({
+const WandererSchema = z.object({
+    type: z.literal("WANDERER"),
     id: z.uuid(),
     name: z.string(),
-    components: z.object({
-        primary: z.object({
-            warpDrive: SerializedWarpDriveSchema,
-            thrusters: SerializedThrustersSchema,
-            fuelTank: SerializedFuelTankSchema,
-        }),
-        optional: z.array(SerializedOptionalComponentSchema),
-    }),
-});
-
-export const WandererSchema = BaseSpaceshipSchema.extend({
-    type: z.literal("WANDERER"),
     components: z.object({
         primary: z.object({
             warpDrive: SerializedWarpDriveSchema.nullable(),
@@ -51,10 +40,6 @@ export const WandererSchema = BaseSpaceshipSchema.extend({
     }),
 });
 
-const DiscriminatedSpaceshipSchema = z.discriminatedUnion("type", [WandererSchema]);
-
-export const SpaceshipSchema = DiscriminatedSpaceshipSchema;
-
 export type ShipType = SerializedWanderer["type"];
 
 export type SerializedWanderer = z.infer<typeof WandererSchema>;
@@ -65,10 +50,10 @@ export type SerializedSpaceship = z.infer<typeof SerializedSpaceshipSchema>;
 
 /**
  * Creates the initial Wanderer ship with baseline propulsion, fuel, and optional equipment.
- * @returns Validated serialized ship with a newly generated UUID and full fuel tank.
+ * @returns Serialized ship with a newly generated UUID and full fuel tank.
  */
 export function getDefaultSerializedSpaceship(): SerializedSpaceship {
-    return WandererSchema.parse({
+    return {
         type: "WANDERER",
         name: "Wanderer",
         id: crypto.randomUUID(),
@@ -105,5 +90,5 @@ export function getDefaultSerializedSpaceship(): SerializedSpaceship {
                 },
             ],
         },
-    } satisfies SerializedSpaceship);
+    };
 }

@@ -23,14 +23,12 @@ import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/
 import type { SpaceDiscoveryData } from "@/backend/encyclopaedia/encyclopaediaGalactica";
 import type { CompletedTutorials, Itinerary, SerializedPlayer } from "@/backend/player/serializedPlayer";
 import type { SerializedComponent } from "@/backend/spaceship/serializedComponents/component";
-import { getDefaultSerializedSpaceship, SerializedSpaceshipSchema } from "@/backend/spaceship/serializedSpaceship";
+import { getDefaultSerializedSpaceship } from "@/backend/spaceship/serializedSpaceship";
 import type { SerializedSpaceship } from "@/backend/spaceship/serializedSpaceship";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { Mission } from "@/frontend/missions/mission";
 import type { Spaceship } from "@/frontend/spaceship/spaceship";
-
-import { jsonSafeParse } from "@/utils/json";
 
 export class Player {
     uuid: string;
@@ -168,10 +166,14 @@ export class Player {
     }
 
     public static Serialize(player: Player): SerializedPlayer {
-        const mutableSerializedSpaceships = player.serializedSpaceships
-            .map((spaceship) => jsonSafeParse(JSON.stringify(spaceship)))
-            .map((spaceship) => SerializedSpaceshipSchema.safeParse(spaceship).data)
-            .filter((spaceship) => spaceship !== undefined);
+        const spaceshipSnapshots = player.serializedSpaceships.map(({ id, name, type, components }) =>
+            structuredClone<SerializedSpaceship>({
+                id,
+                name,
+                type,
+                components: { primary: components.primary, optional: [...components.optional] },
+            }),
+        );
 
         return {
             uuid: player.uuid,
@@ -188,9 +190,7 @@ export class Player {
             systemBookmarks: player.systemBookmarks.map((coords) => structuredClone(coords)),
             currentMissions: player.currentMissions.map((mission) => mission.serialize()),
             completedMissions: player.completedMissions.map((mission) => mission.serialize()),
-            spaceShips: mutableSerializedSpaceships.concat(
-                player.instancedSpaceships.map((spaceship) => spaceship.serialize()),
-            ),
+            spaceShips: spaceshipSnapshots.concat(player.instancedSpaceships.map((spaceship) => spaceship.serialize())),
             spareSpaceshipComponents: Array.from(player.spareSpaceshipComponents),
             tutorials: structuredClone(player.tutorials),
         };

@@ -237,23 +237,19 @@ describe("Player", () => {
             expect(serialized2).toEqual(serialized);
         });
 
-        it("should serialize with corrupted spaceship data gracefully", () => {
+        it("should serialize independent snapshots of stored spaceships", () => {
             const player = Player.Default(universeBackend);
-            const playerSpaceship = player.serializedSpaceships[0];
-            if (playerSpaceship === undefined) {
-                throw new Error("No default spaceship found for test");
+            const original = player.serializedSpaceships[0];
+            const snapshot = Player.Serialize(player).spaceShips[0];
+            if (original === undefined || snapshot === undefined || snapshot.components.primary.fuelTank === null) {
+                throw new Error("Expected the default spaceship with its fuel tank");
             }
 
-            const spaceship = getDefaultSerializedSpaceship();
-            const corruptedSpaceship = {
-                ...spaceship,
-                toJSON: () => ({ ...spaceship, components: undefined }),
-            };
-            player.serializedSpaceships.push(corruptedSpaceship);
-
-            const serialized = Player.Serialize(player);
-
-            expect(serialized.spaceShips).toEqual([playerSpaceship]);
+            expect(snapshot).toEqual(original);
+            snapshot.components.primary.fuelTank.currentFuel01 = 0;
+            snapshot.components.optional[1] = null;
+            expect(original.components.primary.fuelTank?.currentFuel01).toBe(1);
+            expect(original.components.optional[1]?.type).toBe("fuelScoop");
         });
 
         it("should handle mission serialization/deserialization", () => {
