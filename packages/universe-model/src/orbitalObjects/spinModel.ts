@@ -15,18 +15,17 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { RadiansSchema, SecondsSchema } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 
-export const SpinModelSchema = z.object({
+export type SpinModel = {
     /**
      * The angle between the planet's spin axis and its orbital axis (in radians)
      * @see https://en.wikipedia.org/wiki/Axial_tilt
      */
-    axialTilt: RadiansSchema,
+    axialTilt: Radians;
 
     /** Azimuth around orbital +Y, measured from the tilt direction -X (in radians). */
-    axisAzimuth: RadiansSchema,
+    axisAzimuth: Radians;
 
     /**
      * Time needed for the object to rotate 360° on its axis in seconds.
@@ -34,10 +33,8 @@ export const SpinModelSchema = z.object({
      * which is the time it takes for the sun to be at the same position in the sky.
      * @see https://en.wikipedia.org/wiki/Sidereal_time
      */
-    siderealPeriod: SecondsSchema,
+    siderealPeriod: Seconds;
 
     /** The initial rotation angle of the planet (in radians) */
-    initialRotationAngle: RadiansSchema,
-});
-
-export type SpinModel = z.infer<typeof SpinModelSchema>;
+    initialRotationAngle: Radians;
+};

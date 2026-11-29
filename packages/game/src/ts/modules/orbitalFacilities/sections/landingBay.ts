@@ -15,11 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { z } from "zod";
-
-export const LandingBayModelSchema = z.object({
-    type: z.literal("landingBay"),
-    heightFactor: z.number().int().positive(),
-});
-
-export type LandingBayModel = z.infer<typeof LandingBayModelSchema>;
+export type LandingBayModel = {
+    type: "landingBay";
+    heightFactor: number;
+};

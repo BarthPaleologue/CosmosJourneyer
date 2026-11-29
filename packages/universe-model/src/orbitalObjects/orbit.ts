@@ -15,59 +15,56 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { MetersSchema, RadiansSchema, radians } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import type { Meters, Radians } from "@cosmos-journeyer/physics";
 
-import { OrbitalObjectIdSchema } from "./orbitalObjectId";
+import type { OrbitalObjectId } from "./orbitalObjectId";
 
 /**
  * Orientation of the orbital plane with respect to the reference plane.
  * @see https://en.wikipedia.org/wiki/Orbital_elements
  */
-export const OrbitalPlaneSchema = z.object({
+export type OrbitalPlane = {
     /**
      * Vertical tilt of the ellipse with respect to the reference plane, measured at the ascending node
      */
-    inclination: RadiansSchema.default(radians(0)),
+    inclination: Radians;
 
     /**
      * horizontally orients the ascending node of the ellipse (where the orbit passes from south to north through the reference plane)
      * with respect to the reference frame's vernal point.
      */
-    longitudeOfAscendingNode: RadiansSchema.default(radians(0)),
-});
-
-export type OrbitalPlane = z.infer<typeof OrbitalPlaneSchema>;
+    longitudeOfAscendingNode: Radians;
+};
 
 /**
  * Represents an orbit in the p-norm space. (Euclidean space for p=2)
  * @see https://en.wikipedia.org/wiki/Orbital_elements
  */
-export const OrbitSchema = z.object({
+export type Orbit = {
     /**
      * References to the parent bodies
      */
-    parentIds: z.array(OrbitalObjectIdSchema),
+    parentIds: Array<OrbitalObjectId>;
 
     /**
      * Half the distance between the apoapsis and periapsis
      */
-    semiMajorAxis: MetersSchema,
+    semiMajorAxis: Meters;
 
     /**
      * Shape of the ellipse, describing how much it is elongated compared to a circle
      */
-    eccentricity: z.number().default(0),
+    eccentricity: number;
 
     /**
      * Orientation of the orbital plane with respect to the reference plane
      */
-    plane: OrbitalPlaneSchema,
+    plane: OrbitalPlane;
 
     /**
      * Defines the orientation of the ellipse in the orbital plane, as an angle measured from the ascending node to the periapsis
      */
-    argumentOfPeriapsis: RadiansSchema.default(radians(0)),
+    argumentOfPeriapsis: Radians;
 
     /**
      * The mean anomaly at t=0
@@ -77,13 +74,11 @@ export const OrbitSchema = z.object({
      * It can be converted into the true anomaly ν, which does represent the real geometric angle in the plane of the ellipse,
      * between periapsis (closest approach to the central body) and the position of the orbiting body at any given time
      */
-    initialMeanAnomaly: RadiansSchema.default(radians(0)),
+    initialMeanAnomaly: Radians;
 
     /**
      * The norm to use for the orbit. 2 for Euclidean space, other numbers for funky shapes.
      * @see https://medium.com/@barth_29567/crazy-orbits-lets-make-squares-c91a427c6b26
      */
-    p: z.number().default(2),
-});
-
-export type Orbit = z.infer<typeof OrbitSchema>;
+    p: number;
+};

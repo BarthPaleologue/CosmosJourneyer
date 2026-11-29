@@ -16,7 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { err, ok } from "@cosmos-journeyer/typescript";
-import type { Assert, DeepMutable, DeepReadonly, Result, StrictEqual } from "@cosmos-journeyer/typescript";
+import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { z } from "zod";
 
 import { encodeBase64 } from "@/utils/base64";
@@ -118,23 +118,9 @@ export const CmdrSavesShallowSchema = z.object({
     auto: z.array(z.record(z.string(), z.unknown())),
 });
 
-export const CmdrSavesDeepSchema = CmdrSavesShallowSchema.extend({
-    /**
-     * The manual saves of the cmdr.
-     */
-    manual: z.array(SaveSchema),
-
-    /**
-     * The auto saves of the cmdr.
-     */
-    auto: z.array(SaveSchema),
-});
-
 export type CmdrSaves = {
     manual: Array<DeepReadonly<Save>>;
     auto: Array<DeepReadonly<Save>>;
 };
-
-export type CmdrSavesShapeIsStable = Assert<StrictEqual<DeepMutable<CmdrSaves>, z.infer<typeof CmdrSavesDeepSchema>>>;
 
 export const SavesSchema = z.record(z.uuid(), CmdrSavesShallowSchema);
