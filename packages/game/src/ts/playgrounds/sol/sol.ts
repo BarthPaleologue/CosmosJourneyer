@@ -17,6 +17,7 @@
 
 import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
+import { seconds } from "@cosmos-journeyer/physics";
 
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 
@@ -25,6 +26,7 @@ import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { PostProcessManager } from "@/frontend/postProcesses/postProcessManager";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
@@ -95,7 +97,7 @@ export async function createSolScene(engine: AbstractEngine, progressMonitor: IL
         throw starSystemControllerResult.error;
     }
     const starSystemController = starSystemControllerResult.value;
-    starSystemController.initPositions(2, Date.now() / 1000);
+    starSystemController.initPositions(2, seconds(Date.now() / 1000));
 
     const sun = starSystemController.getStellarObjects()[0];
 
@@ -119,7 +121,7 @@ export async function createSolScene(engine: AbstractEngine, progressMonitor: IL
     targetingSystem.addContacts(targets.map(createDefaultTargetContact));
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
 
         terrainSystem.update();

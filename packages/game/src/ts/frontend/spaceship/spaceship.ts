@@ -26,7 +26,7 @@ import type { IPhysicsCollisionEvent } from "@babylonjs/core/Physics/v2/IPhysics
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, meters, metersPerSecond, radians } from "@cosmos-journeyer/physics";
-import type { Meters, MetersPerSecond } from "@cosmos-journeyer/physics";
+import type { Meters, MetersPerSecond, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
@@ -526,7 +526,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
         this.onTakeOff.notifyObservers();
     }
 
-    private handleFuelScoop(deltaSeconds: number): void {
+    private handleFuelScoop(deltaSeconds: Seconds): void {
         const fuelScoop = this.getInternals().getFuelScoop();
         if (fuelScoop === null) {
             return;
@@ -590,7 +590,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
         this.refuel(fuelScoop.fuelPerSecond * fuelAvailability * deltaSeconds);
     }
 
-    private updateWarpDrive(deltaSeconds: number): void {
+    private updateWarpDrive(deltaSeconds: Seconds): void {
         const warpDrive = this.getInternals().getWarpDrive();
         if (warpDrive === null) {
             return;
@@ -686,7 +686,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
         }
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         this.getTransform().computeWorldMatrix(true);
         const thrusters = this.getInternals().getThrusters();
         this.mainEngineTargetSpeed = metersPerSecond(this.mainEngineThrottle * (thrusters?.maxSpeed ?? 0));

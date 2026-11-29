@@ -20,8 +20,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import { radians } from "@cosmos-journeyer/physics";
-import type { Radians } from "@cosmos-journeyer/physics";
+import { radians, seconds } from "@cosmos-journeyer/physics";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
@@ -33,7 +33,7 @@ import type { SpaceDotsMaterialOptions } from "./spaceDotsMaterial";
 export type SpaceDotsOptions = SpaceDotsMaterialOptions;
 
 const DEFAULT_INSTANCE_COUNT = 10_000;
-const DEFAULT_BEND_HALF_LIFE = 0.12;
+const DEFAULT_BEND_HALF_LIFE = seconds(0.12);
 const DEFAULT_WORLD_UP = new Vector3(0, 1, 0);
 const DEFAULT_WORLD_FORWARD = new Vector3(0, 0, 1);
 
@@ -92,7 +92,7 @@ export class SpaceDots implements Transformable {
         this.targetPitchIntent = pitchIntent;
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         this.updateWarpFrame();
         this.updateSteeringBend(deltaSeconds);
         this.material.update(deltaSeconds);
@@ -154,7 +154,7 @@ export class SpaceDots implements Transformable {
         this.warpUp.normalize();
     }
 
-    private updateSteeringBend(deltaSeconds: number): void {
+    private updateSteeringBend(deltaSeconds: Seconds): void {
         const targetYawBend = this.targetYawIntent;
         const targetPitchBend = this.targetPitchIntent;
 

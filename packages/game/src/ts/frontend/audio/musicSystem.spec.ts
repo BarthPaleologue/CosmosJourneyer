@@ -1,6 +1,7 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import type { Musics } from "@/frontend/assets/audio/musics";
@@ -126,7 +127,7 @@ describe("music selection priority", () => {
         fixture.nearestObject.model.type = type;
         fixture.entityMusic.mockReturnValue(type === "star" ? ["equatorialComplex"] : []);
 
-        fixture.music.update(false, true, false, 1);
+        fixture.music.update(false, true, false, seconds(1));
 
         expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
             fixture.musics.atlanteanTwilight,
@@ -144,7 +145,7 @@ describe("music selection priority", () => {
             fixture.isLanded.mockReturnValue(true);
         }
 
-        fixture.music.update(false, true, false, 1);
+        fixture.music.update(false, true, false, seconds(1));
 
         expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
             fixture.musics.thatZenMoment,
@@ -158,7 +159,7 @@ describe("music selection priority", () => {
     it("keeps the ordinary flight selection while flying without warp", () => {
         const fixture = createFixture();
 
-        fixture.music.update(false, true, false, 1);
+        fixture.music.update(false, true, false, seconds(1));
 
         expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
             fixture.musics.thatZenMoment,
@@ -172,7 +173,7 @@ describe("music selection priority", () => {
         fixture.isWarpEnabled.mockReturnValue(true);
         fixture.getTargetLandingPad.mockReturnValue({});
 
-        fixture.music.update(false, true, false, 1);
+        fixture.music.update(false, true, false, seconds(1));
 
         expect(fixture.singleTrack).toHaveBeenCalledExactlyOnceWith(fixture.musics.straussBlueDanube);
         expect(fixture.selection).not.toHaveBeenCalled();

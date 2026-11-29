@@ -29,7 +29,7 @@ import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugi
 import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene } from "@babylonjs/core/scene";
 import { EarthG, getRotationPeriodForArtificialGravity, meters, radians } from "@cosmos-journeyer/physics";
-import type { Meters, Radians } from "@cosmos-journeyer/physics";
+import type { Meters, Radians, Seconds } from "@cosmos-journeyer/physics";
 
 import { createHelix } from "@/frontend/assets/procedural/helpers/helixBuilder";
 import type { Textures } from "@/frontend/assets/textures";
@@ -339,10 +339,12 @@ export class HelixHabitat implements Transformable {
         return lightPoints;
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
         this.getTransform().rotate(Axis.Y, deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, EarthG));
 
-        const distanceToCamera = Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition());
+        const distanceToCamera = meters(
+            Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition()),
+        );
 
         if (distanceToCamera < 350e3 && this.attachmentAggregate === null) {
             this.attachmentAggregate = createEnvironmentAggregate(

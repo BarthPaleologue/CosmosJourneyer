@@ -26,7 +26,7 @@ import { PhysicsAggregate, PhysicsShapeCapsule } from "@babylonjs/core/Physics/v
 import type { PhysicsEngineV2 } from "@babylonjs/core/Physics/v2";
 import type { Scene } from "@babylonjs/core/scene";
 import { degreesToRadians, meters } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 
 import type { HumanoidInstance } from "@/frontend/assets/objects/humanoids";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
@@ -348,7 +348,7 @@ export class HumanoidAvatar implements Transformable {
         this.aggregate.body.setLinearVelocity(forward.scale(this.swimSpeed * this.swimmingForwardAnim.weight));
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         this.lastSurfaceInfo = this.querySurface();
 
         // Do not fall through the ground

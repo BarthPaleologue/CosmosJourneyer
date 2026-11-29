@@ -15,10 +15,12 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import type { Seconds } from "@cosmos-journeyer/physics";
+
 export interface UpdatablePostProcess {
     /**
      * Updates the post process internal clock so that time-dependent effects can be updated.
-     * @param deltaTime The time in seconds since the last update
+     * @param deltaSeconds The time in seconds since the last update
      */
-    update(deltaTime: number): void;
+    update(deltaSeconds: Seconds): void;
 }

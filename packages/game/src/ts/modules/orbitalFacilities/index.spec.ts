@@ -4,7 +4,8 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { meters } from "@cosmos-journeyer/physics";
+import { meters, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import { createOrbitalObjectId } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,7 +59,7 @@ describe("orbital facilities module", () => {
             dispose: vi.fn(),
             getLandingPadProvider: () => pads,
             getBoundingRadius: () => 100,
-            update: vi.fn<(observerPosition: Vector3, deltaSeconds: number) => void>(),
+            update: vi.fn<(observerPosition: Vector3, deltaSeconds: Seconds) => void>(),
             computeCulling: vi.fn<(camera: Camera) => void>(),
             getLandingBays: (): Array<never> => [],
             getClimber: () => ({ getTransform: () => transform, getBoundingRadius: () => 10 }),
@@ -82,7 +83,7 @@ describe("orbital facilities module", () => {
             expect(processors.lightingRegions.dispatch(entity)).toBe(content);
             processors.updateEntities([entity], {
                 observerPosition: camera.position,
-                deltaSeconds: 1,
+                deltaSeconds: seconds(1),
                 camera,
                 system: createSystemView({ system: getVestaModel().starSystem, entities: [] }, []),
             });

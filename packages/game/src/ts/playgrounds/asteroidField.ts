@@ -30,6 +30,7 @@ import { meters } from "@cosmos-journeyer/physics";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { loadAsteroids } from "@/frontend/assets/objects/asteroids";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 import { AsteroidPatch } from "@/frontend/universe/asteroidFields/asteroidPatch";
@@ -99,8 +100,8 @@ export async function createAsteroidFieldScene(
     lookAt(defaultControls.getTransform(), sphere.position, scene.useRightHandedSystem);
 
     scene.onBeforeRenderObservable.add(() => {
-        defaultControls.update(engine.getDeltaTime() / 1000);
-        belt.update(defaultControls.getTransform().getAbsolutePosition(), asteroids, engine.getDeltaTime() / 1000);
+        defaultControls.update(getDeltaSeconds(engine));
+        belt.update(defaultControls.getTransform().getAbsolutePosition(), asteroids, getDeltaSeconds(engine));
     });
 
     return scene;

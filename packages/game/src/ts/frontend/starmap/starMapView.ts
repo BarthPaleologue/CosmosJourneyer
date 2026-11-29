@@ -43,6 +43,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { wrapVector3 } from "@/frontend/helpers/algebra";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import type { Player } from "@/frontend/player/player";
 import { StarMapNebulaPostProcess } from "@/frontend/postProcesses/starMapNebulaPostProcess";
@@ -229,7 +230,7 @@ export class StarMapView implements View {
         pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
 
         this.scene.onBeforeRenderObservable.add(async () => {
-            const deltaSeconds = this.scene.getEngine().getDeltaTime() / 1000;
+            const deltaSeconds = getDeltaSeconds(this.scene.getEngine());
 
             if (this.rotationAnimation !== null && !this.rotationAnimation.isFinished()) {
                 this.rotationAnimation.update(deltaSeconds);

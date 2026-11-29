@@ -26,6 +26,7 @@ import { kilograms, meters, radians, seconds } from "@cosmos-journeyer/physics";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { AxisRenderer } from "@/frontend/universe/axisRenderer";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
@@ -143,15 +144,15 @@ export async function createOrbitalDemoScene(
 
     const referencePlaneRotation = Matrix.Identity();
 
-    let elapsedSeconds = 0;
+    let elapsedSeconds = seconds(0);
 
     defaultControls.getTransform().setAbsolutePosition(new Vector3(0, 0, -10));
     lookAt(defaultControls.getTransform(), sun.getTransform().position, scene.useRightHandedSystem);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
 
-        elapsedSeconds += deltaSeconds;
+        elapsedSeconds = seconds(elapsedSeconds + deltaSeconds);
         defaultControls.update(deltaSeconds);
 
         orbitalSimulation.update(elapsedSeconds);

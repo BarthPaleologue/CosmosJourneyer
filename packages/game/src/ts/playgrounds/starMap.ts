@@ -24,6 +24,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { loadParticleTextures } from "@/frontend/assets/textures/particles";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { StarMap } from "@/frontend/starmap/starMap";
 
 /**
@@ -49,7 +50,7 @@ export async function createStarMapScene(
     const defaultControls = new DefaultControls(scene);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         defaultControls.update(deltaSeconds);
         starMap.update(defaultControls.getActiveCamera());
     });

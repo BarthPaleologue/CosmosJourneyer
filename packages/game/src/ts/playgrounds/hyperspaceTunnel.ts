@@ -25,6 +25,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { HyperSpaceTunnel } from "@/frontend/assets/procedural/hyperSpaceTunnel";
 import { loadNoiseTextures } from "@/frontend/assets/textures/noises";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
 
 /**
@@ -55,8 +56,8 @@ export async function createHyperspaceTunnelDemo(
     camera.attachPostProcess(colorCorrection.get());
 
     scene.onBeforeRenderObservable.add(() => {
-        defaultControls.update(engine.getDeltaTime() / 1000);
-        hyperSpaceTunnel.update(engine.getDeltaTime() / 1000);
+        defaultControls.update(getDeltaSeconds(engine));
+        hyperSpaceTunnel.update(getDeltaSeconds(engine));
     });
 
     return scene;

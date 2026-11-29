@@ -21,7 +21,7 @@ import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import { meters } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
 import type { SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
@@ -113,7 +113,7 @@ export class SpaceStation implements SystemContent {
         this.getTransform().setEnabled(isSizeOnScreenEnough(this, camera));
     }
 
-    update(observerPosition: Vector3, deltaSeconds: number): void {
+    update(observerPosition: Vector3, deltaSeconds: Seconds): void {
         for (const section of this.sections) {
             section.update(observerPosition, deltaSeconds);
         }

@@ -32,6 +32,7 @@ import {
     newtonMeters,
     radians,
     radiansPerSecond,
+    seconds,
 } from "@cosmos-journeyer/physics";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -154,21 +155,21 @@ describe("vehicle steering", () => {
     it("does not accumulate a hidden command while constrained, then slowing down", () => {
         fixture = createVehicle(defaultWheelLayout);
         for (let i = 0; i < 100; i++) {
-            fixture.vehicle.turn(radiansPerSecond(1.8), 0.016, { horizontalSpeed: metersPerSecond(30) });
+            fixture.vehicle.turn(radiansPerSecond(1.8), seconds(0.016), { horizontalSpeed: metersPerSecond(30) });
         }
         const limitedAngle = lastAngles()[0] ?? 0;
-        fixture.vehicle.turn(radiansPerSecond(0), 0.016, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(0), seconds(0.016), { horizontalSpeed: metersPerSecond(0) });
         expect(Math.abs(lastAngles()[0] ?? 0)).toBeLessThanOrEqual(limitedAngle);
         expect(Math.abs(lastAngles()[0] ?? 0)).toBeGreaterThan(0);
     });
 
     it("keeps keyboard rate, return to center, and direction changes", () => {
         fixture = createVehicle(defaultWheelLayout);
-        fixture.vehicle.turn(radiansPerSecond(1.8), 0.01, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(1.8), seconds(0.01), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles()[0]).toBeCloseTo(0.018);
-        fixture.vehicle.turn(radiansPerSecond(0), 0.01, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(0), seconds(0.01), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles()[0]).toBeCloseTo(0.018 * 2 ** (-0.01 / 0.225));
-        fixture.vehicle.turn(radiansPerSecond(-1.8), 0.1, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(-1.8), seconds(0.1), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles()[0]).toBeLessThan(0);
         expect(lastAngles()[1]).toBeGreaterThan(0);
     });
@@ -178,7 +179,7 @@ describe("vehicle steering", () => {
         fixture.vehicle.setTargetSteeringAngle(radians(0.4), { horizontalSpeed: metersPerSecond(0) });
         fixture.vehicle.setSteeringMode("inPhase");
         expect(lastAngles().every((angle) => angle === 0)).toBe(true);
-        fixture.vehicle.turn(radiansPerSecond(0), 0.016, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(0), seconds(0.016), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles().every((angle) => angle === 0)).toBe(true);
         fixture.vehicle.setTargetSteeringAngle(radians(1), { horizontalSpeed: kmhToMetersPerSecond(40) });
         const legacyLimit = degreesToRadians(7 + (45 - 7) / 16);
@@ -210,7 +211,7 @@ describe("vehicle steering", () => {
         controls.thirdPersonCamera.parent?.computeWorldMatrix(true);
         vi.spyOn(fixture.frame.body, "getLinearVelocity").mockReturnValue(new Vector3(-50, 0, 3));
         const turn = vi.spyOn(fixture.vehicle, "turn");
-        controls.update(0.016);
+        controls.update(seconds(0.016));
         expect(turn.mock.lastCall?.[2]?.horizontalSpeed).toBeCloseTo(3);
     });
 
@@ -238,7 +239,7 @@ describe("vehicle steering", () => {
     it("handles vehicles without steering wheels", () => {
         fixture = createVehicle([{ z: 0, steerable: false }]);
         expect(() => {
-            fixture.vehicle.turn(radiansPerSecond(1.8), 0.016, { horizontalSpeed: metersPerSecond(0) });
+            fixture.vehicle.turn(radiansPerSecond(1.8), seconds(0.016), { horizontalSpeed: metersPerSecond(0) });
         }).not.toThrow();
         expect(lastAngles()).toEqual([]);
     });
@@ -257,10 +258,10 @@ describe("vehicle steering inputs and Ackermann", () => {
     it("reaches full lock under held input instead of fighting return-to-center", () => {
         fixture = createVehicle(defaultWheelLayout);
         for (let i = 0; i < 120; i++) {
-            fixture.vehicle.turn(radiansPerSecond(1.8), 1 / 60, { horizontalSpeed: metersPerSecond(0) });
+            fixture.vehicle.turn(radiansPerSecond(1.8), seconds(1 / 60), { horizontalSpeed: metersPerSecond(0) });
         }
         expect(lastAngles()[0]).toBeCloseTo(degreesToRadians(45));
-        fixture.vehicle.turn(radiansPerSecond(0), 0.225, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(0), seconds(0.225), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles()[0]).toBeCloseTo(degreesToRadians(22.5));
     });
 
@@ -269,7 +270,7 @@ describe("vehicle steering inputs and Ackermann", () => {
         for (const fps of [30, 60, 120]) {
             fixture.vehicle.setTargetSteeringAngle(radians(0), { horizontalSpeed: metersPerSecond(0) });
             for (let i = 0; i < fps; i++) {
-                fixture.vehicle.turn(radiansPerSecond(0.3), 1 / fps, { horizontalSpeed: metersPerSecond(0) });
+                fixture.vehicle.turn(radiansPerSecond(0.3), seconds(1 / fps), { horizontalSpeed: metersPerSecond(0) });
             }
             expect(lastAngles()[0]).toBeCloseTo(0.3);
         }
@@ -288,7 +289,7 @@ describe("vehicle steering inputs and Ackermann", () => {
             expect(wheel.frameLocalPosition.x + wheel.frameLocalPosition.z / Math.tan(angles[i] ?? 0)).toBeCloseTo(4.8);
         });
         // The stored command also respects the Ackermann mechanical limit.
-        fixture.vehicle.turn(radiansPerSecond(0), 0.225, { horizontalSpeed: metersPerSecond(0) });
+        fixture.vehicle.turn(radiansPerSecond(0), seconds(0.225), { horizontalSpeed: metersPerSecond(0) });
         const centerAngle = Math.atan(2.6 / 4.8) / 2;
         expect(lastAngles()[0]).toBeCloseTo(Math.atan2(Math.tan(centerAngle), 1 - (Math.tan(centerAngle) * 2.2) / 2.6));
     });
@@ -335,7 +336,7 @@ describe("vehicle throttle and braking", () => {
         for (const fps of [30, 60, 120]) {
             fixture.vehicle.setTargetSpeed(metersPerSecond(0));
             for (let i = 0; i < fps; i++) {
-                fixture.vehicle.accelerate(metersPerSecondSquared(5), 1 / fps);
+                fixture.vehicle.accelerate(metersPerSecondSquared(5), seconds(1 / fps));
             }
             expect(driveTargets()[0]).toBeCloseTo(10);
             expect(driveTargets()[1]).toBeCloseTo(5);
@@ -351,7 +352,7 @@ describe("vehicle throttle and braking", () => {
         }
         const freeTarget = vi.spyOn(freeWheel.wheelAxleConstraint, "setAxisMotorTarget");
         fixture.vehicle.setTargetSpeed(metersPerSecond(10));
-        fixture.vehicle.accelerate(metersPerSecondSquared(0), 0.016);
+        fixture.vehicle.accelerate(metersPerSecondSquared(0), seconds(0.016));
         expect(driveTorques()).toEqual([0, 0]);
         expect(driveTargets()).toEqual([0, 0]);
         expect(freeTarget).not.toHaveBeenCalled();
@@ -376,30 +377,30 @@ describe("vehicle throttle and braking", () => {
         fixture.vehicle.setTargetSpeed(metersPerSecond(20));
         fixture.vehicle.releaseThrottle();
         setLongitudinalVelocity(8);
-        fixture.vehicle.accelerate(metersPerSecondSquared(2), 0.1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(2), seconds(0.1));
         expect(driveTargets()[1]).toBeCloseTo(8.2);
         fixture.vehicle.brake();
         setLongitudinalVelocity(4);
-        fixture.vehicle.accelerate(metersPerSecondSquared(2), 0.1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(2), seconds(0.1));
         expect(driveTargets()[1]).toBeCloseTo(4.2);
         fixture.vehicle.releaseThrottle();
         setLongitudinalVelocity(-3);
-        fixture.vehicle.accelerate(metersPerSecondSquared(-2), 0.1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(-2), seconds(0.1));
         expect(driveTargets()[1]).toBeCloseTo(-3.2);
         expect(driveTorques()).toEqual([5000, 5000]);
     });
 
     it("retains forward, reverse and boost limits", () => {
         fixture = createVehicle(driveLayout);
-        fixture.vehicle.accelerate(metersPerSecondSquared(100), 1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(100), seconds(1));
         expect(driveTargets()[1]).toBeCloseTo(kmhToMetersPerSecond(40));
         fixture.vehicle.setBoostEnabled(true);
-        fixture.vehicle.accelerate(metersPerSecondSquared(100), 1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(100), seconds(1));
         expect(driveTargets()[1]).toBeCloseTo(kmhToMetersPerSecond(80));
         fixture.vehicle.setBoostEnabled(false);
-        fixture.vehicle.accelerate(metersPerSecondSquared(100), 1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(100), seconds(1));
         expect(driveTargets()[1]).toBeCloseTo(kmhToMetersPerSecond(40));
-        fixture.vehicle.accelerate(metersPerSecondSquared(-100), 1);
+        fixture.vehicle.accelerate(metersPerSecondSquared(-100), seconds(1));
         expect(driveTargets()[1]).toBeCloseTo(kmhToMetersPerSecond(-20));
     });
 });
@@ -411,20 +412,20 @@ describe("vehicle throttle input routing", () => {
         controls.setVehicle(fixture.vehicle);
         VehicleInputs.setEnabled(true);
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW" }));
-        controls.update(0.1);
+        controls.update(seconds(0.1));
         expect(driveTorques()).toEqual([5000, 5000]);
         window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW" }));
-        controls.update(0.1);
+        controls.update(seconds(0.1));
         expect(driveTorques()).toEqual([0, 0]);
         expect(driveTargets()).toEqual([0, 0]);
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW" }));
         window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
-        controls.update(0.1);
+        controls.update(seconds(0.1));
         expect(driveTorques()).toEqual([20000, 20000]);
         expect(driveTargets()).toEqual([0, 0]);
         window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
         setLongitudinalVelocity(3);
-        controls.update(0.1);
+        controls.update(seconds(0.1));
         expect(driveTorques()).toEqual([5000, 5000]);
         expect(driveTargets()[1]).toBeCloseTo(3 + 0.7 * EarthG * 0.1);
     });

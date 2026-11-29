@@ -23,6 +23,7 @@ import type { Radians } from "@cosmos-journeyer/physics";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { SpaceDots } from "@/frontend/assets/procedural/spaceDots";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 const DEFAULT_THROTTLE = 0.6;
 const DEFAULT_YAW: Radians = radians(0);
@@ -64,7 +65,7 @@ export async function createSpaceDotsScene(
             return;
         }
 
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         spaceDots.update(deltaSeconds);
     });
 

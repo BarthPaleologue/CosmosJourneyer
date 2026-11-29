@@ -3,7 +3,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { meters } from "@cosmos-journeyer/physics";
+import { meters, seconds } from "@cosmos-journeyer/physics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
@@ -107,7 +107,7 @@ describe("module entity capabilities", () => {
         const context = {
             camera: new FreeCamera("camera", Vector3.Zero(), scene),
             observerPosition: new Vector3(1, 2, 3),
-            deltaSeconds: 0.5,
+            deltaSeconds: seconds(0.5),
             system: createSystemView({ system: starSystem, entities: systemEntities }, []),
         };
 

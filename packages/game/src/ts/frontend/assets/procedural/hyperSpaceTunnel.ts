@@ -6,7 +6,8 @@ import type { TransformNode } from "@babylonjs/core/Meshes";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Scene } from "@babylonjs/core/scene";
-import { radians } from "@cosmos-journeyer/physics";
+import { hertz, radians, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { NoiseTextures } from "@/frontend/assets/textures/noises";
 import { rotate } from "@/frontend/helpers/transform";
@@ -33,7 +34,7 @@ export class HyperSpaceTunnel implements Transformable {
 
     private readonly tunnelDiameter = 160;
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     constructor(direction: Vector3, scene: Scene, noiseTextures: NoiseTextures) {
         this.direction = direction;
@@ -90,8 +91,8 @@ export class HyperSpaceTunnel implements Transformable {
         return this.hyperTunnel;
     }
 
-    update(deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    update(deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         this.warpConeMaterial.setFloat("time", this.elapsedSeconds);
 
@@ -101,7 +102,7 @@ export class HyperSpaceTunnel implements Transformable {
 
         this.hyperTunnel.position = this.parent.getAbsolutePosition();
 
-        const rotationFrequency = 0.05;
+        const rotationFrequency = hertz(0.05);
         this.hyperTunnel.rotate(
             Axis.Z,
             0.005 * Math.sin(2.0 * Math.PI * rotationFrequency * this.elapsedSeconds),
@@ -116,9 +117,9 @@ export class HyperSpaceTunnel implements Transformable {
         }
 
         const rotationAxis = Vector3.Cross(currentForward, targetForward);
-        const theta = Math.acos(clamp(Vector3.Dot(currentForward, targetForward), -1, 1));
+        const theta = radians(Math.acos(clamp(Vector3.Dot(currentForward, targetForward), -1, 1)));
 
-        rotate(this.hyperTunnel, rotationAxis, radians(theta));
+        rotate(this.hyperTunnel, rotationAxis, theta);
     }
 
     dispose(): void {

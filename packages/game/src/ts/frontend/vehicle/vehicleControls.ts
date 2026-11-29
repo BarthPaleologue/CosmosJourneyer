@@ -26,10 +26,11 @@ import {
     meters,
     metersPerSecond,
     metersPerSecondSquared,
-    radiansPerSecond,
     radians,
+    radiansPerSecond,
     seconds,
 } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { lerp, lerpAngle, lerpSmooth, smoothstep } from "@/utils/math";
 
@@ -207,7 +208,7 @@ export class VehicleControls implements Controls {
         return vehicle.getTransform();
     }
 
-    update(deltaSeconds: number): void {
+    update(deltaSeconds: Seconds): void {
         const vehicle = this.getVehicle();
         if (vehicle === null) {
             return;
@@ -217,7 +218,7 @@ export class VehicleControls implements Controls {
         const vehiclePosition = vehicle.getTransform().getAbsolutePosition();
         const targetPosition = vehiclePosition.add(this.thirdPersonTransform.up.scale(this.thirdPersonCameraYOffset));
 
-        const translationHalfLife = 0.2;
+        const translationHalfLife = seconds(0.2);
 
         const translationT = lerpSmooth(0, 1, translationHalfLife, deltaSeconds);
         this.thirdPersonTransform.position.copyFrom(
@@ -238,7 +239,7 @@ export class VehicleControls implements Controls {
                 ? Vector3.RightHandedForwardReadOnly
                 : Vector3.LeftHandedForwardReadOnly;
             alignRotationToRef(rotation, localForward, horizontalDirection, this.thirdPersonTargetRotation);
-            const rotationHalfLife = 0.1;
+            const rotationHalfLife = seconds(0.1);
             const rotationT = lerpSmooth(0, 1, rotationHalfLife, deltaSeconds) * smoothstep(2, 4, horizontalSpeed);
             Quaternion.SlerpToRef(rotation, this.thirdPersonTargetRotation, rotationT, rotation);
         }

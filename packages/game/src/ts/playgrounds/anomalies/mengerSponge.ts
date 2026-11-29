@@ -21,6 +21,7 @@ import { generateMengerSpongeModel } from "@cosmos-journeyer/universe-generation
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
@@ -75,7 +76,7 @@ export async function createMengerSpongeScene(
     });
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         pp.update(deltaSeconds);
     });
 

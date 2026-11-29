@@ -32,7 +32,7 @@ import { PostProcessRenderPipeline } from "@babylonjs/core/PostProcesses/RenderP
 import type { PostProcessRenderPipelineManager } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManager";
 import type { Scene } from "@babylonjs/core/scene";
 import { meters, radians } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { arraysEqual, assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type {
@@ -560,7 +560,7 @@ export class PostProcessManager {
      * Updates time-dependent post-processes and rebuilds the pipeline if necessary
      * @param deltaSeconds The time in seconds since the last frame
      */
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         for (const postProcesses of this.updatablePostProcesses) {
             for (const postProcess of postProcesses) {
                 postProcess.update(deltaSeconds);

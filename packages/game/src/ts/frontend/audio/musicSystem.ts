@@ -20,7 +20,7 @@ import type { AudioEngineV2 } from "@babylonjs/core/AudioV2/abstractAudio/audioE
 import { SoundState } from "@babylonjs/core/AudioV2/soundState";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { meters } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import type { Musics } from "@/frontend/assets/audio/musics";
@@ -119,7 +119,7 @@ export class MusicSystem {
         return this.volume;
     }
 
-    public update(isPaused: boolean, isInStarSystemView: boolean, isInMainMenu: boolean, deltaSeconds: number): void {
+    public update(isPaused: boolean, isInStarSystemView: boolean, isInMainMenu: boolean, deltaSeconds: Seconds): void {
         if (this.currentMusic !== null) {
             if (!isPaused && this.currentMusic.state === SoundState.Paused) {
                 this.currentMusic.play();

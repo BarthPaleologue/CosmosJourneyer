@@ -45,6 +45,7 @@ import { CharacterInputs } from "@/frontend/controls/characterControls/character
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { createInstancePatch, createSquareMatrixBuffer } from "@/frontend/helpers/instancing";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { InteractionSystem } from "@/frontend/inputs/interaction/interactionSystem";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
@@ -282,7 +283,7 @@ export async function createOnFootScene(
             scene.activeCamera = camera;
         }
 
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         characterControls.update(deltaSeconds);
         roverControls.update(deltaSeconds);
         shipControls.update(deltaSeconds);

@@ -21,7 +21,8 @@ import { Quaternion } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
-import { radians } from "@cosmos-journeyer/physics";
+import { radians, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
 import { getRotationQuaternion, pitch, roll, translate, yaw } from "@/frontend/helpers/transform";
@@ -70,8 +71,8 @@ export class DefaultControls implements Controls {
         return false;
     }
 
-    public update(deltaSeconds: number): void {
-        const inertiaHalfLifeSeconds = 0.07;
+    public update(deltaSeconds: Seconds): void {
+        const inertiaHalfLifeSeconds = seconds(0.07);
 
         this.rotationInertia.x = lerpSmooth(
             this.rotationInertia.x,

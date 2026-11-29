@@ -38,6 +38,7 @@ import { CharacterInputs } from "@/frontend/controls/characterControls/character
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion } from "@/frontend/helpers/transform";
 import { GravitySystem } from "@/frontend/universe/gravitySystem";
 
@@ -156,7 +157,7 @@ export async function createCharacterDemoScene(
             scene.activeCamera = camera;
         }
 
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         characterControls.update(deltaSeconds);
         character2.update(deltaSeconds);
         character3.update(deltaSeconds);

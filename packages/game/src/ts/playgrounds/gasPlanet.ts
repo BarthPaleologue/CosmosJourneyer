@@ -24,6 +24,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { loadTextures } from "@/frontend/assets/textures";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
@@ -110,7 +111,7 @@ export async function createGasPlanetScene(
     }
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
         planet.updateMaterial([light], deltaSeconds);
     });

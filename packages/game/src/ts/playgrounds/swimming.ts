@@ -35,6 +35,7 @@ import { CharacterControls } from "@/frontend/controls/characterControls/charact
 import { CharacterInputs } from "@/frontend/controls/characterControls/characterControlsInputs";
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 import { CollisionMask } from "@/settings";
 
@@ -134,7 +135,7 @@ export async function CreateSwimmingScene(
             scene.activeCamera = camera;
         }
 
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         characterControls.update(deltaSeconds);
     });
 

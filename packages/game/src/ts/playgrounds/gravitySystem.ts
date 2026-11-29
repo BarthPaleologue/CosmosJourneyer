@@ -32,6 +32,7 @@ import { kilograms, meters } from "@cosmos-journeyer/physics";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { GravitySystem } from "@/frontend/universe/gravitySystem";
 
 import { enablePhysics, enableShadows } from "./utils";
@@ -121,7 +122,7 @@ export async function createGravitySystemScene(
     let elapsedSeconds = 0.0;
     const orbitalPeriod = 10;
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         elapsedSeconds += deltaSeconds;
 
         sphere2.position.copyFromFloats(

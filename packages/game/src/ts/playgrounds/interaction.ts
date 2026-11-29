@@ -37,6 +37,7 @@ import { CharacterControls } from "@/frontend/controls/characterControls/charact
 import { CharacterInputs } from "@/frontend/controls/characterControls/characterControlsInputs";
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { InteractionSystem } from "@/frontend/inputs/interaction/interactionSystem";
 import { Button } from "@/frontend/ui/3d/button";
 import { radialChoiceModal } from "@/frontend/ui/dialogModal";
@@ -185,7 +186,7 @@ export async function createInteractionDemo(
     interactionSystem.register(button);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         interactionSystem.update(deltaSeconds);
         interactionLayer.update(deltaSeconds);
 

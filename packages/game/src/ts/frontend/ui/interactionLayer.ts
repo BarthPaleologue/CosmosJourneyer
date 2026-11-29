@@ -20,6 +20,7 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 
 import { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { Settings } from "@/settings";
 
@@ -85,7 +86,7 @@ export class InteractionLayer {
         this.keyboardLayoutMap = keyboardLayoutMap;
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         this.updateFadeAnimations(deltaSeconds);
 
         const activeCamera = this.interactionSystem.scene.activeCamera;
@@ -119,7 +120,7 @@ export class InteractionLayer {
         }
     }
 
-    private updateFadeAnimations(deltaSeconds: number): void {
+    private updateFadeAnimations(deltaSeconds: Seconds): void {
         const currentTarget = this.interactionSystem.getCurrentTarget();
         if (currentTarget === null && this.bodyToFadeIn !== null) {
             this.bodiesToFadeOut.add(this.bodyToFadeIn);
@@ -136,7 +137,7 @@ export class InteractionLayer {
         this.updateFadeOut(deltaSeconds);
     }
 
-    private updateFadeIn(deltaSeconds: number): void {
+    private updateFadeIn(deltaSeconds: Seconds): void {
         if (this.bodyToFadeIn === null) {
             return;
         }
@@ -164,7 +165,7 @@ export class InteractionLayer {
         transform.edgesColor.a += this.edgesAlpha * (deltaSeconds / this.fadeInSeconds);
     }
 
-    private updateFadeOut(deltaSeconds: number): void {
+    private updateFadeOut(deltaSeconds: Seconds): void {
         for (const body of this.bodiesToFadeOut) {
             const transform = body.transformNode;
             if (!(transform instanceof AbstractMesh)) {

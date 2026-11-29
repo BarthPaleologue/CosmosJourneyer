@@ -19,7 +19,7 @@ import { CreateSphere, DirectionalLight, GlowLayer, PBRMaterial } from "@babylon
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
-import { astronomicalUnitToMeters, meters } from "@cosmos-journeyer/physics";
+import { astronomicalUnitToMeters, meters, seconds } from "@cosmos-journeyer/physics";
 import { generateTelluricPlanetModel } from "@cosmos-journeyer/universe-generation";
 import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 
@@ -31,6 +31,7 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { createInOrbitPlacement } from "@/frontend/systemEntity/systemEntityLoader";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
@@ -139,7 +140,7 @@ export async function createSpaceElevatorScene(
 
     new GlowLayer("glow", scene);
 
-    let elapsedSeconds = 0;
+    let elapsedSeconds = seconds(0);
     const keplerianObjects = [toKeplerian(planetImpostor), spaceElevatorPlacement];
     const orbitalSimulation = new KeplerianOrbitalSimulation(keplerianObjects);
 
@@ -167,8 +168,8 @@ export async function createSpaceElevatorScene(
     clusteredLightingSystem.update(camera);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
-        elapsedSeconds += deltaSeconds;
+        const deltaSeconds = getDeltaSeconds(engine);
+        elapsedSeconds = seconds(elapsedSeconds + deltaSeconds);
 
         defaultControls.update(deltaSeconds);
 

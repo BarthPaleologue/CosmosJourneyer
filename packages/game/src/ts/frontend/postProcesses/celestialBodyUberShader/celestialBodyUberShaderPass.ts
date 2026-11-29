@@ -24,6 +24,8 @@ import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { AnomalyModel } from "@cosmos-journeyer/universe-model";
@@ -98,7 +100,7 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
 
     private activeCamera: Camera | null = null;
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     private readonly matterJetsInverseRotation = Matrix.Identity();
 
@@ -250,9 +252,8 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
         });
     }
 
-    public update(deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
-        this.elapsedSeconds %= 24 * 60 * 60;
+    public update(deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds((this.elapsedSeconds + deltaSeconds) % (24 * 60 * 60));
     }
 
     get(): PostProcess {

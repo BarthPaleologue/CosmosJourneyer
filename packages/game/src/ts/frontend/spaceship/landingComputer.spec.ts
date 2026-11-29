@@ -10,7 +10,7 @@ import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
-import { meters } from "@cosmos-journeyer/physics";
+import { meters, seconds } from "@cosmos-journeyer/physics";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
@@ -111,7 +111,7 @@ describe("LandingComputer", () => {
     });
 
     it("should return IDLE status when no target", () => {
-        const status = landingComputer.update(0.016);
+        const status = landingComputer.update(seconds(0.016));
         expect(status).toBe(LandingComputerStatusBit.IDLE);
     });
 
@@ -124,7 +124,7 @@ describe("LandingComputer", () => {
         });
 
         // Simulate passage of time beyond timeout
-        const status = landingComputer.update(91);
+        const status = landingComputer.update(seconds(91));
         expect(status).toBe(LandingComputerStatusBit.TIMEOUT);
         expect(landingComputer.getTarget()).toBeNull();
     });
@@ -137,7 +137,7 @@ describe("LandingComputer", () => {
             landingPad,
         });
 
-        const status = landingComputer.update(0.016);
+        const status = landingComputer.update(seconds(0.016));
         expect(status).toBe(LandingComputerStatusBit.PROGRESS);
     });
 
@@ -147,7 +147,7 @@ describe("LandingComputer", () => {
         expect(landingComputer.getTarget()).toBeNull();
         expect(landingComputer.isActive()).toBe(true);
 
-        const status = landingComputer.update(0.016);
+        const status = landingComputer.update(seconds(0.016));
         expect(status).toBe(LandingComputerStatusBit.PROGRESS);
     });
 
@@ -163,7 +163,7 @@ describe("LandingComputer", () => {
                 kind: "celestial_body",
                 celestialBody,
             });
-            const status = landingComputer.update(0.016);
+            const status = landingComputer.update(seconds(0.016));
             const targetRotation = computeTorque.mock.lastCall?.[1].orientation;
             if (targetRotation === undefined) {
                 throw new Error("Expected a target rotation for the surface landing");
@@ -180,7 +180,7 @@ describe("LandingComputer", () => {
     it("should timeout liftoff without a landing target", () => {
         landingComputer.liftOff();
 
-        const status = landingComputer.update(91);
+        const status = landingComputer.update(seconds(91));
         expect(status).toBe(LandingComputerStatusBit.TIMEOUT);
         expect(landingComputer.getTarget()).toBeNull();
         expect(landingComputer.isActive()).toBe(false);

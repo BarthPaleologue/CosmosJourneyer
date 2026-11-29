@@ -19,6 +19,7 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Matrix } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { meters, metersPerSecond, radians, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import { getProjectedDiameter01 } from "@/frontend/helpers/isObjectVisibleOnScreen";
@@ -112,7 +113,7 @@ export class ObjectTargetCursor {
         this.isInformationEnabled = enabled;
     }
 
-    update(camera: Camera, opacity: number, deltaSeconds: number): void {
+    update(camera: Camera, opacity: number, deltaSeconds: Seconds): void {
         this.object.getTransform().computeWorldMatrix(true);
         const objectRay = this.object.getTransform().getAbsolutePosition().subtract(camera.globalPosition);
         const distance = meters(objectRay.length());
@@ -165,8 +166,8 @@ export class ObjectTargetCursor {
         if (isTextVisible) {
             this.distanceText.textContent = parseDistance(distance, this.t);
 
-            const nbSeconds = distance / speed;
-            this.etaText.textContent = "ETA: " + (speed > 0 ? parseSecondsRough(seconds(nbSeconds), this.t) : "∞");
+            const eta = seconds(distance / speed);
+            this.etaText.textContent = "ETA: " + (speed > 0 ? parseSecondsRough(eta, this.t) : "∞");
         }
 
         this.lastDistance = distance;

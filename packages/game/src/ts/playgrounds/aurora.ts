@@ -34,6 +34,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
@@ -149,7 +150,7 @@ export async function createAuroraScene(
     enablePointerLock(engine);
 
     scene.onBeforeRenderObservable.add(() => {
-        controls.update(engine.getDeltaTime() / 1000);
+        controls.update(getDeltaSeconds(engine));
     });
 
     scene.onBeforeCameraRenderObservable.add((activeCamera) => {

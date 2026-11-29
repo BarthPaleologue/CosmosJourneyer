@@ -19,7 +19,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { IDisposable, Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { getRngFromSeed } from "@cosmos-journeyer/random";
 
 import type { Asteroid } from "@/frontend/assets/objects/asteroids";
@@ -95,7 +95,7 @@ export class AsteroidField implements IDisposable {
      * @param asteroids - The asteroid instances currently assigned to nearby patches.
      * @param deltaSeconds The seconds elapsed since last frame
      */
-    public update(cameraWorldPosition: Vector3, asteroids: ReadonlyArray<Asteroid>, deltaSeconds: number): void {
+    public update(cameraWorldPosition: Vector3, asteroids: ReadonlyArray<Asteroid>, deltaSeconds: Seconds): void {
         const planetInverseWorld = this.parent.getWorldMatrix().clone().invert();
 
         const cameraLocalPosition = Vector3.TransformCoordinates(cameraWorldPosition, planetInverseWorld);

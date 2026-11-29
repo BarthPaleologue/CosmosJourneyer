@@ -51,6 +51,7 @@ import { Tts } from "@/frontend/audio/tts";
 import { initializeCsg2 } from "@/frontend/helpers/csg2";
 import { LoadingScreen } from "@/frontend/helpers/loadingScreen";
 import { bytesToDataUrl, downloadPng, makeScreenshotPng } from "@/frontend/helpers/screenshot";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { GeneralInputs } from "@/frontend/inputs/generalInputs";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
@@ -756,7 +757,7 @@ export class CosmosJourneyer {
         this.starSystemView.initStarSystem(seconds(Date.now() / 1000));
 
         this.engine.runRenderLoop(() => {
-            const deltaSeconds = this.engine.getDeltaTime() / 1000;
+            const deltaSeconds = getDeltaSeconds(this.engine);
             this.elapsedSeconds += deltaSeconds;
 
             this.player.timePlayedSeconds += deltaSeconds;

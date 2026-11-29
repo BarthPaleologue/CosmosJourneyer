@@ -16,8 +16,8 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { metersPerSecond } from "@cosmos-journeyer/physics";
-import type { LightYears, MetersPerSecond } from "@cosmos-journeyer/physics";
+import { metersPerSecond, seconds } from "@cosmos-journeyer/physics";
+import type { LightYears, MetersPerSecond, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import { getWarpDriveSpec } from "@/backend/spaceship/serializedComponents/warpDrive";
@@ -220,12 +220,12 @@ export class WarpDrive implements ReadonlyWarpDrive {
      * Updates the current speed of the warp drive based on the target speed.
      * @param deltaSeconds The time elapsed since the last update in seconds.
      */
-    private updateWarpDriveSpeed(deltaSeconds: number): void {
+    private updateWarpDriveSpeed(deltaSeconds: Seconds): void {
         // use lerp smoothing to reach target speed, while making it a bit harder to decelerate
         let newSpeed =
             this.currentSpeed < this.maxTargetSpeed
-                ? lerpSmooth(this.currentSpeed, this.throttle * this.maxTargetSpeed, 0.1, deltaSeconds) // acceleration
-                : lerpSmooth(this.currentSpeed, this.throttle * this.maxTargetSpeed, 0.6, deltaSeconds); // deceleration
+                ? lerpSmooth(this.currentSpeed, this.throttle * this.maxTargetSpeed, seconds(0.1), deltaSeconds) // acceleration
+                : lerpSmooth(this.currentSpeed, this.throttle * this.maxTargetSpeed, seconds(0.6), deltaSeconds); // deceleration
         newSpeed = clamp(newSpeed, WarpDrive.MIN_WARP_SPEED, this.maxWarpSpeed);
 
         const hysteresis = -1e3; // Avoid flickering between accelerating and decelerating states
@@ -244,7 +244,7 @@ export class WarpDrive implements ReadonlyWarpDrive {
         influences: ReadonlyArray<WarpInfluence>,
         shipPosition: Vector3,
         shipForward: Vector3,
-        deltaSeconds: number,
+        deltaSeconds: Seconds,
     ): void {
         switch (this.state) {
             case "disengaging":

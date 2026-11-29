@@ -40,7 +40,7 @@ export class TransformTranslationAnimation {
         );
     }
 
-    update(deltaSeconds: number): void {
+    update(deltaSeconds: Seconds): void {
         if (this.animation.isFinished()) {
             return;
         }

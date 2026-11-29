@@ -30,6 +30,7 @@ import {
     newtonMeters,
     perMeter,
     radians,
+    seconds,
 } from "@cosmos-journeyer/physics";
 import type {
     Meters,
@@ -38,6 +39,7 @@ import type {
     NewtonMeters,
     Radians,
     RadiansPerSecond,
+    Seconds,
 } from "@cosmos-journeyer/physics";
 
 import { clamp, lerp, lerpSmooth } from "@/utils/math";
@@ -234,7 +236,7 @@ export class Vehicle {
         }
     }
 
-    accelerate(acceleration: MetersPerSecondSquared, deltaSeconds: number): void {
+    accelerate(acceleration: MetersPerSecondSquared, deltaSeconds: Seconds): void {
         if (acceleration === 0) {
             this.releaseThrottle();
             return;
@@ -257,10 +259,10 @@ export class Vehicle {
         this.setDriveMotorTargets(metersPerSecond(0), newtonMeters(20_000));
     }
 
-    turn(steeringRate: RadiansPerSecond, deltaSeconds: number, options?: Partial<VehicleSteeringOptions>): void {
+    turn(steeringRate: RadiansPerSecond, deltaSeconds: Seconds, options?: Partial<VehicleSteeringOptions>): void {
         const angle = radians(
             steeringRate === 0
-                ? lerpSmooth(this.steeringCommandAngle, 0, 0.225, deltaSeconds)
+                ? lerpSmooth(this.steeringCommandAngle, 0, seconds(0.225), deltaSeconds)
                 : this.steeringCommandAngle + steeringRate * deltaSeconds,
         );
         this.setTargetSteeringAngle(angle, options);

@@ -22,6 +22,7 @@ import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Asteroid } from "@/frontend/assets/objects/asteroids";
 
@@ -80,7 +81,7 @@ export class AsteroidPatch {
         this.clearInstances();
     }
 
-    public update(controlsPosition: Vector3, asteroids: ReadonlyArray<Asteroid>, deltaSeconds: number): void {
+    public update(controlsPosition: Vector3, asteroids: ReadonlyArray<Asteroid>, deltaSeconds: Seconds): void {
         this.instances.forEach((instance, index) => {
             const distanceToCamera = Vector3.Distance(controlsPosition, instance.getAbsolutePosition());
             const rotationAxis = this.rotationAxes[index];

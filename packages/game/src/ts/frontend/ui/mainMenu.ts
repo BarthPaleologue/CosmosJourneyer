@@ -36,6 +36,7 @@ import {
     positionNearObjectWithStarVisible,
 } from "@/frontend/helpers/positionNearObject";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import type { StarSystemView } from "@/frontend/starSystemView";
 
 import { getVestaModel } from "@/modules/vesta/vesta";
@@ -400,7 +401,7 @@ export class MainMenu {
         );
 
         const animationCallback = (): void => {
-            const deltaTime = this.scene.getEngine().getDeltaTime() / 1000;
+            const deltaTime = getDeltaSeconds(this.scene.getEngine());
 
             if (!translationAnimation.isFinished()) {
                 translationAnimation.update(deltaTime);

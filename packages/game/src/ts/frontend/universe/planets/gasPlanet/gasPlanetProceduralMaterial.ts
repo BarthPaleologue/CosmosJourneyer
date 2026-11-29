@@ -20,6 +20,8 @@ import { Effect } from "@babylonjs/core/Materials/effect";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { GasPlanetProceduralColorPalette } from "@cosmos-journeyer/universe-model";
 
@@ -45,7 +47,7 @@ const GasPlanetMaterialUniformNames = {
 
 export class GasPlanetProceduralMaterial {
     private readonly material: ShaderMaterial;
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     constructor(
         planetName: string,
@@ -94,8 +96,8 @@ export class GasPlanetProceduralMaterial {
         });
     }
 
-    public update(stellarObjects: ReadonlyArray<DirectionalLight>, deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    public update(stellarObjects: ReadonlyArray<DirectionalLight>, deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         this.material.onBindObservable.addOnce(() => {
             setStellarObjectUniforms(this.material.getEffect(), stellarObjects);

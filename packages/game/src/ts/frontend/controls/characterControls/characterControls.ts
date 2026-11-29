@@ -24,7 +24,8 @@ import { Axis, Quaternion, Space } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
-import { degreesToRadians } from "@cosmos-journeyer/physics";
+import { degreesToRadians, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { lerpSmooth } from "@/utils/math";
 
@@ -46,9 +47,9 @@ export class CharacterControls implements Controls {
     readonly avatar: HumanoidAvatar;
     private readonly headTransform: TransformNode;
 
-    private lastUserCameraChangeTime = 0;
-    private elapsedSeconds = 0;
-    private readonly autoFramingCooldown = 5;
+    private lastUserCameraChangeTime = seconds(0);
+    private elapsedSeconds = seconds(0);
+    private readonly autoFramingCooldown = seconds(5);
     private expectedCameraAlpha: number;
     private expectedCameraBeta: number;
     private expectedCameraRadius: number;
@@ -139,8 +140,8 @@ export class CharacterControls implements Controls {
             .add(this.headTransform.up.scale(0.05));
     }
 
-    public update(deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    public update(deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         const inverseTransform = this.getTransform().getWorldMatrix().clone().invert();
         this.headTransform.computeWorldMatrix(true);
@@ -221,7 +222,7 @@ export class CharacterControls implements Controls {
      * Adjusts the 3rd person camera framing to obey the rule of thirds.
      * @param deltaSeconds Time elapsed since the previous update.
      */
-    private updateThirdPersonCameraFraming(deltaSeconds: number): void {
+    private updateThirdPersonCameraFraming(deltaSeconds: Seconds): void {
         if (this.elapsedSeconds - this.lastUserCameraChangeTime < this.autoFramingCooldown) {
             return;
         }
@@ -238,7 +239,7 @@ export class CharacterControls implements Controls {
         const isLookingLeft = angle > 0;
 
         const angularDeadZone = degreesToRadians(20);
-        const angleCorrectionHalfLife = 1.2;
+        const angleCorrectionHalfLife = seconds(1.2);
         if (absAngle > angularDeadZone && absAngle < Math.PI / 2) {
             const correction = -angle;
             const target = this.thirdPersonCamera.alpha + correction;
@@ -263,14 +264,14 @@ export class CharacterControls implements Controls {
         this.thirdPersonCameraScreenTargetOffsetX = lerpSmooth(
             this.thirdPersonCameraScreenTargetOffsetX,
             (isLookingLeft ? 0.33 : -0.33) * this.thirdPersonCamera.radius,
-            1.2,
+            seconds(1.2),
             deltaSeconds,
         );
 
         this.thirdPersonCamera.targetScreenOffset.x = lerpSmooth(
             this.thirdPersonCamera.targetScreenOffset.x,
             this.thirdPersonCameraScreenTargetOffsetX,
-            0.5,
+            seconds(0.5),
             deltaSeconds,
         );
     }

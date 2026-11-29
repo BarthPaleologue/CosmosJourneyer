@@ -21,6 +21,8 @@ import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { OffsetWorldToRef } from "../helpers/floatingOrigin";
 
@@ -44,7 +46,7 @@ export type ThrusterExhaustMaterialOptions = Partial<{
 
 export class ThrusterExhaustMaterial {
     private readonly material: ShaderMaterial;
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     private readonly transform: TransformNode;
 
@@ -105,8 +107,8 @@ export class ThrusterExhaustMaterial {
         return this.material;
     }
 
-    update(deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    update(deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
         this.material.setFloat("elapsedSeconds", this.elapsedSeconds);
     }
 

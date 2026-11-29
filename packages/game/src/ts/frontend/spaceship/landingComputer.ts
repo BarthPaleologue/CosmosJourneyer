@@ -26,10 +26,11 @@ import {
     meters,
     metersPerSecond,
     metersPerSecondSquared,
-    radiansPerSecond,
     radians,
+    radiansPerSecond,
+    seconds,
 } from "@cosmos-journeyer/physics";
-import type { Kilograms, Meters, MetersPerSecond, Radians, RadiansPerSecond } from "@cosmos-journeyer/physics";
+import type { Kilograms, Meters, MetersPerSecond, Radians, RadiansPerSecond, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
@@ -134,8 +135,8 @@ export class LandingComputer {
 
     private readonly boundingExtent: Vector3;
 
-    private elapsedSeconds = 0;
-    private readonly maxSecondsPerPlan = 90;
+    private elapsedSeconds = seconds(0);
+    private readonly maxSecondsPerPlan = seconds(90);
 
     private readonly positionController: PositionPDController;
     private readonly attitudeController: AttitudePDController;
@@ -167,7 +168,7 @@ export class LandingComputer {
     setTarget(target: LandingTarget | null): undefined {
         this.target = target;
         this.currentActionIndex = 0;
-        this.elapsedSeconds = 0;
+        this.elapsedSeconds = seconds(0);
 
         if (this.target === null) {
             this.actionPlan = null;
@@ -191,7 +192,7 @@ export class LandingComputer {
     liftOff(): void {
         this.target = null;
         this.currentActionIndex = 0;
-        this.elapsedSeconds = 0;
+        this.elapsedSeconds = seconds(0);
         this.completeStatus = LandingComputerStatusBit.LIFTOFF_COMPLETE;
         this.actionPlan = this.createLiftOffActionPlan();
     }
@@ -345,7 +346,7 @@ export class LandingComputer {
         ];
     }
 
-    update(deltaSeconds: number): LandingComputerStatusBit {
+    update(deltaSeconds: Seconds): LandingComputerStatusBit {
         if (this.actionPlan === null) {
             return LandingComputerStatusBit.IDLE;
         }
@@ -355,7 +356,7 @@ export class LandingComputer {
             return this.completeStatus;
         }
 
-        this.elapsedSeconds += deltaSeconds;
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         const targetTransform = currentAction.getTargetTransform();
         if (targetTransform === null) {

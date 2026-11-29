@@ -22,7 +22,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Scene } from "@babylonjs/core/scene";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { StarModel } from "@cosmos-journeyer/universe-model";
 
@@ -114,7 +114,7 @@ export class Star implements CelestialBodyBase<"star">, Cullable, LightEmitter {
         return this.emissiveColor;
     }
 
-    public updateMaterial(deltaTime: number): void {
+    public updateMaterial(deltaTime: Seconds): void {
         this.material.update(deltaTime);
     }
 

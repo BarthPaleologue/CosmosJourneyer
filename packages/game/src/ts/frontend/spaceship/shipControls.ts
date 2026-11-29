@@ -25,7 +25,7 @@ import { Observable } from "@babylonjs/core/Misc/observable";
 import { Tools } from "@babylonjs/core/Misc/tools";
 import type { Scene } from "@babylonjs/core/scene";
 import { meters, metersPerSecond, radians, seconds } from "@cosmos-journeyer/physics";
-import type { Radians } from "@cosmos-journeyer/physics";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
@@ -398,7 +398,7 @@ export class ShipControls implements Controls {
         return this.closestLandableFacility;
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         const spaceship = this.getSpaceship();
         let [inputRoll, inputPitch] = SpaceShipControlsInputs.map.rollPitch.value;
         if (SpaceShipControlsInputs.map.ignorePointer.value > 0 || spaceship.isAutoPiloted()) {
@@ -411,8 +411,8 @@ export class ShipControls implements Controls {
 
         const warpDrive = spaceship.getInternals().getWarpDrive();
         if (warpDrive !== null && warpDrive.isEnabled()) {
-            const nextRotationInertiaX = lerpSmooth(this.rotationInertia.x, inputRoll, 0.07, deltaSeconds);
-            const nextRotationInertiaY = lerpSmooth(this.rotationInertia.y, inputPitch, 0.07, deltaSeconds);
+            const nextRotationInertiaX = lerpSmooth(this.rotationInertia.x, inputRoll, seconds(0.07), deltaSeconds);
+            const nextRotationInertiaY = lerpSmooth(this.rotationInertia.y, inputPitch, seconds(0.07), deltaSeconds);
             spaceDotsYawIntent = radians(this.spaceDotsYawResponse * nextRotationInertiaX);
             spaceDotsPitchIntent = radians(this.spaceDotsPitchResponse * nextRotationInertiaY);
         }
@@ -462,8 +462,8 @@ export class ShipControls implements Controls {
         } else {
             warpDrive.increaseThrottle(0.5 * deltaSeconds * SpaceShipControlsInputs.map.throttle.value);
 
-            this.rotationInertia.x = lerpSmooth(this.rotationInertia.x, inputRoll, 0.07, deltaSeconds);
-            this.rotationInertia.y = lerpSmooth(this.rotationInertia.y, inputPitch, 0.07, deltaSeconds);
+            this.rotationInertia.x = lerpSmooth(this.rotationInertia.x, inputRoll, seconds(0.07), deltaSeconds);
+            this.rotationInertia.y = lerpSmooth(this.rotationInertia.y, inputPitch, seconds(0.07), deltaSeconds);
 
             roll(this.getTransform(), radians(this.spaceship.maxRollSpeed * this.rotationInertia.x * deltaSeconds));
             yaw(this.getTransform(), radians(-this.spaceship.maxYawSpeed * this.rotationInertia.x * deltaSeconds));
@@ -474,14 +474,19 @@ export class ShipControls implements Controls {
         this.thirdPersonCameraTransform.rotationQuaternion = slerpSmoothToRef(
             this.getTransform().absoluteRotationQuaternion,
             this.thirdPersonCameraTransform.rotationQuaternion ?? Quaternion.Identity(),
-            0.3,
+            seconds(0.3),
             deltaSeconds,
             this.thirdPersonCameraTransform.rotationQuaternion ?? Quaternion.Identity(),
         );
         this.thirdPersonCameraTransform.computeWorldMatrix(true);
 
         this.targetFov = Tools.ToRadians(60 + 10 * spaceship.getThrottle());
-        this.thirdPersonCamera.fov = lerpSmooth(this.thirdPersonCamera.fov, this.targetFov, 0.08, deltaSeconds);
+        this.thirdPersonCamera.fov = lerpSmooth(
+            this.thirdPersonCamera.fov,
+            this.targetFov,
+            seconds(0.08),
+            deltaSeconds,
+        );
 
         if (this.thirdPersonCameraAnimation !== null) {
             this.thirdPersonCameraAnimation.update(deltaSeconds);

@@ -36,7 +36,7 @@ import {
     meters,
     metersPerSecondSquared,
 } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import { createRing } from "@/frontend/assets/procedural/helpers/ringBuilder";
@@ -291,11 +291,10 @@ export class LandingBay {
         this.landingPadLights.setColorAt(landingPadIndex * 4 + 3, statusColor);
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
         this.getTransform().rotate(
             Axis.Y,
-            deltaSeconds /
-                getRotationPeriodForArtificialGravity(meters(this.radius), metersPerSecondSquared(EarthG * 0.1)),
+            deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, metersPerSecondSquared(EarthG * 0.1)),
         );
 
         this.landingPads.forEach((landingPad) => {
@@ -313,7 +312,9 @@ export class LandingBay {
             }
         });
 
-        const distanceToCamera = Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition());
+        const distanceToCamera = meters(
+            Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition()),
+        );
 
         if (distanceToCamera < 350e3 && this.ringAggregate === null) {
             this.ringAggregate = createEnvironmentAggregate(

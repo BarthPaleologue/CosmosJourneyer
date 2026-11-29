@@ -16,7 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { radians } from "@cosmos-journeyer/physics";
-import type { Radians } from "@cosmos-journeyer/physics";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 
 /**
  * @param value - Scalar to constrain.
@@ -157,6 +157,6 @@ export function lerpAngle(a: Radians, b: Radians, t: number): Radians {
  * @param deltaSeconds - The time delta (in seconds)
  * @returns The interpolated value.
  */
-export function lerpSmooth(a: number, b: number, halfLifeSeconds: number, deltaSeconds: number): number {
-    return b + (a - b) * 2 ** (-deltaSeconds / halfLifeSeconds);
+export function lerpSmooth(a: number, b: number, halfLifeSeconds: Seconds, deltaSeconds: Seconds): number {
+    return b + (a - b) * 2 ** -(deltaSeconds / halfLifeSeconds);
 }

@@ -16,6 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { Quaternion } from "@babylonjs/core/Maths/math.vector";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 /**
  * @param t - Normalized interpolation progress.
@@ -44,9 +45,9 @@ export function easeInOutCubic(t: number): number {
 export function slerpSmoothToRef(
     a: Quaternion,
     b: Quaternion,
-    halfLifeSeconds: number,
-    deltaSeconds: number,
+    halfLifeSeconds: Seconds,
+    deltaSeconds: Seconds,
     ref: Quaternion,
 ): Quaternion {
-    return Quaternion.SlerpToRef(a, b, 2 ** (-deltaSeconds / halfLifeSeconds), ref);
+    return Quaternion.SlerpToRef(a, b, 2 ** -(deltaSeconds / halfLifeSeconds), ref);
 }

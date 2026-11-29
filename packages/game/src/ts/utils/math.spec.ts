@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { radians } from "@cosmos-journeyer/physics";
+import { radians, seconds } from "@cosmos-journeyer/physics";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
@@ -123,8 +123,8 @@ describe("math utilities", () => {
 
     describe("lerpSmooth", () => {
         it("moves halfway to the target after one half-life", () => {
-            expect(lerpSmooth(0, 10, 2, 2)).toBeCloseTo(5);
-            expect(lerpSmooth(0, 10, 2, 4)).toBeCloseTo(7.5);
+            expect(lerpSmooth(0, 10, seconds(2), seconds(2))).toBeCloseTo(5);
+            expect(lerpSmooth(0, 10, seconds(2), seconds(4))).toBeCloseTo(7.5);
         });
     });
 });
