@@ -23,6 +23,7 @@ import type { Result } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals } from "@cosmos-journeyer/universe-model";
 import type { StarSystemCoordinates } from "@cosmos-journeyer/universe-model";
 
+import type { Itinerary } from "@/backend/player/serializedPlayer";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { wrapVector3 } from "@/frontend/helpers/algebra";
@@ -202,9 +203,9 @@ export class StellarPathfinder {
 
     /**
      * Get the path between the start and target systems (ordered from start to target)
-     * @returns An array of StarSystemCoordinates objects representing the path between the start and target systems
+     * @returns An itinerary with at least one jump, or an error if no such path exists.
      */
-    getPath(): Result<Array<StarSystemCoordinates>, Error> {
+    getPath(): Result<Itinerary, Error> {
         if (this.startSystem === null || this.targetSystem === null) {
             return err(new Error("Cannot get path without initializing the pathfinder first"));
         }
@@ -230,9 +231,12 @@ export class StellarPathfinder {
             }
             currentCoordinates = previous;
         }
-        path.push(this.startSystem.coordinates);
+        const next = path.pop();
+        if (next === undefined) {
+            return err(new Error("An itinerary requires distinct start and target systems"));
+        }
 
-        return ok(path.reverse());
+        return ok([this.startSystem.coordinates, next, ...path.reverse()]);
     }
 
     /**

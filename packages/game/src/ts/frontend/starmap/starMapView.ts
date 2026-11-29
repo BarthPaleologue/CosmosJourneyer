@@ -37,7 +37,6 @@ import type { StarSystemCoordinates } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
 import type { EncyclopaediaGalactica } from "@/backend/encyclopaedia/encyclopaediaGalactica";
-import { ItinerarySchema } from "@/backend/player/serializedPlayer";
 import type { Itinerary } from "@/backend/player/serializedPlayer";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
@@ -273,25 +272,9 @@ export class StarMapView implements View {
                         continue;
                     }
 
-                    const parsedItinerary = ItinerarySchema.safeParse(path.value);
-                    if (parsedItinerary.success) {
-                        this.drawCurrentItinerary(parsedItinerary.data);
-                        this.player.currentItinerary = parsedItinerary.data;
-                    } else {
-                        this.notificationManager.create(
-                            "general",
-                            "error",
-                            `Failed to parse itinerary: ${parsedItinerary.error.message}`,
-                            5000,
-                        );
-                        this.player.currentItinerary = null;
-                    }
-
-                    const nextDestination = path.value[1];
-
-                    if (nextDestination !== undefined) {
-                        this.onTargetSetObservable.notifyObservers(nextDestination);
-                    }
+                    this.drawCurrentItinerary(path.value);
+                    this.player.currentItinerary = path.value;
+                    this.onTargetSetObservable.notifyObservers(path.value[1]);
                 } else if (this.stellarPathfinder.getNbIterations() >= pathfinderMaxIterations) {
                     this.notificationManager.create(
                         "general",
@@ -320,22 +303,14 @@ export class StarMapView implements View {
         window.StarMap = this;
     }
 
-    private getGreasedLinePointsFromSystems(systems: DeepReadonly<Array<StarSystemCoordinates>>): Array<Vector3> {
-        if (systems.length < 2) {
-            return [];
-        }
-        const points = systems.map((coordinates) => {
-            return wrapVector3(this.universeBackend.getSystemGalacticPosition(coordinates));
-        });
-
-        return GreasedLineTools.SegmentizeLineBySegmentCount(points, points.length - 1);
-    }
-
     private drawCurrentItinerary(path: DeepReadonly<Itinerary>): void {
         if (this.currentItineraryLine !== null) {
             this.currentItineraryLine.dispose(undefined, true);
         }
-        const points = this.getGreasedLinePointsFromSystems(path);
+        const systemPositions = path.map((coordinates) =>
+            wrapVector3(this.universeBackend.getSystemGalacticPosition(coordinates)),
+        );
+        const points = GreasedLineTools.SegmentizeLineBySegmentCount(systemPositions, systemPositions.length - 1);
         this.currentItineraryLine = CreateGreasedLine(
             "CurrentItineraryLine",
             { points },

@@ -37,7 +37,6 @@ import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/
 import type { TFunction } from "i18next";
 
 import type { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
-import { ItinerarySchema } from "@/backend/player/serializedPlayer";
 import type {
     AtStationCoordinates,
     RelativeCoordinates,
@@ -724,17 +723,12 @@ export class StarSystemView implements View {
         if (this.player.currentItinerary !== null) {
             const targetCoordinates = this.player.currentItinerary[1];
             if (starSystemCoordinatesEquals(starSystem.model.coordinates, targetCoordinates)) {
-                // the current system was the first destination of the itinerary, we can remove the system before from the itinerary
-                const newItinerary = ItinerarySchema.safeParse(this.player.currentItinerary.slice(1));
-
-                // now there are either one or more systems in the itinerary (including the current one)
-                if (newItinerary.success) {
-                    // if there are more than 1, the journey continues to the next system
-                    this.player.currentItinerary = newItinerary.data;
-                    this.setSystemAsTarget(this.player.currentItinerary[1]);
-                } else {
-                    // if there is only one (the current system), the journey is over
+                const [, , nextDestination, ...remainingSystems] = this.player.currentItinerary;
+                if (nextDestination === undefined) {
                     this.player.currentItinerary = null;
+                } else {
+                    this.player.currentItinerary = [targetCoordinates, nextDestination, ...remainingSystems];
+                    this.setSystemAsTarget(nextDestination);
                 }
             }
         }
