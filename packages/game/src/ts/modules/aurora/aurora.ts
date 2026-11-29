@@ -28,8 +28,19 @@ import {
     getPolarCapLatitude,
     getStellarWind,
     getStellarWindDynamicPressure,
+    meters,
+    pascals,
+    radians,
+    wattsPerSquareMeter,
 } from "@cosmos-journeyer/physics";
-import type { LocalStellarWindModel } from "@cosmos-journeyer/physics";
+import type {
+    AmpereSquareMeters,
+    LocalStellarWindModel,
+    Meters,
+    Pascals,
+    Radians,
+    WattsPerSquareMeter,
+} from "@cosmos-journeyer/physics";
 import type { IndexedRng } from "@cosmos-journeyer/random";
 import { randRange, seededSquirrelNoise } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
@@ -48,13 +59,13 @@ const maxRibbonCountPerHemisphere = 500;
  */
 export class Aurora implements SystemContent {
     private readonly root: Mesh;
-    private readonly planetRadius: number;
-    private readonly moment: number;
+    private readonly planetRadius: Meters;
+    private readonly moment: AmpereSquareMeters;
     private readonly matrixBuffer: Float32Array;
     private readonly material: AuroraMaterial;
     private readonly rng: IndexedRng;
 
-    constructor(planetRadius: number, magneticField: DeepReadonly<MagneticFieldModel>, seed: number, scene: Scene) {
+    constructor(planetRadius: Meters, magneticField: DeepReadonly<MagneticFieldModel>, seed: number, scene: Scene) {
         const ribbons = new Mesh("Ribbons", scene);
         ribbons.isUnIndexed = true;
         ribbons.isPickable = false;
@@ -94,16 +105,16 @@ export class Aurora implements SystemContent {
     update(sources: ReadonlyArray<StellarWindSource>): void {
         const position = this.root.getAbsolutePosition();
 
-        let pressure = 0;
+        let pressure = pascals(0);
         let dominantWind: LocalStellarWindModel | null = null;
-        let dominantPressure = -1;
+        let dominantPressure: Pascals | null = null;
         for (const source of sources) {
-            const distance = Vector3.Distance(position, source.position);
+            const distance = meters(Vector3.Distance(position, source.position));
             const wind = getStellarWind(source.mass, source.radius, distance);
             const sourcePressure = getStellarWindDynamicPressure(wind);
             // Approximate multiple winds by adding their scalar dynamic pressures.
-            pressure += sourcePressure;
-            if (sourcePressure > dominantPressure) {
+            pressure = pascals(pressure + sourcePressure);
+            if (dominantPressure === null || sourcePressure > dominantPressure) {
                 dominantPressure = sourcePressure;
                 dominantWind = wind;
             }
@@ -113,23 +124,23 @@ export class Aurora implements SystemContent {
         if (pressure <= 0 || standoffDistance <= this.planetRadius) {
             // A crushed magnetosphere has no closed dipole field lines above the surface.
             this.root.setEnabled(false);
-            this.material.setEnergyFlux(0);
+            this.material.setEnergyFlux(wattsPerSquareMeter(0));
             return;
         }
         this.root.setEnabled(true);
 
-        let energyFlux = 0;
+        let energyFlux: WattsPerSquareMeter = wattsPerSquareMeter(0);
         if (dominantWind !== null) {
             const capLatitude = getPolarCapLatitude(this.planetRadius, this.moment, dominantWind);
             energyFlux = getAuroralVisibleEnergyFlux(this.planetRadius, this.moment, dominantWind, [
-                0.8 * capLatitude,
+                radians(0.8 * capLatitude),
                 capLatitude,
             ]);
         }
         this.material.setEnergyFlux(energyFlux);
 
         const latitudeNorthPolward = getDipoleFieldLineLatitude(standoffDistance, this.planetRadius);
-        const latitudeNorthEquatorward = latitudeNorthPolward - degreesToRadians(3);
+        const latitudeNorthEquatorward = radians(latitudeNorthPolward - degreesToRadians(3));
         const latitudeCircumference = this.planetRadius * Math.sin(latitudeNorthPolward);
         const ribbonCountPerHemisphere = Math.min(Math.ceil(latitudeCircumference / 40e3), maxRibbonCountPerHemisphere);
 
@@ -144,7 +155,7 @@ export class Aurora implements SystemContent {
         );
 
         createRibbonMatrixBuffer(
-            [-latitudeNorthPolward, -latitudeNorthEquatorward],
+            [radians(0 - latitudeNorthPolward), radians(0 - latitudeNorthEquatorward)],
             this.planetRadius,
             ribbonCountPerHemisphere,
             this.matrixBuffer,
@@ -178,8 +189,8 @@ export class Aurora implements SystemContent {
  * @param indexOffset Base index offset into the rng, so each hemisphere samples different values.
  */
 function createRibbonMatrixBuffer(
-    latitudeRange: [number, number],
-    planetRadius: number,
+    latitudeRange: [Radians, Radians],
+    planetRadius: Meters,
     ribbonCount: number,
     target: Float32Array,
     offset: number,
@@ -197,18 +208,18 @@ function createRibbonMatrixBuffer(
         const baseRngIndex = indexOffset + i * 3;
         // Longitude is drawn uniformly so that the seed fully reshuffles the
         // ribbon longitudes instead of only jittering a regular ring.
-        const longitude = randRange(0, 2 * Math.PI, rng, baseRngIndex);
-        const latitude = randRange(latitudeRange[0], latitudeRange[1], rng, baseRngIndex + 1);
+        const longitude = radians(randRange(0, 2 * Math.PI, rng, baseRngIndex));
+        const latitude = radians(randRange(latitudeRange[0], latitudeRange[1], rng, baseRngIndex + 1));
         geographicToCartesianToRef(latitude, longitude, localUp);
 
         localUp.scaleToRef(planetRadius, position);
 
-        Quaternion.RotationAxisToRef(Axis.Y, -longitude + Math.PI / 2, longitudeRotation);
+        Quaternion.RotationAxisToRef(Axis.Y, Math.PI / 2 - longitude, longitudeRotation);
         Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, localUp, localUpRotation);
 
         Quaternion.RotationAxisToRef(
             localUp,
-            randRange(-tangentialMaxDivergence, tangentialMaxDivergence, rng, baseRngIndex + 2),
+            randRange(0 - tangentialMaxDivergence, tangentialMaxDivergence, rng, baseRngIndex + 2),
             localYaw,
         );
 
@@ -256,7 +267,7 @@ function createRibbonVertexData(): VertexData {
  * @param ref Vector receiving the unit direction.
  * @returns The supplied vector.
  */
-function geographicToCartesianToRef(latitude: number, longitude: number, ref: Vector3) {
+function geographicToCartesianToRef(latitude: Radians, longitude: Radians, ref: Vector3) {
     const cosLatitude = Math.cos(latitude);
     ref.set(cosLatitude * Math.cos(longitude), Math.sin(latitude), cosLatitude * Math.sin(longitude));
     return ref;

@@ -16,7 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { lightYearsToMeters } from "@cosmos-journeyer/physics";
+import { lightYears, lightYearsToMeters } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals, universeObjectIdEquals } from "@cosmos-journeyer/universe-model";
 import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
@@ -142,9 +142,11 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
     }
 
     describe(originSystemCoordinates: StarSystemCoordinates, universeBackend: UniverseBackend, t: TFunction): string {
-        const distanceLy = Vector3.Distance(
-            wrapVector3(universeBackend.getSystemGalacticPosition(originSystemCoordinates)),
-            wrapVector3(universeBackend.getSystemGalacticPosition(this.targetSystemCoordinates)),
+        const distanceLy = lightYears(
+            Vector3.Distance(
+                wrapVector3(universeBackend.getSystemGalacticPosition(originSystemCoordinates)),
+                wrapVector3(universeBackend.getSystemGalacticPosition(this.targetSystemCoordinates)),
+            ),
         );
         const objectModel = universeBackend.getObjectModel(this.objectId);
         const systemModel = universeBackend.getSystemContentModelAt(this.targetSystemCoordinates);

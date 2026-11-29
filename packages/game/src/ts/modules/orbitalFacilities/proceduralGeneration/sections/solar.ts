@@ -15,16 +15,17 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import type { SquareMeters } from "@cosmos-journeyer/physics";
 import { getRngFromSeed, wheelOfFortune, randRangeInt } from "@cosmos-journeyer/random";
 
 import type { SolarSectionModel } from "../../sections/solar";
 
 /**
  * @param seed Seed for reproducible procedural choices.
- * @param surface Surface geometry on which to place the solar section.
+ * @param surface Solar panel area in square meters.
  * @returns A solar section fitted to the surface.
  */
-export function generateSolarSectionModel(seed: number, surface: number): SolarSectionModel {
+export function generateSolarSectionModel(seed: number, surface: SquareMeters): SolarSectionModel {
     const rng = getRngFromSeed(seed);
     const axisCount = wheelOfFortune(
         [

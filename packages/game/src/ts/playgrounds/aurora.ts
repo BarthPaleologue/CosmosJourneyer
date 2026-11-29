@@ -19,9 +19,12 @@ import { CreateIcoSphere, DirectionalLight, Quaternion, Vector3 } from "@babylon
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
 import {
+    ampereSquareMeters,
     astronomicalUnitToMeters,
     degreesToRadians,
     EarthMagneticDipoleMoment,
+    meters,
+    radians,
     SolarMass,
     SolarRadius,
 } from "@cosmos-journeyer/physics";
@@ -31,6 +34,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
@@ -54,7 +58,7 @@ export async function createAuroraScene(
     scene.clearColor.set(0, 0, 0, 1);
     scene.useRightHandedSystem = true;
 
-    const planetRadius = 1000e3;
+    const planetRadius = meters(1000e3);
 
     const controls = new DefaultControls(scene);
     controls.speed = 500e3;
@@ -111,10 +115,10 @@ export async function createAuroraScene(
 
     const magneticField: MagneticFieldModel = {
         north: {
-            latitude: Math.PI / 2,
-            longitude: 0,
+            latitude: radians(Math.PI / 2),
+            longitude: radians(0),
         },
-        magnitude: EarthMagneticDipoleMoment / 6 ** 3,
+        magnitude: ampereSquareMeters(EarthMagneticDipoleMoment / 6 ** 3),
     };
 
     const aurora = new Aurora(planetRadius, magneticField, auroraSeed, scene);
@@ -146,7 +150,7 @@ export async function createAuroraScene(
     enablePointerLock(engine);
 
     scene.onBeforeRenderObservable.add(() => {
-        controls.update(engine.getDeltaTime() / 1000);
+        controls.update(getDeltaSeconds(engine));
     });
 
     scene.onBeforeCameraRenderObservable.add((activeCamera) => {

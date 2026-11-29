@@ -29,6 +29,7 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { SpaceShipControlsInputs } from "@/frontend/spaceship/spaceShipControlsInputs";
@@ -140,7 +141,7 @@ export async function createStationLandingScene(
 
     clusteredLightingSystem.update(camera);
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         shipControls.update(deltaSeconds);
         spaceStation.update(camera.globalPosition, deltaSeconds);
         shipControls.syncThirdPersonCameraPosition();

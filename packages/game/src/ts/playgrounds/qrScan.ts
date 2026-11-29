@@ -36,6 +36,7 @@ import { CharacterInputs } from "@/frontend/controls/characterControls/character
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { makeQrCodeTexture, decodeQrCodeFromScreenshot } from "@/frontend/helpers/qr";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { InteractionSystem } from "@/frontend/inputs/interaction/interactionSystem";
 import { alertModal } from "@/frontend/ui/dialogModal";
 import { InteractionLayer } from "@/frontend/ui/interactionLayer";
@@ -165,7 +166,7 @@ export async function createQrScanScene(
             scene.activeCamera = camera;
         }
 
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         characterControls.update(deltaSeconds);
         interactionSystem.update(deltaSeconds);
         interactionLayer.update(deltaSeconds);

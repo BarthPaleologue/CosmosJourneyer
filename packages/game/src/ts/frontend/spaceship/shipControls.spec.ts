@@ -26,6 +26,7 @@ import { PhysicsMotionType, PhysicsPrestepType } from "@babylonjs/core/Physics/v
 import { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
+import { meters, seconds } from "@cosmos-journeyer/physics";
 import { createInstance } from "i18next";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 
@@ -180,7 +181,7 @@ describe("ShipControls camera transforms", () => {
             const ownedPosition = rig.position;
             const expectedPosition = ship.getAbsolutePosition().clone();
 
-            controls[synchronize](0);
+            controls[synchronize](seconds(0));
 
             expect(rig.position.asArray()).toEqual(expectedPosition.asArray());
             expect(rig.position).toBe(ownedPosition);
@@ -192,7 +193,7 @@ describe("ShipControls camera transforms", () => {
             const ship = createControls();
             ship.position.set(200000, 20, 30);
             ship.computeWorldMatrix(true);
-            controls[synchronize](0);
+            controls[synchronize](seconds(0));
 
             controls.thirdPersonCameraTransform.setAbsolutePosition(new Vector3(-400000, 0, 0));
 
@@ -202,7 +203,7 @@ describe("ShipControls camera transforms", () => {
 
         it(`${synchronize} keeps ship matrices valid when the camera rig is refreshed`, () => {
             const ship = createControls();
-            controls[synchronize](0);
+            controls[synchronize](seconds(0));
             ship.computeWorldMatrix(true);
             ship.position.set(200000, 20, 30);
             scene.incrementRenderId();
@@ -229,7 +230,7 @@ describe("ShipControls camera transforms", () => {
                     ship.setAbsolutePosition(new Vector3(200000, 20, 30));
                     plugin.executeStep(1 / 60, [body]);
                     ship.computeWorldMatrix(true);
-                    controls[synchronize](0);
+                    controls[synchronize](seconds(0));
                     controls.thirdPersonCameraTransform.computeWorldMatrix(true);
                     controls.thirdPersonCamera.getViewMatrix(true);
                     const cameraPosition = controls.thirdPersonCamera.globalPosition.clone();
@@ -238,7 +239,7 @@ describe("ShipControls camera transforms", () => {
                     origin.update(cameraPosition);
                     plugin.executeStep(1 / 60, [body]);
                     ship.computeWorldMatrix(true);
-                    controls[synchronize](0);
+                    controls[synchronize](seconds(0));
                     controls.thirdPersonCameraTransform.computeWorldMatrix(true);
                     controls.thirdPersonCamera.getViewMatrix(true);
 
@@ -261,7 +262,7 @@ describe("ShipControls camera transforms", () => {
             for (const destination of [new Vector3(200000, 30, 40), new Vector3(-400000, 50, 60)]) {
                 ship.setAbsolutePosition(destination);
                 ship.computeWorldMatrix(true);
-                controls[synchronize](0);
+                controls[synchronize](seconds(0));
                 rig.computeWorldMatrix(true);
                 controls.thirdPersonCamera.getViewMatrix(true);
                 const cameraPosition = controls.thirdPersonCamera.globalPosition.clone();
@@ -294,7 +295,7 @@ describe("ShipControls camera transforms", () => {
 
         const angularSpeed = 0.0443;
         for (const deltaSeconds of [1 / 60, 1 / 50, 1 / 144, 1 / 30]) {
-            controls.update(deltaSeconds);
+            controls.update(seconds(deltaSeconds));
             const rigBeforePadAdvance = controls.thirdPersonCameraTransform.getAbsolutePosition().clone();
             bay.rotate(Axis.Y, angularSpeed * deltaSeconds);
             ship.computeWorldMatrix(true);
@@ -332,7 +333,7 @@ describe("ShipControls camera transforms", () => {
             2 ** (-deltaSeconds / rotationHalfLife),
         );
 
-        controls.update(deltaSeconds);
+        controls.update(seconds(deltaSeconds));
 
         const actualRotation = controls.thirdPersonCameraTransform.rotationQuaternion;
         if (actualRotation === null) {
@@ -353,7 +354,7 @@ describe("ShipControls camera transforms", () => {
         ship.rotationQuaternion = Quaternion.Identity();
         ship.computeWorldMatrix(true);
         controls.syncCameraTransform();
-        controls.update(1 / 60);
+        controls.update(seconds(1 / 60));
 
         const rigRotationAfterUpdate = controls.thirdPersonCameraTransform.rotationQuaternion?.clone();
         if (rigRotationAfterUpdate === undefined) {
@@ -382,7 +383,7 @@ describe("ShipControls camera transforms", () => {
         controls.reset();
         const alphaBeforeUpdate = controls.thirdPersonCamera.alpha;
 
-        controls.update(0.5);
+        controls.update(seconds(0.5));
 
         const alphaAfterUpdate = controls.thirdPersonCamera.alpha;
         const betaAfterUpdate = controls.thirdPersonCamera.beta;
@@ -410,7 +411,7 @@ describe("ShipControls camera transforms", () => {
         ship.computeWorldMatrix(true);
 
         controls.syncCameraTransform();
-        controls.update(1 / 60);
+        controls.update(seconds(1 / 60));
         controls.thirdPersonCamera.getViewMatrix(true);
         const cameraPosition = controls.thirdPersonCamera.globalPosition.clone();
         expect(Vector3.Distance(cameraPosition, ship.getAbsolutePosition())).toBeCloseTo(
@@ -432,12 +433,12 @@ describe("ShipControls camera transforms", () => {
         const ship = createControls();
         const floatingOrigin = new FloatingOriginSystem(scene, Settings.FLOATING_ORIGIN_THRESHOLD);
         controls.syncCameraTransform();
-        controls.update(1 / 60);
+        controls.update(seconds(1 / 60));
 
         const destination = new Vector3(Settings.FLOATING_ORIGIN_THRESHOLD * 2, 0, 0);
         ship.setAbsolutePosition(destination);
         ship.computeWorldMatrix(true);
-        controls.update(1 / 60);
+        controls.update(seconds(1 / 60));
         controls.thirdPersonCamera.getViewMatrix(true);
         const cameraPosition = controls.thirdPersonCamera.globalPosition.clone();
         expect(Vector3.Distance(cameraPosition, destination)).toBeCloseTo(controls.thirdPersonCamera.radius, 4);
@@ -484,17 +485,17 @@ describe("ShipControls camera transforms", () => {
         const transform = new TransformNode(id, scene);
         const pad: ILandingPad = {
             getTransform: () => transform,
-            getBoundingRadius: () => 10,
+            getBoundingRadius: () => meters(10),
             getIdentifier: () => "A",
             getPadSize: () => LandingPadSize.SMALL,
-            getPadHeight: () => 1,
+            getPadHeight: () => meters(1),
         };
         const provider = new LandingPadProvider([pad]);
         return {
             id,
             name: id,
             getTransform: () => transform,
-            getBoundingRadius: () => 100,
+            getBoundingRadius: () => meters(100),
             getLandingPadProvider: () => provider,
         };
     }

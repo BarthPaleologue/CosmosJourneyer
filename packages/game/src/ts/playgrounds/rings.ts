@@ -19,11 +19,13 @@ import { DirectionalLight, MeshBuilder, Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
-import type { RingsModel } from "@cosmos-journeyer/universe-model";
+import { meters } from "@cosmos-journeyer/physics";
+import type { ProceduralRingsModel } from "@cosmos-journeyer/universe-model";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
@@ -69,9 +71,9 @@ export async function createRingsScene(
     const urlParams = new URLSearchParams(window.location.search);
     const seed = urlParams.get("seed");
 
-    const ringsModel: RingsModel = {
-        innerRadius: 1.7 * scalingFactor,
-        outerRadius: 3.5 * scalingFactor,
+    const ringsModel: ProceduralRingsModel = {
+        innerRadius: meters(1.7 * scalingFactor),
+        outerRadius: meters(3.5 * scalingFactor),
         type: "procedural",
         seed: seed !== null ? Number(seed) : Math.random() * 1000,
         frequency: 10.0,
@@ -104,7 +106,7 @@ export async function createRingsScene(
             shadowCasters: [
                 {
                     getTransform: (): TransformNode => sphere,
-                    getBoundingRadius: (): number => scalingFactor,
+                    getBoundingRadius: () => meters(scalingFactor),
                 },
             ],
         },
@@ -114,7 +116,7 @@ export async function createRingsScene(
     camera.attachPostProcess(rings.get());
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
     });
 

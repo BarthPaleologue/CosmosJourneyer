@@ -18,6 +18,7 @@
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Observable } from "@babylonjs/core/Misc/observable";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
 import { ok } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
@@ -35,6 +36,7 @@ import {
     positionNearObjectWithStarVisible,
 } from "@/frontend/helpers/positionNearObject";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import type { StarSystemView } from "@/frontend/starSystemView";
 
 import { getVestaModel } from "@/modules/vesta/vesta";
@@ -77,7 +79,7 @@ export class MainMenu {
 
     private readonly universeObjectId: UniverseObjectId;
 
-    private readonly startAnimationDurationSeconds = 5;
+    private readonly startAnimationDurationSeconds = seconds(5);
 
     private createMainMenuHTML(t: TFunction): {
         htmlRoot: HTMLElement;
@@ -399,7 +401,7 @@ export class MainMenu {
         );
 
         const animationCallback = (): void => {
-            const deltaTime = this.scene.getEngine().getDeltaTime() / 1000;
+            const deltaTime = getDeltaSeconds(this.scene.getEngine());
 
             if (!translationAnimation.isFinished()) {
                 translationAnimation.update(deltaTime);

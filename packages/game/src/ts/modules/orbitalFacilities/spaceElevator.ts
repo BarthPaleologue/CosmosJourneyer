@@ -24,6 +24,8 @@ import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { Scene } from "@babylonjs/core/scene";
+import { kmhToMetersPerSecond, meters, seconds } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
@@ -48,7 +50,7 @@ export class SpaceElevator implements SystemContent {
     readonly landingBays: Array<LandingBay>;
 
     private readonly tether: Mesh;
-    private readonly tetherLength: number;
+    private readonly tetherLength: Meters;
     private readonly tetherMaterial: Material;
 
     private readonly climber: SpaceElevatorClimber;
@@ -57,9 +59,9 @@ export class SpaceElevator implements SystemContent {
 
     private readonly scene: Scene;
 
-    private readonly boundingRadius: number;
+    private readonly boundingRadius: Meters;
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     private readonly landingPadProvider: LandingPadProvider;
 
@@ -143,7 +145,7 @@ export class SpaceElevator implements SystemContent {
             .forEach((transform) => transform.position.addInPlace(deltaPosition));
 
         const extendSize = boundingVectors.max.subtract(boundingVectors.min).scale(0.5);
-        this.boundingRadius = Math.max(extendSize.x, extendSize.y, extendSize.z);
+        this.boundingRadius = meters(Math.max(extendSize.x, extendSize.y, extendSize.z));
     }
 
     getLights(): ReadonlyArray<Light> {
@@ -162,7 +164,7 @@ export class SpaceElevator implements SystemContent {
         return this.landingBays;
     }
 
-    public getBoundingRadius(): number {
+    public getBoundingRadius(): Meters {
         return this.boundingRadius;
     }
 
@@ -170,22 +172,22 @@ export class SpaceElevator implements SystemContent {
         this.getTransform().setEnabled(isSizeOnScreenEnough(this, camera));
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         for (const section of this.sections) {
             section.update(cameraWorldPosition, deltaSeconds);
         }
 
-        const climberSpeed = 300 / 3.6; // 300 km/h in m/s
-        const roundTripDuration = (2 * this.tetherLength) / climberSpeed;
+        const climberSpeed = kmhToMetersPerSecond(300);
+        const roundTripDuration = seconds((2 * this.tetherLength) / climberSpeed);
 
         this.climber.getTransform().position.y = remap(
             clamp(1.05 * triangleWave(this.elapsedSeconds / roundTripDuration), 0, 1),
             0,
             1,
             this.tetherLength / 2,
-            -this.tetherLength / 2,
+            0 - this.tetherLength / 2,
         );
     }
 

@@ -28,7 +28,8 @@ import type { PhysicsEngineV2 } from "@babylonjs/core/Physics/v2";
 import type { Scene } from "@babylonjs/core/scene";
 import { AxisComposite } from "@brianchirls/game-input/browser";
 import DPadComposite from "@brianchirls/game-input/controls/DPadComposite";
-import { metersToLightYears } from "@cosmos-journeyer/physics";
+import { lightYears, meters, metersToLightYears, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import { err, ok } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals } from "@cosmos-journeyer/universe-model";
@@ -61,6 +62,7 @@ import { getNeighborStarSystemCoordinates } from "@/frontend/helpers/getNeighbor
 import { axisCompositeToString, dPadCompositeToString } from "@/frontend/helpers/inputControlsString";
 import { positionNearObject, positionNearObjectBrightSide } from "@/frontend/helpers/positionNearObject";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion, lookAt, setRotationQuaternion } from "@/frontend/helpers/transform";
 import { StarSystemInputs } from "@/frontend/inputs/starSystemInputs";
 import type { Mission } from "@/frontend/missions/mission";
@@ -508,7 +510,7 @@ export class StarSystemView implements View {
         this.postProcessManager = new PostProcessManager(this.depthRendererManager, this.scene);
 
         this.scene.onBeforeRenderObservable.add(() => {
-            const deltaSeconds = (engine.getDeltaTime() * Settings.TIME_MULTIPLIER) / 1000;
+            const deltaSeconds = seconds(getDeltaSeconds(engine) * Settings.TIME_MULTIPLIER);
             this.updateBeforeRender(deltaSeconds);
         });
 
@@ -625,7 +627,7 @@ export class StarSystemView implements View {
      * As it initializes the post processes using `initPostProcesses`, it returns a promise that resolves when the post processes are initialized.
      * @param timestampSeconds Simulation time in seconds used to initialize orbital positions.
      */
-    public initStarSystem(timestampSeconds: number): void {
+    public initStarSystem(timestampSeconds: Seconds): void {
         const starSystem = this.getStarSystem();
         starSystem.initPositions(2, timestampSeconds);
 
@@ -646,10 +648,10 @@ export class StarSystemView implements View {
             this.postProcessManager.sphereShadows.addShadowCaster(sphereOccluder);
         }
 
-        const currentJumpRange = spaceship.getInternals().getWarpDrive()?.rangeLY ?? 0;
+        const currentJumpRange = spaceship.getInternals().getWarpDrive()?.rangeLY ?? lightYears(0);
         for (const neighbor of getNeighborStarSystemCoordinates(
             starSystem.model.coordinates,
-            Math.min(currentJumpRange, Settings.VISIBLE_NEIGHBORHOOD_MAX_RADIUS_LY),
+            lightYears(Math.min(currentJumpRange, Settings.VISIBLE_NEIGHBORHOOD_MAX_RADIUS_LY)),
             this.universeBackend,
         )) {
             starSystem.addSystemTarget(neighbor.coordinates, this.universeBackend);
@@ -1130,7 +1132,7 @@ export class StarSystemView implements View {
             this.universeBackend.getSystemGalacticPosition(target.systemCoordinates),
         );
 
-        const distanceLY = Vector3.Distance(currentSystemPosition, targetSystemPosition);
+        const distanceLY = lightYears(Vector3.Distance(currentSystemPosition, targetSystemPosition));
         const fuelForJump = warpDrive.getHyperJumpFuelConsumption(distanceLY);
 
         if (spaceship.getRemainingFuel() < fuelForJump) {
@@ -1160,13 +1162,13 @@ export class StarSystemView implements View {
             initialRotation,
             finalRotation,
             (from, to, progress) => Quaternion.Slerp(from, to, progress),
-            rotationAngle / rotationSpeed,
+            seconds(rotationAngle / rotationSpeed),
             { easing: easeInOutCubic },
         );
 
         await new Promise<void>((resolve) => {
             const observer = this.scene.onBeforeRenderObservable.add(() => {
-                rotationAnimation.update(this.scene.getEngine().getDeltaTime() / 1000);
+                rotationAnimation.update(getDeltaSeconds(this.scene.getEngine()));
                 shipControls.getTransform().rotationQuaternion = rotationAnimation.getCurrentValue();
                 if (rotationAnimation.isFinished()) {
                     observer.remove();
@@ -1186,7 +1188,7 @@ export class StarSystemView implements View {
         spaceship.soundInstances.hyperSpace.setVolume(0.5);
         this.soundPlayer.setInstanceMask(AudioMasks.HYPER_SPACE);
         const observer = this.scene.onBeforeRenderObservable.add(() => {
-            const deltaSeconds = this.scene.getEngine().getDeltaTime() / 1000;
+            const deltaSeconds = getDeltaSeconds(this.scene.getEngine());
             spaceship.hyperSpaceTunnel.update(deltaSeconds);
             spaceship.spaceDots.update(deltaSeconds);
         });
@@ -1201,7 +1203,7 @@ export class StarSystemView implements View {
         }
 
         this.scene.onBeforeRenderObservable.addOnce(() => {
-            this.initStarSystem(Date.now() / 1000);
+            this.initStarSystem(seconds(Date.now() / 1000));
 
             spaceship.hyperSpaceTunnel.setEnabled(false);
             spaceship.spaceDots.getTransform().setEnabled(true);
@@ -1237,7 +1239,7 @@ export class StarSystemView implements View {
         return this._isLoadingSystem;
     }
 
-    private updateBeforeRender(deltaSeconds: number): void {
+    private updateBeforeRender(deltaSeconds: Seconds): void {
         if (this._isLoadingSystem) {
             return;
         }
@@ -1334,12 +1336,14 @@ export class StarSystemView implements View {
         const distanceLY =
             target !== null
                 ? metersToLightYears(
-                      Vector3.Distance(
-                          this.spaceshipControls.getTransform().getAbsolutePosition(),
-                          target.getTransform().getAbsolutePosition(),
+                      meters(
+                          Vector3.Distance(
+                              this.spaceshipControls.getTransform().getAbsolutePosition(),
+                              target.getTransform().getAbsolutePosition(),
+                          ),
                       ),
                   )
-                : 0;
+                : lightYears(0);
 
         const warpDrive = spaceship.getInternals().getWarpDrive();
         const fuelRequiredForJump = warpDrive?.getHyperJumpFuelConsumption(distanceLY) ?? 0;
@@ -1409,7 +1413,7 @@ export class StarSystemView implements View {
                   : null;
         targetingCamera.getViewMatrix();
         this.targetingSystem.update(targetingCamera.globalPosition);
-        this.targetCursorLayer.update(targetingCamera, controlledObject);
+        this.targetCursorLayer.update(targetingCamera, controlledObject, deltaSeconds);
         const targetLandingPad = spaceship.getTargetLandingPad();
         if (
             targetLandingPad !== null &&

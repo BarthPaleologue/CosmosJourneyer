@@ -29,6 +29,7 @@ import type { AbstractEngine } from "@babylonjs/core";
 import { Scene } from "@babylonjs/core/scene";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ThrusterExhaust } from "@/frontend/spaceship/thrusterExhaust";
 
 /**
@@ -193,7 +194,7 @@ export async function createThrusterExhaustScene(
     });
 
     scene.onBeforeRenderObservable.add(() => {
-        exhaust.update(engine.getDeltaTime() / 1000);
+        exhaust.update(getDeltaSeconds(engine));
     });
 
     return Promise.resolve(scene);

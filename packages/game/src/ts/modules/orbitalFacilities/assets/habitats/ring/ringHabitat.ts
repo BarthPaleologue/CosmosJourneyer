@@ -27,7 +27,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene } from "@babylonjs/core/scene";
-import { EarthG, getRotationPeriodForArtificialGravity } from "@cosmos-journeyer/physics";
+import { EarthG, getRotationPeriodForArtificialGravity, meters, squareMeters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds, SquareMeters } from "@cosmos-journeyer/physics";
 
 import { createRing } from "@/frontend/assets/procedural/helpers/ringBuilder";
 import type { Textures } from "@/frontend/assets/textures";
@@ -43,7 +44,7 @@ import { createRingHabitatMaterial } from "./ringHabitatMaterial";
 export class RingHabitat implements Transformable {
     private readonly root: TransformNode;
 
-    private readonly radius: number;
+    private readonly radius: Meters;
 
     private readonly ringMaterial: Material;
     private readonly metalSectionMaterial: Material;
@@ -57,7 +58,7 @@ export class RingHabitat implements Transformable {
     private readonly arms: Array<Mesh> = [];
     private readonly armAggregates: Array<PhysicsAggregate> = [];
 
-    readonly habitableSurface: number;
+    readonly habitableSurface: SquareMeters;
 
     private readonly lights: Array<PointLight> = [];
 
@@ -66,16 +67,16 @@ export class RingHabitat implements Transformable {
 
         this.radius = model.baseRadius;
 
-        const deltaRadius = 1e3;
+        const deltaRadius = meters(1e3);
 
         const requiredHabitableSurface = model.surface.agriculture + model.surface.housing;
 
         const requiredHeight = requiredHabitableSurface / (2 * Math.PI * (this.radius + deltaRadius / 2));
         const yScaling = Math.ceil(requiredHeight / deltaRadius);
-        const height = yScaling * deltaRadius;
+        const height = meters(yScaling * deltaRadius);
 
         // adjust the radius to fit the required habitable surface
-        this.radius = requiredHabitableSurface / (height * 2 * Math.PI) - deltaRadius / 2;
+        this.radius = meters(requiredHabitableSurface / (height * 2 * Math.PI) - deltaRadius / 2);
 
         const attachmentTessellation = model.attachmentTessellation;
 
@@ -85,7 +86,7 @@ export class RingHabitat implements Transformable {
             scene,
         );
 
-        this.habitableSurface = height * (2 * Math.PI * (this.radius + deltaRadius / 2));
+        this.habitableSurface = squareMeters(height * (2 * Math.PI * (this.radius + deltaRadius / 2)));
 
         const attachmentLength = height * 1.5;
         const attachmentRadius = 50;
@@ -140,7 +141,7 @@ export class RingHabitat implements Transformable {
         this.ringMaterial = createRingHabitatMaterial(
             this.radius,
             deltaRadius,
-            yScaling * deltaRadius,
+            height,
             textures.materials.spaceStation,
             scene,
         );
@@ -170,7 +171,7 @@ export class RingHabitat implements Transformable {
 
             const lightPosition1 = new Vector3(
                 radius * Math.cos(theta),
-                -height / 2 - lightRadius,
+                0 - height / 2 - lightRadius,
                 radius * Math.sin(theta),
             );
             const lightPosition2 = new Vector3(
@@ -262,10 +263,12 @@ export class RingHabitat implements Transformable {
         return this.lights;
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
         this.getTransform().rotate(Axis.Y, deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, EarthG));
 
-        const distanceToCamera = Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition());
+        const distanceToCamera = meters(
+            Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition()),
+        );
         if (distanceToCamera < 350e3 && this.attachmentAggregate === null) {
             this.attachmentAggregate = createEnvironmentAggregate(
                 this.attachment,

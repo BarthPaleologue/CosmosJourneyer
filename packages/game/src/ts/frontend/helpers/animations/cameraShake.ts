@@ -17,25 +17,27 @@
 
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Vector2 } from "@babylonjs/core/Maths/math.vector";
+import { radians } from "@cosmos-journeyer/physics";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 
 import { CustomAnimation } from "./customAnimation";
 
 /**
- * @param elapsedSeconds - Time coordinate supplied to the sine signal.
- * @param baseFrequency - Frequency of the lowest sine octave.
+ * @param progress - Normalized time coordinate supplied to the sine signal.
+ * @param baseCycles - Number of cycles of the lowest sine octave over the animation.
  * @param phase - Phase offset in radians.
  * @returns The normalized sum of the four sine octaves.
  */
-function sumOfSines(elapsedSeconds: number, baseFrequency: number, phase: number): number {
+function sumOfSines(progress: number, baseCycles: number, phase: Radians): number {
     let sum = 0;
     let normalization = 0;
 
     for (let i = 0; i < 4; i++) {
         const octave = 2 ** i;
         const amplitude = 1 / octave;
-        const frequency = baseFrequency * octave;
+        const cycles = baseCycles * octave;
 
-        sum += amplitude * Math.sin(2 * Math.PI * frequency * elapsedSeconds + phase);
+        sum += amplitude * Math.sin(2 * Math.PI * cycles * progress + phase);
         normalization += amplitude;
     }
 
@@ -59,15 +61,15 @@ function burstEnvelope(progress: number): number {
 export function createCameraShakeAnimation(
     camera: ArcRotateCamera,
     baseIntensity: number,
-    durationSeconds: number,
+    durationSeconds: Seconds,
 ): CustomAnimation<Vector2> {
     const baseAlpha = camera.alpha;
     const baseBeta = camera.beta;
     return new CustomAnimation((progress) => {
         const intensity = burstEnvelope(progress) * baseIntensity;
         return new Vector2(
-            baseAlpha + sumOfSines(progress, 10, 0) * intensity,
-            baseBeta + sumOfSines(progress, 10, 0.38) * intensity,
+            baseAlpha + sumOfSines(progress, 10, radians(0)) * intensity,
+            baseBeta + sumOfSines(progress, 10, radians(0.38)) * intensity,
         );
     }, durationSeconds);
 }

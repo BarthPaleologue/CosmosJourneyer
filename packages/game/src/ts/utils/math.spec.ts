@@ -15,7 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { describe, expect, it } from "vitest";
+import { radians, seconds } from "@cosmos-journeyer/physics";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import {
     Tau,
@@ -91,6 +92,7 @@ describe("math utilities", () => {
         it("finds a zero of the provided function", () => {
             const result = findMinimumNewtonRaphson((x) => x * x - 9, 4, 100);
 
+            expectTypeOf(result).toEqualTypeOf<number>();
             expect(result).toBeCloseTo(3);
         });
     });
@@ -113,16 +115,16 @@ describe("math utilities", () => {
 
     describe("lerpAngle", () => {
         it("interpolates angles through the shortest path", () => {
-            expect(lerpAngle(0, Math.PI, 0.5)).toBeCloseTo(-Math.PI / 2);
-            expect(lerpAngle(0.1, Tau - 0.1, 0.5)).toBeCloseTo(0);
-            expect(lerpAngle(Tau - 0.1, 0.1, 0.5)).toBeCloseTo(Tau);
+            expect(lerpAngle(radians(0), radians(Math.PI), 0.5)).toBeCloseTo(-Math.PI / 2);
+            expect(lerpAngle(radians(0.1), radians(Tau - 0.1), 0.5)).toBeCloseTo(0);
+            expect(lerpAngle(radians(Tau - 0.1), radians(0.1), 0.5)).toBeCloseTo(Tau);
         });
     });
 
     describe("lerpSmooth", () => {
         it("moves halfway to the target after one half-life", () => {
-            expect(lerpSmooth(0, 10, 2, 2)).toBeCloseTo(5);
-            expect(lerpSmooth(0, 10, 2, 4)).toBeCloseTo(7.5);
+            expect(lerpSmooth(0, 10, seconds(2), seconds(2))).toBeCloseTo(5);
+            expect(lerpSmooth(0, 10, seconds(2), seconds(4))).toBeCloseTo(7.5);
         });
     });
 });

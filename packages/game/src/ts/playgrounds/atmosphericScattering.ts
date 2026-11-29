@@ -22,6 +22,7 @@ import { Scene } from "@babylonjs/core/scene";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
@@ -78,7 +79,7 @@ export async function createAtmosphericScatteringScene(
     camera.attachPostProcess(atmosphere.get());
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
     });
 

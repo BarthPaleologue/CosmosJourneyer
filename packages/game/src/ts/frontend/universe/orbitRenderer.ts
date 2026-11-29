@@ -19,7 +19,7 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math";
 import type { Matrix } from "@babylonjs/core/Maths/math";
 import type { Mesh } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
-import { getOrbitalPeriod } from "@cosmos-journeyer/physics";
+import { getOrbitalPeriod, kilograms, seconds } from "@cosmos-journeyer/physics";
 
 import { getPointOnOrbitLocal } from "@/frontend/helpers/orbit";
 
@@ -58,16 +58,16 @@ export class OrbitRenderer {
         parents: ReadonlyArray<KeplerianObject>,
         scene: Scene,
     ): void {
-        const parentMassSum = parents.reduce((sum, parent) => sum + parent.mass, 0);
+        const parentMassSum = kilograms(parents.reduce((sum, parent) => sum + parent.mass, 0));
 
         const orbit = orbitalObject.orbit;
         const nbSteps = Math.max(100, Math.round(Math.sqrt(orbit.semiMajorAxis / 200e3)));
-        const timestep = getOrbitalPeriod(orbit.semiMajorAxis, parentMassSum) / nbSteps;
+        const timestep = seconds(getOrbitalPeriod(orbit.semiMajorAxis, parentMassSum) / nbSteps);
         const points: Array<Vector3> = [];
 
         for (let step = 0; step < nbSteps; step++) {
-            const t = step * timestep;
-            points.push(getPointOnOrbitLocal(orbit, parentMassSum, t));
+            const time = seconds(step * timestep);
+            points.push(getPointOnOrbitLocal(orbit, parentMassSum, time));
         }
 
         // wrap around

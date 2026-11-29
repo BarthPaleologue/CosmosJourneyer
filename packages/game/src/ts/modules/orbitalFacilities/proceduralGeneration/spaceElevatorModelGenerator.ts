@@ -21,6 +21,10 @@ import {
     getSphereIrradianceAtDistance,
     km2ToM2,
     kwhPerYearToWatts,
+    meters,
+    squareMeters,
+    wattsPerSquareMeter,
+    radians,
 } from "@cosmos-journeyer/physics";
 import { getRngFromSeed, randomPieChart, wheelOfFortune } from "@cosmos-journeyer/random";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
@@ -77,23 +81,23 @@ export function generateSpaceElevatorModel(
         semiMajorAxis: orbitRadius,
         p: 2,
         plane: {
-            inclination: parentBody.orbit.plane.inclination + parentBody.spin.axialTilt,
-            longitudeOfAscendingNode: 0,
+            inclination: radians(parentBody.orbit.plane.inclination + parentBody.spin.axialTilt),
+            longitudeOfAscendingNode: radians(0),
         },
         eccentricity: 0,
-        argumentOfPeriapsis: 0,
-        initialMeanAnomaly: 0,
+        argumentOfPeriapsis: radians(0),
+        initialMeanAnomaly: radians(0),
     };
 
-    const tetherLength = orbitRadius - parentBody.radius;
+    const tetherLength = meters(orbitRadius - parentBody.radius);
 
     const mass = DefaultOrbitalFacilityMass;
 
     const spin: SpinModel = {
         siderealPeriod: parentSiderealDayDuration,
-        axialTilt: 0,
-        axisAzimuth: 0,
-        initialRotationAngle: 0,
+        axialTilt: radians(0),
+        axisAzimuth: radians(0),
+        initialRotationAngle: radians(0),
     };
 
     const population = 2_000_000;
@@ -122,7 +126,7 @@ export function generateSpaceElevatorModel(
     }
 
     const housingSurface = km2ToM2(population / targetPopulationDensity);
-    let agricultureSurface = 0;
+    let agricultureSurface = squareMeters(0);
     for (const [fraction, cropType] of agricultureMix) {
         const requiredDailyKCal = population * IndividualAverageDailyIntake;
 
@@ -131,8 +135,9 @@ export function generateSpaceElevatorModel(
 
         const requiredArea = requiredDailyKCal / producedDailyKCalPerArea;
 
-        agricultureSurface += fraction * requiredArea;
+        agricultureSurface = squareMeters(agricultureSurface + fraction * requiredArea);
     }
+    const habitatSurfaces = { housing: housingSurface, agriculture: agricultureSurface };
 
     const habitatType = wheelOfFortune(
         [
@@ -145,28 +150,13 @@ export function generateSpaceElevatorModel(
 
     switch (habitatType) {
         case "ring":
-            sections.push(
-                generateRingHabitatModel(SeedHalfRange * rng(27), {
-                    housing: housingSurface,
-                    agriculture: agricultureSurface,
-                }),
-            );
+            sections.push(generateRingHabitatModel(SeedHalfRange * rng(27), habitatSurfaces));
             break;
         case "helix":
-            sections.push(
-                generateHelixHabitatModel(SeedHalfRange * rng(19), {
-                    housing: housingSurface,
-                    agriculture: agricultureSurface,
-                }),
-            );
+            sections.push(generateHelixHabitatModel(SeedHalfRange * rng(19), habitatSurfaces));
             break;
         case "cylinder":
-            sections.push(
-                generateCylinderHabitatModel(SeedHalfRange * rng(13), {
-                    housing: housingSurface,
-                    agriculture: agricultureSurface,
-                }),
-            );
+            sections.push(generateCylinderHabitatModel(SeedHalfRange * rng(13), habitatSurfaces));
             break;
         default:
             return assertUnreachable(habitatType);
@@ -179,28 +169,27 @@ export function generateSpaceElevatorModel(
 
     const distancesToStellarObjects = getDistancesToStellarObjects(parentBody.orbit, systemModel);
 
-    let totalIrradiance = 0;
+    let totalIrradiance = wattsPerSquareMeter(0);
     for (const [model, distance] of distancesToStellarObjects) {
-        totalIrradiance += getSphereIrradianceAtDistance(
-            model.blackBodyTemperature,
-            getCelestialBodyRadius(model),
-            distance,
+        totalIrradiance = wattsPerSquareMeter(
+            totalIrradiance +
+                getSphereIrradianceAtDistance(model.blackBodyTemperature, getCelestialBodyRadius(model), distance),
         );
     }
 
     const totalEnergyRequirementKWhPerYear = population * annualEnergyPerCapitaKWh;
-    const totalPowerRequirementW = kwhPerYearToWatts(totalEnergyRequirementKWhPerYear);
-    const solarPanelSurfaceM2 = getSolarPanelSurfaceFromEnergyRequirement(
+    const totalPowerRequirement = kwhPerYearToWatts(totalEnergyRequirementKWhPerYear);
+    const solarPanelSurface = getSolarPanelSurfaceFromEnergyRequirement(
         solarPanelEfficiency,
-        totalPowerRequirementW,
+        totalPowerRequirement,
         totalIrradiance,
     );
 
-    const maxSolarPanelSurfaceM2 = km2ToM2(150);
-    if (solarPanelSurfaceM2 <= maxSolarPanelSurfaceM2) {
-        sections.push(generateSolarSectionModel(SeedHalfRange * rng(31), solarPanelSurfaceM2));
+    const maxSolarPanelSurface = km2ToM2(150);
+    if (solarPanelSurface <= maxSolarPanelSurface) {
+        sections.push(generateSolarSectionModel(SeedHalfRange * rng(31), solarPanelSurface));
     } else {
-        sections.push(generateFusionSectionModel(totalPowerRequirementW));
+        sections.push(generateFusionSectionModel(totalPowerRequirement));
     }
 
     const utilitySectionCount3 = 5 + Math.floor(rng(23) * 5);
@@ -230,7 +219,7 @@ export function generateSpaceElevatorModel(
             mass,
             attitude: {
                 spin,
-                localFrameOrientation: { yaw: 0, pitch: 0, roll: -Math.PI / 2 },
+                localFrameOrientation: { yaw: radians(0), pitch: radians(0), roll: radians(-Math.PI / 2) },
             },
         },
     };

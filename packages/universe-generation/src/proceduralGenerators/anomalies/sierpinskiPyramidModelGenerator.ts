@@ -19,7 +19,7 @@ import { DefaultAnomalyMass } from "#/constants";
 import { hsvToRgb } from "#/utils/colors";
 import { GenerationSteps } from "#/utils/generationSteps";
 import { clamp } from "#/utils/math";
-import { degreesToRadians } from "@cosmos-journeyer/physics";
+import { degreesToRadians, meters, radians, seconds } from "@cosmos-journeyer/physics";
 import { getRngFromSeed, normalRandom, randRange } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { SierpinskiPyramidModel, OrbitalObjectModel, Orbit, SpinModel } from "@cosmos-journeyer/universe-model";
@@ -35,11 +35,12 @@ export function generateSierpinskiPyramidModel(
     id: string,
     seed: number,
     name: string,
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types -- Branded quantities are immutable; the rule does not recognize brands nested in object types.
     parentBodies: DeepReadonly<Array<OrbitalObjectModel>>,
 ): SierpinskiPyramidModel {
     const rng = getRngFromSeed(seed);
 
-    const radius = 200e3;
+    const radius = meters(200e3);
 
     const accentColor = hsvToRgb({
         h: 360 * rng(GenerationSteps.ACCENT_COLOR),
@@ -47,7 +48,7 @@ export function generateSierpinskiPyramidModel(
         v: 0.8,
     });
 
-    const orbitRadius = rng(GenerationSteps.ORBIT) * 15e9;
+    const orbitRadius = meters(rng(GenerationSteps.ORBIT) * 15e9);
 
     const orbitalP = clamp(0.5, 3.0, normalRandom(1.0, 0.3, rng, GenerationSteps.ORBIT + 80));
 
@@ -59,20 +60,20 @@ export function generateSierpinskiPyramidModel(
         p: orbitalP,
         plane: {
             inclination: degreesToRadians(normalRandom(90, 20, rng, GenerationSteps.ORBIT + 160)),
-            longitudeOfAscendingNode: randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 320),
+            longitudeOfAscendingNode: radians(randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 320)),
         },
         eccentricity: randRange(0.1, 0.9, rng, GenerationSteps.ORBIT + 240),
-        argumentOfPeriapsis: randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 400),
-        initialMeanAnomaly: randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 480),
+        argumentOfPeriapsis: radians(randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 400)),
+        initialMeanAnomaly: radians(randRange(0, 2 * Math.PI, rng, GenerationSteps.ORBIT + 480)),
     };
 
     const mass = DefaultAnomalyMass;
 
     const spin: SpinModel = {
-        siderealPeriod: 0,
-        axialTilt: normalRandom(0, 0.4, rng, GenerationSteps.AXIAL_TILT),
-        axisAzimuth: 0,
-        initialRotationAngle: 0,
+        siderealPeriod: seconds(0),
+        axialTilt: radians(normalRandom(0, 0.4, rng, GenerationSteps.AXIAL_TILT)),
+        axisAzimuth: radians(0),
+        initialRotationAngle: radians(0),
     };
 
     return {

@@ -24,6 +24,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
@@ -77,7 +78,7 @@ export async function createBlackHoleScene(
     lookAt(defaultControls.getTransform(), blackHole.getTransform().position, scene.useRightHandedSystem);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         defaultControls.update(deltaSeconds);
         blackHolePostProcess.update(deltaSeconds);
     });

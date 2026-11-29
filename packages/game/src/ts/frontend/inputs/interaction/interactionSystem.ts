@@ -25,6 +25,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import Action from "@brianchirls/game-input/Action";
 import PressInteraction from "@brianchirls/game-input/interactions/PressInteraction";
 import ReleaseInteraction from "@brianchirls/game-input/interactions/ReleaseInteraction";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
@@ -170,7 +171,7 @@ export class InteractionSystem {
         return this.currentTarget;
     }
 
-    private updateLongPressTimer(deltaSeconds: number): void {
+    private updateLongPressTimer(deltaSeconds: Seconds): void {
         if (this.longPressTimer === null) {
             return;
         }
@@ -207,7 +208,7 @@ export class InteractionSystem {
         this.currentTarget = physicsBody;
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         const activeCamera = this.scene.activeCamera;
         if (activeCamera === null) {
             console.warn("No active camera in scene");

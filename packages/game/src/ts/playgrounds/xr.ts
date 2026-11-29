@@ -20,6 +20,7 @@ import type { TransformNode } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { meters } from "@cosmos-journeyer/physics";
 import {
     generateJuliaSetModel,
     generateMandelboxModel,
@@ -31,6 +32,7 @@ import type { ProceduralRingsModel } from "@cosmos-journeyer/universe-model";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
@@ -74,8 +76,8 @@ export async function createXrScene(
         const frequencyScale = 1e6 / visualRadius;
         const ringsModel: ProceduralRingsModel = {
             type: "procedural",
-            innerRadius: visualRadius * 1.15,
-            outerRadius: visualRadius * 1.85,
+            innerRadius: meters(visualRadius * 1.15),
+            outerRadius: meters(visualRadius * 1.85),
             seed: Math.random() * 1000,
             frequency: 12.0 * frequencyScale,
             iceAlbedo: { r: 0.8, g: 0.88, b: 1.0 },
@@ -238,7 +240,7 @@ export async function createXrScene(
         });
 
         scene.onBeforeRenderObservable.add(() => {
-            const deltaSeconds = engine.getDeltaTime() / 1000;
+            const deltaSeconds = getDeltaSeconds(engine);
             pp.update(deltaSeconds);
         });
     }

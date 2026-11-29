@@ -22,6 +22,8 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { CameraUniformNames, setCameraUniforms } from "@/frontend/postProcesses/uniforms/cameraUniforms";
@@ -100,9 +102,10 @@ export class BlackHolePostProcess implements UpdatablePostProcess {
         });
     }
 
-    public update(deltaSeconds: number): void {
-        this.blackHoleUniforms.elapsedSeconds += deltaSeconds;
-        this.blackHoleUniforms.elapsedSeconds %= 60 * 60;
+    public update(deltaSeconds: Seconds): void {
+        this.blackHoleUniforms.elapsedSeconds = seconds(
+            (this.blackHoleUniforms.elapsedSeconds + deltaSeconds) % (60 * 60),
+        );
     }
 
     get(): PostProcess {

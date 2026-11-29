@@ -24,6 +24,7 @@ import type { ProceduralSpotLightInstanceData } from "@/frontend/assets/procedur
 import { loadConcreteTextures } from "@/frontend/assets/textures/materials/concrete";
 import { createSquareTextDecalTexture } from "@/frontend/assets/textures/squareTextDecalTexture";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
@@ -89,7 +90,7 @@ export async function createLandingPadScene(
     new GlowLayer("glow", scene);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         controls.update(deltaSeconds);
     });
 

@@ -18,6 +18,7 @@
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
 
 import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
@@ -32,6 +33,7 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
 import { positionNearObjectBrightSide } from "@/frontend/helpers/positionNearObject";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { StarSystemView } from "@/frontend/starSystemView";
@@ -130,7 +132,7 @@ export async function createStarSystemViewScene(
         throw loadResult.error;
     }
 
-    starSystemView.initStarSystem(0);
+    starSystemView.initStarSystem(seconds(0));
 
     const shipControls = starSystemView.getSpaceshipControls();
 
@@ -170,7 +172,7 @@ export async function createStarSystemViewScene(
     }
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         notificationManager.update(deltaSeconds);
     });
 

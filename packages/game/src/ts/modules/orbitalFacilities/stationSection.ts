@@ -17,11 +17,12 @@
 
 import type { Light } from "@babylonjs/core/Lights/light";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
 export interface StationSection extends Transformable {
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void;
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void;
 
     getLights(): Array<Light>;
 

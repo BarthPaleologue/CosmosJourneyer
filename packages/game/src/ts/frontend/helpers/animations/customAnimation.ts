@@ -15,6 +15,9 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
+
 import { clamp } from "@/utils/math";
 
 type AnimationSampler<T> = (progress: number) => T;
@@ -24,11 +27,11 @@ type Easing = (progress: number) => number;
 export class CustomAnimation<T> {
     private readonly sampler: AnimationSampler<T>;
 
-    readonly durationSeconds: number;
+    readonly durationSeconds: Seconds;
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
-    constructor(sampler: AnimationSampler<T>, durationSeconds: number) {
+    constructor(sampler: AnimationSampler<T>, durationSeconds: Seconds) {
         this.sampler = sampler;
         this.durationSeconds = durationSeconds;
     }
@@ -37,7 +40,7 @@ export class CustomAnimation<T> {
         from: T,
         to: T,
         linearInterpolation: (from: T, to: T, progress: number) => T,
-        durationSeconds: number,
+        durationSeconds: Seconds,
         options?: Partial<{
             easing: Easing;
         }>,
@@ -55,8 +58,8 @@ export class CustomAnimation<T> {
         return new CustomAnimation(sampler, durationSeconds);
     }
 
-    update(deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    update(deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
     }
 
     private getCurrentProgress(): number {
@@ -76,6 +79,6 @@ export class CustomAnimation<T> {
     }
 
     reset(): void {
-        this.elapsedSeconds = 0;
+        this.elapsedSeconds = seconds(0);
     }
 }

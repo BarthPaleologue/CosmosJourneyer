@@ -15,6 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
@@ -29,10 +31,10 @@ export type NotificationOrigin = "general" | "spaceship" | "exploration" | "spac
 export type NotificationIntent = "info" | "success" | "warning" | "error";
 
 export class Notification {
-    private progressSeconds = 0;
-    private readonly progressDurationSeconds;
-    private removalProgressSeconds = 0;
-    private readonly removalDurationSeconds = 0.5;
+    private progressSeconds = seconds(0);
+    private readonly progressDurationSeconds: Seconds;
+    private removalProgressSeconds = seconds(0);
+    private readonly removalDurationSeconds = seconds(0.5);
 
     readonly htmlRoot: HTMLDivElement;
 
@@ -42,7 +44,7 @@ export class Notification {
         origin: NotificationOrigin,
         intent: NotificationIntent,
         text: string,
-        durationSeconds: number,
+        durationSeconds: Seconds,
         soundPlayer: ISoundPlayer,
         container: HTMLDivElement,
         documentRef: Document,
@@ -113,11 +115,11 @@ export class Notification {
         this.progressDurationSeconds = durationSeconds;
     }
 
-    update(deltaSeconds: number): void {
+    update(deltaSeconds: Seconds): void {
         if (this.progressSeconds < this.progressDurationSeconds) {
-            this.progressSeconds += deltaSeconds;
+            this.progressSeconds = seconds(this.progressSeconds + deltaSeconds);
         } else {
-            this.removalProgressSeconds += deltaSeconds;
+            this.removalProgressSeconds = seconds(this.removalProgressSeconds + deltaSeconds);
         }
     }
 

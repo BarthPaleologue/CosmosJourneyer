@@ -15,12 +15,15 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
+
 import type { ISoundPlayer } from "../audio/soundPlayer";
 import { Notification } from "./notification";
 import type { NotificationIntent, NotificationOrigin } from "./notification";
 
 export interface INotificationManager {
-    update(deltaSeconds: number): void;
+    update(deltaSeconds: Seconds): void;
     create(type: NotificationOrigin, intent: NotificationIntent, text: string, durationMillis: number): void;
     setVisible(visible: boolean): void;
 }
@@ -42,7 +45,7 @@ export class NotificationManager implements INotificationManager {
         this.container = createdContainer;
     }
 
-    update(deltaSeconds: number): void {
+    update(deltaSeconds: Seconds): void {
         this.activeNotifications.forEach((notification) => {
             notification.update(deltaSeconds);
             if (notification.getProgress() === 1 && !notification.hasRemovalStarted()) {
@@ -63,7 +66,7 @@ export class NotificationManager implements INotificationManager {
             type,
             intent,
             text,
-            durationMillis / 1000,
+            seconds(durationMillis / 1000),
             this.soundPlayer,
             this.container,
             this.document,

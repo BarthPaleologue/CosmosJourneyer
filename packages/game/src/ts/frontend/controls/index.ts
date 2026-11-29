@@ -16,6 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Camera } from "@babylonjs/core/Cameras/camera";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
@@ -33,5 +34,5 @@ export interface Controls extends Transformable {
      * Makes the controller listen to all its inputs and update its state.
      * @param deltaSeconds the time between 2 frames
      */
-    update(deltaSeconds: number): void;
+    update(deltaSeconds: Seconds): void;
 }

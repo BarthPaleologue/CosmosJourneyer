@@ -19,7 +19,8 @@ import { Matrix, Quaternion } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
-import { lightYearsToMeters } from "@cosmos-journeyer/physics";
+import { lightYears, lightYearsToMeters, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import { ok } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, NonEmptyArray, Result } from "@cosmos-journeyer/typescript";
 import type { OrbitalObjectId, StarSystemCoordinates, StarSystemModel } from "@cosmos-journeyer/universe-model";
@@ -94,7 +95,7 @@ export class StarSystemController {
      */
     private readonly systemTargets: Array<SystemTarget> = [];
 
-    private elapsedSeconds = 0;
+    private elapsedSeconds = seconds(0);
 
     private readonly orbitalSimulationTimeMultiplier = 1;
 
@@ -421,13 +422,13 @@ export class StarSystemController {
      * @param nbWarmUpUpdates Number of additional small updates to stabilize the simulation
      * @param timestampSeconds The timestamp to which we want to advance the simulation (in seconds)
      */
-    public initPositions(nbWarmUpUpdates: number, timestampSeconds: number): void {
+    public initPositions(nbWarmUpUpdates: number, timestampSeconds: Seconds): void {
         const referenceObject = toKeplerian(this.stellarObjects[0]);
         this.updateOrbitalSimulation(referenceObject, timestampSeconds);
 
         // Perform warm-up updates with small time steps
         for (let i = 0; i < nbWarmUpUpdates; i++) {
-            this.updateOrbitalSimulation(referenceObject, 1);
+            this.updateOrbitalSimulation(referenceObject, seconds(1));
         }
     }
 
@@ -437,8 +438,8 @@ export class StarSystemController {
      * @param referenceObject The object that will be kept in place while the others are moved around it
      * @param deltaSeconds The time elapsed since the last update
      */
-    private updateOrbitalSimulation(referenceObject: KeplerianObject, deltaSeconds: number): void {
-        this.elapsedSeconds += deltaSeconds;
+    private updateOrbitalSimulation(referenceObject: KeplerianObject, deltaSeconds: Seconds): void {
+        this.elapsedSeconds = seconds(this.elapsedSeconds + deltaSeconds);
 
         this.referenceAnchorPosition.copyFrom(referenceObject.getTransform().position);
 
@@ -488,7 +489,7 @@ export class StarSystemController {
      * @param deltaSeconds The time elapsed since the last update
      * @param terrainSystem The system used to update the LOD of the telluric planets
      */
-    public update(deltaSeconds: number, terrainSystem: ITerrainSystem): void {
+    public update(deltaSeconds: Seconds, terrainSystem: ITerrainSystem): void {
         const camera = this.scene.activeCamera;
         if (camera === null) {
             console.warn("No camera!");
@@ -501,7 +502,7 @@ export class StarSystemController {
         if (referenceObject === undefined) {
             return;
         }
-        this.updateOrbitalSimulation(referenceObject, deltaSeconds * this.orbitalSimulationTimeMultiplier);
+        this.updateOrbitalSimulation(referenceObject, seconds(deltaSeconds * this.orbitalSimulationTimeMultiplier));
 
         for (const systemTarget of this.systemTargets) {
             systemTarget.updatePosition(this.referencePlaneRotation, this.referenceAnchorPosition);
@@ -545,7 +546,7 @@ export class StarSystemController {
      * Updates the material shaders of all the bodies in the system with the given delta time
      * @param deltaSeconds The time elapsed in seconds since the last update
      */
-    private updateShaders(deltaSeconds: number): void {
+    private updateShaders(deltaSeconds: Seconds): void {
         const camera = this.scene.activeCamera;
         if (camera === null) {
             console.warn("No camera!");
@@ -573,9 +574,8 @@ export class StarSystemController {
         );
         const targetSystemUniversePosition = wrapVector3(universeBackend.getSystemGalacticPosition(targetCoordinates));
 
-        const distance = lightYearsToMeters(
-            Vector3.Distance(currentSystemUniversePosition, targetSystemUniversePosition),
-        );
+        const distanceLy = lightYears(Vector3.Distance(currentSystemUniversePosition, targetSystemUniversePosition));
+        const distance = lightYearsToMeters(distanceLy);
 
         const direction = targetSystemUniversePosition.subtract(currentSystemUniversePosition).normalize();
 

@@ -24,12 +24,14 @@ import {
     Vector3,
 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
+import { seconds } from "@cosmos-journeyer/physics";
 import { generateTelluricPlanetModel } from "@cosmos-journeyer/universe-generation";
 
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { ScatteringSystemMock } from "@/frontend/universe/planets/telluricPlanet/terrain/chunks/scatteringSystem";
 import { SphericalHeightFieldTerrain } from "@/frontend/universe/planets/telluricPlanet/terrain/sphericalHeightFieldTerrain";
@@ -178,7 +180,7 @@ export async function createSphericalHeightFieldTerrainScene(
     }
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
         terrain.updateLOD(camera, terrainSystem, scatteringSystem);
         terrainSystem.update();
@@ -187,7 +189,7 @@ export async function createSphericalHeightFieldTerrainScene(
 
     await new Promise<void>((resolve) => {
         const observer = engine.onBeginFrameObservable.add(() => {
-            controls.update(0);
+            controls.update(seconds(0));
             terrain.updateLOD(camera, terrainSystem, scatteringSystem);
             terrainSystem.update();
             terrain.computeCulling(camera);

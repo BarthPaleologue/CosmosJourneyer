@@ -29,7 +29,14 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene } from "@babylonjs/core/scene";
-import { degreesToRadians, EarthG, getRotationPeriodForArtificialGravity } from "@cosmos-journeyer/physics";
+import {
+    degreesToRadians,
+    EarthG,
+    getRotationPeriodForArtificialGravity,
+    meters,
+    metersPerSecondSquared,
+} from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import { createRing } from "@/frontend/assets/procedural/helpers/ringBuilder";
@@ -50,7 +57,7 @@ import { createLandingBayMaterial } from "./landingBayMaterial";
 export class LandingBay {
     private readonly root: TransformNode;
 
-    private readonly radius: number;
+    private readonly radius: Meters;
 
     private readonly landingBayMaterial: Material;
     private readonly metalSectionMaterial: Material;
@@ -72,7 +79,7 @@ export class LandingBay {
     constructor(model: LandingBayModel, displayName: string, assets: RenderingAssets, scene: Scene) {
         this.root = new TransformNode("LandingBayRoot", scene);
 
-        this.radius = 500;
+        this.radius = meters(500);
         const deltaRadius = this.radius / 3;
 
         this.metalSectionMaterial = createMetalSectionMaterial(
@@ -284,10 +291,10 @@ export class LandingBay {
         this.landingPadLights.setColorAt(landingPadIndex * 4 + 3, statusColor);
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
         this.getTransform().rotate(
             Axis.Y,
-            deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, EarthG * 0.1),
+            deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, metersPerSecondSquared(EarthG * 0.1)),
         );
 
         this.landingPads.forEach((landingPad) => {
@@ -305,7 +312,9 @@ export class LandingBay {
             }
         });
 
-        const distanceToCamera = Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition());
+        const distanceToCamera = meters(
+            Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition()),
+        );
 
         if (distanceToCamera < 350e3 && this.ringAggregate === null) {
             this.ringAggregate = createEnvironmentAggregate(
@@ -340,7 +349,7 @@ export class LandingBay {
         return this.root;
     }
 
-    getBoundingRadius(): number {
+    getBoundingRadius(): Meters {
         return this.radius;
     }
 

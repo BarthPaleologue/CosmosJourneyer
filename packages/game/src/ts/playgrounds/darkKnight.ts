@@ -21,6 +21,7 @@ import type { AbstractEngine } from "@babylonjs/core";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
 
@@ -61,7 +62,7 @@ export async function createDarkKnightScene(
     lookAt(controls.getTransform(), Vector3.Zero(), scene.useRightHandedSystem);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
     });
 

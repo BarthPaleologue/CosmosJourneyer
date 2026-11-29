@@ -21,6 +21,7 @@ import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
+import type { Radians, Seconds } from "@cosmos-journeyer/physics";
 import {
     abs,
     add,
@@ -181,7 +182,7 @@ export class SpaceDotsMaterial {
         return this.material;
     }
 
-    public update(deltaSeconds: number): void {
+    public update(deltaSeconds: Seconds): void {
         const speed = lerp(this.minSpeed, this.maxSpeed, this.throttle);
         this.translationOffset += deltaSeconds * speed;
         this.translationOffset = this.translationOffset % this.tunnelLength;
@@ -201,13 +202,13 @@ export class SpaceDotsMaterial {
         this.uSteeringUp.value = up;
     }
 
-    public setRollCompensationAngle(angle: number): void {
+    public setRollCompensationAngle(angle: Radians): void {
         this.uRollCompensationAngle.value = angle;
     }
 
-    public setSteeringBend(yaw: number, pitch: number): void {
+    public setSteeringBend(yaw: Radians, pitch: Radians): void {
         this.uBendYaw.value = yaw;
-        this.uBendPitch.value = -pitch;
+        this.uBendPitch.value = 0 - pitch;
     }
 
     public dispose(): void {

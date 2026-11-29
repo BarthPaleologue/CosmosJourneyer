@@ -17,6 +17,7 @@
 
 import { Color3, Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
+import { seconds } from "@cosmos-journeyer/physics";
 import { generateTelluricPlanetModel } from "@cosmos-journeyer/universe-generation";
 
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
@@ -26,6 +27,7 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { StellarLightSystem } from "@/frontend/helpers/stellarLightSystem";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { TelluricPlanet } from "@/frontend/universe/planets/telluricPlanet/telluricPlanet";
@@ -148,7 +150,7 @@ export async function createTelluricPlanetScene(
     addToWindow("planet", planet);
 
     scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = scene.getEngine().getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
         celestialBodyUberShader?.update(deltaSeconds);
         planet.updateLOD(camera, terrainSystem, scatteringSystem);
@@ -160,7 +162,7 @@ export async function createTelluricPlanetScene(
 
     await new Promise<void>((resolve) => {
         const observer = engine.onBeginFrameObservable.add(() => {
-            controls.update(0);
+            controls.update(seconds(0));
             planet.updateLOD(camera, terrainSystem, scatteringSystem);
             terrainSystem.update();
             planet.computeCulling(camera);

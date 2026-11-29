@@ -15,6 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import type { Meters } from "@cosmos-journeyer/physics";
+
 import type { SystemContentModel } from "@/backend/systemEntity/systemEntityModel";
 
 import type { CropType } from "@/utils/agriculture";
@@ -42,5 +44,5 @@ export type SpaceElevatorModel = SystemContentModel<"spaceElevator"> & {
 
     sections: Array<ElevatorSectionModel>;
 
-    tetherLength: number;
+    tetherLength: Meters;
 };

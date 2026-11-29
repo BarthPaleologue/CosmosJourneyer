@@ -20,6 +20,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
@@ -128,7 +129,7 @@ export class ThrusterExhaust implements Transformable {
         return this.proxyMesh;
     }
 
-    update(deltaSeconds: number): void {
+    update(deltaSeconds: Seconds): void {
         if (!this.proxyMesh.isEnabled()) {
             return;
         }

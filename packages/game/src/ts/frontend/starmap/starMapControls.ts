@@ -23,6 +23,8 @@ import { Quaternion } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Controls } from "@/frontend/controls";
 
@@ -72,8 +74,8 @@ export class StarMapControls implements Controls {
         return false;
     }
 
-    public update(deltaSeconds: number): void {
-        const inertiaFactor = 0.15;
+    public update(deltaSeconds: Seconds): void {
+        const inertiaFactor = seconds(0.15);
         const [xMove, zMove] = StarMapInputs.map.move.value;
         this.inertia.x = lerpSmooth(this.inertia.x, xMove, inertiaFactor, deltaSeconds);
         this.inertia.z = lerpSmooth(this.inertia.z, zMove, inertiaFactor, deltaSeconds);

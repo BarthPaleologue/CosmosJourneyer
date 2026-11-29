@@ -27,7 +27,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Scene } from "@babylonjs/core/scene";
-import { EarthG, getRotationPeriodForArtificialGravity } from "@cosmos-journeyer/physics";
+import { EarthG, getRotationPeriodForArtificialGravity, meters, squareMeters } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds, SquareMeters } from "@cosmos-journeyer/physics";
 
 import type { Textures } from "@/frontend/assets/textures";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
@@ -41,14 +42,14 @@ import { createCylinderHabitatMaterial } from "./cylinderHabitatMaterial";
 export class CylinderHabitat implements Transformable {
     private readonly root: TransformNode;
 
-    private readonly radius: number;
+    private readonly radius: Meters;
 
     private readonly cylinderMaterial: Material;
 
     private readonly cylinder: Mesh;
     private cylinderAggregate: PhysicsAggregate | null = null;
 
-    readonly habitableSurface: number;
+    readonly habitableSurface: SquareMeters;
 
     private readonly lights: Array<PointLight> = [];
 
@@ -66,8 +67,8 @@ export class CylinderHabitat implements Transformable {
         const nbSectors = tessellation;
         const sectorSize = circumference / nbSectors;
         const sectorYCount = Math.ceil(requiredHeight / sectorSize);
-        const height = sectorYCount * sectorSize;
-        this.habitableSurface = height * 2 * Math.PI * (this.radius / 2);
+        const height = meters(sectorYCount * sectorSize);
+        this.habitableSurface = squareMeters(height * 2 * Math.PI * (this.radius / 2));
 
         this.cylinder = MeshBuilder.CreateCylinder(
             "CylinderHabitat",
@@ -130,7 +131,7 @@ export class CylinderHabitat implements Transformable {
             );
             for (let ring = 0; ring < nbSectorsInRadius; ring++) {
                 const radius = ring * sectorSize + sectorSize / 2;
-                const position = new Vector3(radius * baseX, -height / 2, radius * baseZ);
+                const position = new Vector3(radius * baseX, 0 - height / 2, radius * baseZ);
 
                 lightPoints.push({ position, rotation });
 
@@ -158,10 +159,12 @@ export class CylinderHabitat implements Transformable {
         return this.lights;
     }
 
-    update(cameraWorldPosition: Vector3, deltaSeconds: number): void {
+    update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
         this.getTransform().rotate(Axis.Y, deltaSeconds / getRotationPeriodForArtificialGravity(this.radius, EarthG));
 
-        const distanceToCamera = Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition());
+        const distanceToCamera = meters(
+            Vector3.Distance(cameraWorldPosition, this.getTransform().getAbsolutePosition()),
+        );
 
         if (distanceToCamera < 350e3 && this.cylinderAggregate === null) {
             this.cylinderAggregate = createEnvironmentAggregate(

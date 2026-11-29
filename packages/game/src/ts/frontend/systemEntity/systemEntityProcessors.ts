@@ -18,6 +18,7 @@
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Musics } from "../assets/audio/musics";
 import type { SystemEntityMusicContext } from "../audio/musicSystem";
@@ -35,7 +36,7 @@ import type { SystemEntityProcessor } from "./systemEntityProcessor";
 export type SystemEntityUpdateContext = {
     camera: Camera;
     observerPosition: Vector3;
-    deltaSeconds: number;
+    deltaSeconds: Seconds;
     system: SystemView;
 };
 

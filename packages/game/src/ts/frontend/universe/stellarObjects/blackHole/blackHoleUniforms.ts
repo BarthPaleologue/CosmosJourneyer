@@ -20,7 +20,8 @@ import type { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { G, getKerrMetricA, getSchwarzschildRadius } from "@cosmos-journeyer/physics";
+import { G, getKerrMetricA, getSchwarzschildRadius, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { BlackHoleModel } from "@cosmos-journeyer/universe-model";
 
@@ -53,7 +54,7 @@ export class BlackHoleUniforms {
     readonly schwarzschildRadius: number;
     readonly frameDraggingFactor: number;
     readonly standardGravitationalParameter: number;
-    elapsedSeconds = 0;
+    elapsedSeconds: Seconds = seconds(0);
     readonly backgroundLinear: CubeTexture;
 
     private readonly worldPosition = new Vector3();

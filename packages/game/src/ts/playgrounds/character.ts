@@ -29,6 +29,7 @@ import {
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
+import { kilograms, meters } from "@cosmos-journeyer/physics";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { loadHumanoidPrefabs } from "@/frontend/assets/objects/humanoids";
@@ -37,6 +38,7 @@ import { CharacterInputs } from "@/frontend/controls/characterControls/character
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
+import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion } from "@/frontend/helpers/transform";
 import { GravitySystem } from "@/frontend/universe/gravitySystem";
 
@@ -68,7 +70,7 @@ export async function createCharacterDemoScene(
     const hemi = new HemisphericLight("hemi", new Vector3(0, 1, 0), scene);
     hemi.intensity = 0.5;
 
-    const groundRadius = 40;
+    const groundRadius = meters(40);
     const ground = MeshBuilder.CreateIcoSphere("ground", { radius: groundRadius }, scene);
 
     new PhysicsAggregate(ground, PhysicsShapeType.MESH, { mass: 0, restitution: 0.2 }, scene);
@@ -142,7 +144,7 @@ export async function createCharacterDemoScene(
         gravitySystem.update([
             {
                 name: "Planet",
-                mass: 100000,
+                mass: kilograms(100000),
                 position: ground.position,
                 radius: groundRadius,
             },
@@ -155,7 +157,7 @@ export async function createCharacterDemoScene(
             scene.activeCamera = camera;
         }
 
-        const deltaSeconds = engine.getDeltaTime() / 1000;
+        const deltaSeconds = getDeltaSeconds(engine);
         characterControls.update(deltaSeconds);
         character2.update(deltaSeconds);
         character3.update(deltaSeconds);
