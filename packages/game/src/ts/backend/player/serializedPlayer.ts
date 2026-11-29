@@ -16,7 +16,7 @@ export const CompletedTutorialsSchema = z.object({
 
 export type CompletedTutorials = z.infer<typeof CompletedTutorialsSchema>;
 
-export const ItinerarySchema = z
+const ItinerarySchema = z
     .tuple([StarSystemCoordinatesSchema, StarSystemCoordinatesSchema])
     .rest(StarSystemCoordinatesSchema);
 

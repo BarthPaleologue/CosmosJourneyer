@@ -15,16 +15,13 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { MetersSchema, SquareMetersSchema } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import type { Meters, SquareMeters } from "@cosmos-journeyer/physics";
 
-export const CylinderHabitatModelSchema = z.object({
-    type: z.literal("cylinderHabitat"),
-    radius: z.number().positive().pipe(MetersSchema),
-    surface: z.object({
-        housing: z.number().positive().pipe(SquareMetersSchema),
-        agriculture: z.number().positive().pipe(SquareMetersSchema),
-    }),
-});
-
-export type CylinderHabitatModel = z.infer<typeof CylinderHabitatModelSchema>;
+export type CylinderHabitatModel = {
+    type: "cylinderHabitat";
+    radius: Meters;
+    surface: {
+        housing: SquareMeters;
+        agriculture: SquareMeters;
+    };
+};

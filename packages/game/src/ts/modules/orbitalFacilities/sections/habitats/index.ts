@@ -15,16 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { z } from "zod";
+import type { CylinderHabitatModel } from "./cylinder";
+import type { HelixHabitatModel } from "./helix";
+import type { RingHabitatModel } from "./ring";
 
-import { CylinderHabitatModelSchema } from "./cylinder";
-import { HelixHabitatModelSchema } from "./helix";
-import { RingHabitatModelSchema } from "./ring";
-
-export const HabitatModelSchema = z.discriminatedUnion("type", [
-    CylinderHabitatModelSchema,
-    RingHabitatModelSchema,
-    HelixHabitatModelSchema,
-]);
-
-export type HabitatModel = z.infer<typeof HabitatModelSchema>;
+export type HabitatModel = CylinderHabitatModel | RingHabitatModel | HelixHabitatModel;

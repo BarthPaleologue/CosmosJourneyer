@@ -15,21 +15,18 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { MetersSchema, SquareMetersSchema } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import type { Meters, SquareMeters } from "@cosmos-journeyer/physics";
 
-export const HelixHabitatModelSchema = z.object({
-    type: z.literal("helixHabitat"),
-    baseRadius: z.number().positive().pipe(MetersSchema),
-    deltaRadius: z.number().positive().pipe(MetersSchema),
-    helixCount: z.number().int().positive(),
-    thicknessFactor: z.number().int().positive(),
-    helixPitchMultiplier: z.number().positive(),
-    attachmentTessellation: z.number().int().positive(),
-    surface: z.object({
-        housing: z.number().positive().pipe(SquareMetersSchema),
-        agriculture: z.number().positive().pipe(SquareMetersSchema),
-    }),
-});
-
-export type HelixHabitatModel = z.infer<typeof HelixHabitatModelSchema>;
+export type HelixHabitatModel = {
+    type: "helixHabitat";
+    baseRadius: Meters;
+    deltaRadius: Meters;
+    helixCount: number;
+    thicknessFactor: number;
+    helixPitchMultiplier: number;
+    attachmentTessellation: number;
+    surface: {
+        housing: SquareMeters;
+        agriculture: SquareMeters;
+    };
+};

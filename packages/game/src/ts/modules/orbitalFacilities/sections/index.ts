@@ -15,32 +15,24 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { z } from "zod";
+import type { EngineBayModel } from "./engineBay";
+import type { FusionSectionModel } from "./fusion";
+import type { HabitatModel } from "./habitats";
+import type { LandingBayModel } from "./landingBay";
+import type { SolarSectionModel } from "./solar";
+import type { UtilitySectionModel } from "./utility";
 
-import { EngineBayModelSchema } from "./engineBay";
-import { FusionSectionModelSchema } from "./fusion";
-import { HabitatModelSchema } from "./habitats";
-import { LandingBayModelSchema } from "./landingBay";
-import { SolarSectionModelSchema } from "./solar";
-import { UtilitySectionModelSchema } from "./utility";
+export type StationSectionModel =
+    | EngineBayModel
+    | UtilitySectionModel
+    | SolarSectionModel
+    | FusionSectionModel
+    | HabitatModel
+    | LandingBayModel;
 
-export const StationSectionModelSchema = z.discriminatedUnion("type", [
-    EngineBayModelSchema,
-    UtilitySectionModelSchema,
-    SolarSectionModelSchema,
-    FusionSectionModelSchema,
-    HabitatModelSchema,
-    LandingBayModelSchema,
-]);
-
-export type StationSectionModel = z.infer<typeof StationSectionModelSchema>;
-
-export const ElevatorSectionModelSchema = z.discriminatedUnion("type", [
-    UtilitySectionModelSchema,
-    SolarSectionModelSchema,
-    FusionSectionModelSchema,
-    HabitatModelSchema,
-    LandingBayModelSchema,
-]);
-
-export type ElevatorSectionModel = z.infer<typeof ElevatorSectionModelSchema>;
+export type ElevatorSectionModel =
+    | UtilitySectionModel
+    | SolarSectionModel
+    | FusionSectionModel
+    | HabitatModel
+    | LandingBayModel;

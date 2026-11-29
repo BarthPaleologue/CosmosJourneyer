@@ -15,14 +15,11 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { SquareMetersSchema } from "@cosmos-journeyer/physics";
-import { z } from "zod";
+import type { SquareMeters } from "@cosmos-journeyer/physics";
 
-export const SolarSectionModelSchema = z.object({
-    type: z.literal("solar"),
-    surface: z.number().positive().pipe(SquareMetersSchema),
-    axisCount: z.number().int().positive(),
-    secondaryArmCount: z.number().int().positive().optional(),
-});
-
-export type SolarSectionModel = z.infer<typeof SolarSectionModelSchema>;
+export type SolarSectionModel = {
+    type: "solar";
+    surface: SquareMeters;
+    axisCount: number;
+    secondaryArmCount?: number | undefined;
+};

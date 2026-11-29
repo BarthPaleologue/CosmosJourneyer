@@ -15,14 +15,13 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { err, ok } from "@cosmos-journeyer/typescript";
+import { ok } from "@cosmos-journeyer/typescript";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
 
 import type { GameModule } from "../gameModule";
 import { SpaceTelescope } from "./spaceTelescope";
-import { SpaceTelescopeModelSchema } from "./spaceTelescopeModel";
 import type { SpaceTelescopeModel } from "./spaceTelescopeModel";
 
 export const SpaceTelescopesModule: GameModule = {
@@ -33,13 +32,9 @@ export const SpaceTelescopesModule: GameModule = {
             getTransform: () => entity.content.getTransform(),
             getBoundingRadius: () => entity.content.radius,
         }));
-        systemEntities.registerContentFactory(type, (model, { scene, assets }) => {
-            const parsed = SpaceTelescopeModelSchema.safeParse(model.content);
-            if (!parsed.success) {
-                return err(new Error(`Invalid space telescope model: ${parsed.error.message}`));
-            }
-            return ok(new SpaceTelescope(parsed.data, assets.materials.foil, scene));
-        });
+        systemEntities.registerContentFactory(type, ({ content }, { scene, assets }) =>
+            ok(new SpaceTelescope(content, assets.materials.foil, scene)),
+        );
         systemEntities.registerUpdate(type, (entity, context) => {
             entity.content.update(context.observerPosition);
         });
