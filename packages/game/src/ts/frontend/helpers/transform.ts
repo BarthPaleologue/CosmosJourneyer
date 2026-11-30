@@ -66,22 +66,53 @@ export function rotate(transformNode: TransformNode, axis: Vector3, amount: Radi
 }
 
 /**
+ * Returns the node's quaternion, initializing it to the identity when absent.
+ * @param transformNode - Transform whose quaternion is needed.
+ * @returns The quaternion owned by the transform.
+ */
+export function ensureRotationQuaternion(transformNode: TransformNode): Quaternion {
+    transformNode.rotationQuaternion ??= Quaternion.Identity();
+    return transformNode.rotationQuaternion;
+}
+
+/**
  * Returns the transform's quaternion, initializing it from its Euler rotation when absent.
  * @param transformNode - Transform whose pose is read or updated.
  * @returns The quaternion stored on the transform.
  */
 export function getRotationQuaternion(transformNode: TransformNode): Quaternion {
-    transformNode.rotationQuaternion ??= Quaternion.FromEulerVector(transformNode.rotation);
-    return transformNode.rotationQuaternion;
+    if (transformNode.rotationQuaternion !== null) {
+        return transformNode.rotationQuaternion;
+    }
+
+    // Babylon clears the Euler rotation when setting the quaternion.
+    const { x, y, z } = transformNode.rotation;
+    const rotation = ensureRotationQuaternion(transformNode);
+    return Quaternion.FromEulerAnglesToRef(x, y, z, rotation);
 }
 
 /**
- * Assigns a rotation quaternion and refreshes the world matrix.
+ * Copies a rotation into the transform's quaternion and refreshes the world matrix.
  * @param transformNode - Transform whose pose is read or updated.
- * @param newRotation - Rotation quaternion assigned to the transform.
+ * @param newRotation - Rotation quaternion to copy.
  */
 export function setRotationQuaternion(transformNode: TransformNode, newRotation: Quaternion): void {
-    transformNode.rotationQuaternion = newRotation;
+    ensureRotationQuaternion(transformNode).copyFrom(newRotation);
+    transformNode.computeWorldMatrix(true);
+}
+
+/**
+ * Resets the node's quaternion to the identity and refreshes its world matrix.
+ * @param transformNode - Transform whose rotation is reset.
+ */
+export function resetRotationQuaternion(transformNode: TransformNode): void {
+    const rotation = transformNode.rotationQuaternion;
+    if (rotation === null) {
+        ensureRotationQuaternion(transformNode);
+    } else {
+        rotation.set(0, 0, 0, 1);
+    }
+
     transformNode.computeWorldMatrix(true);
 }
 
