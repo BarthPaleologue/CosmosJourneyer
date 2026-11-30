@@ -45,13 +45,13 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@babylonjs/core": "9.37.1",
-        "@babylonjs/gui": "9.37.1",
+        "@babylonjs/core": "9.38.0",
+        "@babylonjs/gui": "9.38.0",
         "@babylonjs/havok": "1.3.14",
-        "@babylonjs/inspector": "9.37.1",
-        "@babylonjs/loaders": "9.37.1",
-        "@babylonjs/materials": "9.37.1",
-        "@babylonjs/node-editor": "9.37.1",
+        "@babylonjs/inspector": "9.38.0",
+        "@babylonjs/loaders": "9.38.0",
+        "@babylonjs/materials": "9.38.0",
+        "@babylonjs/node-editor": "9.38.0",
         "@brianchirls/game-input": "0.1.1",
         "@cosmos-journeyer/physics": "workspace:^",
         "@cosmos-journeyer/random": "workspace:^",
@@ -82,7 +82,7 @@
         "typedoc-plugin-missing-exports": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
-        "vite-plugin-glsl": "1.6.3",
+        "vite-plugin-glsl": "1.6.4",
         "vite-plugin-wasm": "3.6.0",
         "vitest": "catalog:"
     }
