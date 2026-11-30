@@ -26,7 +26,6 @@ export const CameraUniformNames = {
     CAMERA_PROJECTION: "camera_projection",
     CAMERA_VIEW: "camera_view",
     CAMERA_INVERSE_PROJECTION_VIEW: "camera_inverseProjectionView",
-    CAMERA_FOV: "camera_fov",
 };
 
 const tempMatrix1 = new Matrix();
@@ -53,5 +52,4 @@ export function setCameraUniforms(effect: Effect, camera: Camera, floatingOrigin
         CameraUniformNames.CAMERA_INVERSE_PROJECTION_VIEW,
         view.multiplyToRef(camera.getProjectionMatrix(), tempMatrix2).invertToRef(tempMatrix3),
     );
-    effect.setFloat(CameraUniformNames.CAMERA_FOV, camera.fov);
 }
