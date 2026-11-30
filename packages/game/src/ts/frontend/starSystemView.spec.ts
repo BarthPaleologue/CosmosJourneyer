@@ -384,6 +384,16 @@ async function enterSystem(view: StarSystemView, content: StarSystemContentModel
 const emptySystem: StarSystemContentModel = { system: blackHoleSystemModel, entities: [] };
 const stationSystem: StarSystemContentModel = { system: blackHoleSystemModel, entities: [stationModel] };
 
+it("uses an infinite far plane for every star-system camera", async () => {
+    const { view, scene, player } = await createTestView();
+    await view.resetPlayer(player);
+
+    expect(scene.cameras).not.toHaveLength(0);
+    for (const camera of scene.cameras) {
+        expect(camera.maxZ, camera.name).toBe(0);
+    }
+});
+
 it("uses the outer accretion disk radius for the black hole lens flare", async () => {
     const { view, engine, player } = await createTestView();
     const accretionDiskRadius = meters(12_000);
