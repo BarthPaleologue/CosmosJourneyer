@@ -1,5 +1,6 @@
 import type { TSESLint } from "@typescript-eslint/utils";
 
+import noBabylonTransformAssignment from "./rules/no-babylon-transform-assignment.mts";
 import noClassInheritance from "./rules/no-class-inheritance.mts";
 import noDefaultParameters from "./rules/no-default-parameters.mts";
 import noOptionalParameters from "./rules/no-optional-parameters.mts";
@@ -19,6 +20,7 @@ type CosmosPlugin = TSESLint.FlatConfig.Plugin & {
 };
 
 const rules = {
+    "no-babylon-transform-assignment": noBabylonTransformAssignment,
     "no-class-inheritance": noClassInheritance,
     "no-default-parameters": noDefaultParameters,
     "no-optional-parameters": noOptionalParameters,
