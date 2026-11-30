@@ -21,7 +21,6 @@ import "@babylonjs/core/Physics/physicsEngineComponent";
 import type { AudioEngineV2 } from "@babylonjs/core/AudioV2/abstractAudio/audioEngineV2";
 import { CreateAudioEngineAsync } from "@babylonjs/core/AudioV2/webAudio/webAudioEngine";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { VideoRecorder } from "@babylonjs/core/Misc/videoRecorder";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
@@ -48,6 +47,7 @@ import type { SystemEntityMusicContext } from "@/frontend/audio/musicSystem";
 import { SoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { Tts } from "@/frontend/audio/tts";
+import { createRenderingEngine } from "@/frontend/helpers/createRenderingEngine";
 import { initializeCsg2 } from "@/frontend/helpers/csg2";
 import { LoadingScreen } from "@/frontend/helpers/loadingScreen";
 import { bytesToDataUrl, downloadPng, makeScreenshotPng } from "@/frontend/helpers/screenshot";
@@ -440,23 +440,21 @@ export class CosmosJourneyer {
         canvas.width = window.innerWidth;
         canvas.height = window.innerHeight;
 
-        const loadingScreen = new LoadingScreen(canvas, t);
+        const engineResult = createRenderingEngine(canvas);
+        if (!engineResult.success) {
+            return engineResult;
+        }
+        const engine = engineResult.value;
 
         const backendResult = await CosmosJourneyerBackendLocal.New();
         if (!backendResult.success) {
+            engine.dispose();
             return backendResult;
         }
 
         const backend = backendResult.value;
+        const loadingScreen = new LoadingScreen(canvas, t);
 
-        const engine = new Engine(canvas, true, {
-            // the preserveDrawingBuffer option is required for the screenshot feature to work
-            preserveDrawingBuffer: true,
-            useHighPrecisionMatrix: true,
-            doNotHandleContextLost: true,
-        });
-
-        engine.useReverseDepthBuffer = true;
         engine.loadingScreen = loadingScreen;
         engine.loadingScreen.displayLoadingUI();
         window.addEventListener("resize", () => {
