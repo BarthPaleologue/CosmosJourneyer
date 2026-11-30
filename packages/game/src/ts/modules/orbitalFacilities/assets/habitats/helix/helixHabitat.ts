@@ -32,7 +32,7 @@ import { EarthG, getRotationPeriodForArtificialGravity, meters, radians } from "
 import type { Meters, Radians, Seconds } from "@cosmos-journeyer/physics";
 
 import { createHelix } from "@/frontend/assets/procedural/helpers/helixBuilder";
-import type { Textures } from "@/frontend/assets/textures";
+import type { PBRTextures } from "@/frontend/assets/textures/materials";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
@@ -42,6 +42,11 @@ import { Settings } from "@/settings";
 
 import { createMetalSectionMaterial } from "../../metalSectionMaterial";
 import { createHelixHabitatMaterial } from "./helixHabitatMaterial";
+
+type HelixHabitatTextures = {
+    metalPanels: PBRTextures;
+    spaceStation: PBRTextures;
+};
 
 export class HelixHabitat implements Transformable {
     private readonly root: TransformNode;
@@ -63,7 +68,7 @@ export class HelixHabitat implements Transformable {
 
     private readonly lights: Array<PointLight> = [];
 
-    constructor(model: HelixHabitatModel, textures: Textures, scene: Scene) {
+    constructor(model: HelixHabitatModel, textures: Readonly<HelixHabitatTextures>, scene: Scene) {
         this.root = new TransformNode("HelixHabitatRoot", scene);
 
         this.radius = model.baseRadius;
@@ -91,7 +96,7 @@ export class HelixHabitat implements Transformable {
 
         this.metalSectionMaterial = createMetalSectionMaterial(
             "HelixHabitatMetalSectionMaterial",
-            textures.materials.metalPanels,
+            textures.metalPanels,
             scene,
         );
 
@@ -144,7 +149,7 @@ export class HelixHabitat implements Transformable {
             this.radius,
             this.deltaRadius,
             thicknessFactor,
-            textures.materials.spaceStation,
+            textures.spaceStation,
             scene,
         );
 
