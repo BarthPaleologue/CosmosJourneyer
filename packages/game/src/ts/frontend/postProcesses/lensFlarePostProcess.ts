@@ -105,10 +105,9 @@ export class LensFlarePostProcess {
         const offsetScreenPosition = new Vector3();
         const localForward = Vector3.Forward(scene.useRightHandedSystem);
 
-        const projectDepth = (position: Vector3, fullViewProjection: Matrix, camera: Camera): number => {
+        const projectDepth = (position: Vector3, fullViewProjection: Matrix): number => {
             Vector4.TransformCoordinatesToRef(position, fullViewProjection, clipPosition);
-            const depth = engine.useReverseDepthBuffer ? -clipPosition.z : clipPosition.z;
-            return (depth + camera.minZ) / (camera.minZ + camera.maxZ);
+            return clipPosition.z / clipPosition.w;
         };
 
         this.postProcess.onApplyObservable.add((effect) => {
@@ -199,12 +198,8 @@ export class LensFlarePostProcess {
                 const projectionOffset = visibleSourceCount * 4;
                 sourceProjections[projectionOffset] = screenPosition.x;
                 sourceProjections[projectionOffset + 1] = 1 - screenPosition.y;
-                sourceProjections[projectionOffset + 2] = projectDepth(absolutePosition, fullViewProjection, camera);
-                sourceProjections[projectionOffset + 3] = projectDepth(
-                    frontSurfacePosition,
-                    fullViewProjection,
-                    camera,
-                );
+                sourceProjections[projectionOffset + 2] = projectDepth(absolutePosition, fullViewProjection);
+                sourceProjections[projectionOffset + 3] = projectDepth(frontSurfacePosition, fullViewProjection);
 
                 const radiusOffset = visibleSourceCount * 2;
                 sourceScreenRadii[radiusOffset] = screenRadiusX;

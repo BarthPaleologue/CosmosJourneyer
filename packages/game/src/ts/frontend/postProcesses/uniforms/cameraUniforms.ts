@@ -26,9 +26,6 @@ export const CameraUniformNames = {
     CAMERA_PROJECTION: "camera_projection",
     CAMERA_VIEW: "camera_view",
     CAMERA_INVERSE_PROJECTION_VIEW: "camera_inverseProjectionView",
-    CAMERA_NEAR: "camera_near",
-    CAMERA_FAR: "camera_far",
-    CAMERA_FOV: "camera_fov",
 };
 
 const tempMatrix1 = new Matrix();
@@ -38,7 +35,7 @@ const tempMatrix3 = new Matrix();
 const tempVector1 = new Vector3();
 
 /**
- * Binds camera matrices and clipping values to a shader effect.
+ * Binds camera uniforms to a shader effect.
  * @param effect Effect receiving the camera uniforms.
  * @param camera Camera providing the view and projection matrices.
  * @param floatingOriginEnabled Whether the view matrix uses the floating origin.
@@ -55,7 +52,4 @@ export function setCameraUniforms(effect: Effect, camera: Camera, floatingOrigin
         CameraUniformNames.CAMERA_INVERSE_PROJECTION_VIEW,
         view.multiplyToRef(camera.getProjectionMatrix(), tempMatrix2).invertToRef(tempMatrix3),
     );
-    effect.setFloat(CameraUniformNames.CAMERA_NEAR, camera.minZ);
-    effect.setFloat(CameraUniformNames.CAMERA_FAR, camera.maxZ);
-    effect.setFloat(CameraUniformNames.CAMERA_FOV, camera.fov);
 }

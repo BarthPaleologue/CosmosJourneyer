@@ -18,14 +18,12 @@
 import "@babylonjs/core/Physics/physicsEngineComponent";
 
 import { CascadedShadowGenerator, HavokPlugin, MeshBuilder, ReflectionProbe, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, Camera, DirectionalLight, PhysicsEngineV2, Scene } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, DirectionalLight, PhysicsEngineV2, Scene } from "@babylonjs/core";
 import HavokPhysics from "@babylonjs/havok";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { SkyMaterial } from "@babylonjs/materials";
 import { EarthG } from "@cosmos-journeyer/physics";
 import * as QRCode from "qrcode";
-
-import type { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
@@ -84,15 +82,13 @@ export function createSky(sunPosition: Vector3, scene: Scene, options?: Partial<
 }
 
 /**
- * Shares camera depth with cascaded shadows to bound the active shadow range.
+ * Enables cascaded shadows with a finite distance from the active camera.
  * @param light - Shadow-casting light.
- * @param depthRendererManager - Camera-depth provider.
  * @param options - Optional cascade, resolution, range, and debug settings.
  * @returns Cascaded shadow generator.
  */
 export function enableShadows(
     light: DirectionalLight,
-    depthRendererManager: DepthRendererManager,
     options?: Partial<{
         maxZ: number;
         cascadeCount: number;
@@ -100,12 +96,12 @@ export function enableShadows(
         debug: boolean;
     }>,
 ): CascadedShadowGenerator {
+    const scene = light.getScene();
     const shadowGenerator = new CascadedShadowGenerator(options?.resolution ?? 2048, light, true);
     shadowGenerator.transparencyShadow = true;
 
     // see https://doc.babylonjs.com/features/featuresDeepDive/lights/shadows_csm#optimizing-for-quality
     shadowGenerator.stabilizeCascades = false;
-    shadowGenerator.autoCalcDepthBounds = true;
     shadowGenerator.lambda = 1;
     shadowGenerator.usePercentageCloserFiltering = true;
     shadowGenerator.filteringQuality = CascadedShadowGenerator.QUALITY_HIGH;
@@ -126,25 +122,12 @@ export function enableShadows(
         mesh.receiveShadows = true;
     };
 
-    for (const mesh of light.getScene().meshes) {
+    for (const mesh of scene.meshes) {
         applyShadowsToMesh(mesh);
     }
 
-    light.getScene().onNewMeshAddedObservable.add((mesh) => {
+    scene.onNewMeshAddedObservable.add((mesh) => {
         applyShadowsToMesh(mesh);
-    });
-
-    let activeCamera: Camera | null = null;
-    light.getScene().onBeforeCameraRenderObservable.add((camera) => {
-        if (camera === activeCamera) {
-            return;
-        }
-        activeCamera = camera;
-        depthRendererManager.setActiveCamera(camera);
-
-        const depthRenderer = depthRendererManager.getDepthRenderer(camera);
-        shadowGenerator.setDepthRenderer(depthRenderer);
-        shadowGenerator.autoCalcDepthBounds = true;
     });
 
     return shadowGenerator;

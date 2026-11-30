@@ -24,7 +24,7 @@ precision highp float;
 varying vec2 vUV;
 
 uniform sampler2D textureSampler;
-uniform sampler2D depthSampler;
+uniform highp sampler2D depthSampler;
 uniform float elapsedSeconds;
 
 #include "./utils/stars.glsl";
@@ -282,10 +282,8 @@ void main() {
     vec4 screenColor = texelFetch(textureSampler, texelCoord, 0);
     float depth = texelFetch(depthSampler, texelCoord, 0).r;
 
-    vec3 pixelWorldPosition = worldFromUV(vUV, depth, camera_inverseProjectionView);
-    vec3 viewDir = normalize(worldFromUV(vUV, 1.0, camera_inverseProjectionView) - camera_position);
-
-    float sceneDistance = length(pixelWorldPosition - camera_position);
+    vec3 viewDir = viewRayFromUV(vUV);
+    float sceneDistance = sceneDistanceFromDepth(vUV, depth);
     float centralBodyDistance = computeCentralBodyDistance(viewDir, sceneDistance);
 
     vec4 baseColor = screenColor;

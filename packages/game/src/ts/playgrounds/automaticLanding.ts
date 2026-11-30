@@ -34,7 +34,6 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
@@ -115,7 +114,7 @@ export async function createAutomaticLandingScene(
     const hemi = new HemisphericLight("hemi", Vector3.Up(), scene);
     hemi.intensity = 0.1;
 
-    enableShadows(sun, new DepthRendererManager(scene));
+    enableShadows(sun);
 
     const engageLanding = (): void => {
         ship.engageLandingOnPad(landingPad);

@@ -34,7 +34,6 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { CharacterControls } from "@/frontend/controls/characterControls/characterControls";
 import { CharacterInputs } from "@/frontend/controls/characterControls/characterControlsInputs";
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { makeQrCodeTexture, decodeQrCodeFromScreenshot } from "@/frontend/helpers/qr";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { InteractionSystem } from "@/frontend/inputs/interaction/interactionSystem";
@@ -120,7 +119,7 @@ export async function createQrScanScene(
     characterControls.firstPersonCamera.attachControl();
     CharacterInputs.setEnabled(true);
 
-    enableShadows(light, new DepthRendererManager(scene));
+    enableShadows(light);
 
     const soundPlayer = new SoundPlayerMock();
     const interactionSystem = new InteractionSystem(
