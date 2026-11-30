@@ -53,19 +53,11 @@ void main() {
 
     float depth = texture2D(depthSampler, vUV).r;// the depth corresponding to the pixel in the depth map
 
-    vec3 pixelWorldPosition = worldFromUV(vUV, depth, camera_inverseProjectionView);
-
-    // closest physical point from the camera in the direction of the pixel (occlusion)
-    float maximumDistance = length(pixelWorldPosition - camera_position);
-
-    vec3 rayDir = normalize(worldFromUV(vUV, 1.0, camera_inverseProjectionView) - camera_position);
-
     vec4 finalColor = screenColor;
 
-    if (maximumDistance < camera_far && nbStars > 0) {
-        // There is a solid object in front of the camera
+    if (depth > 0.0 && nbStars > 0) {
         float totalIntensity = 0.0;
-        vec3 scenePoint = camera_position + rayDir * maximumDistance;
+        vec3 scenePoint = worldFromUV(vUV, depth, camera_inverseProjectionView);
         for(int j = 0; j < nbStars; j++) {
             vec3 starDirection = star_directions[j];
             float shadowMultiplier = 1.0;

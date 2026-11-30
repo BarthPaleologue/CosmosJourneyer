@@ -25,18 +25,29 @@ import type { Result } from "@cosmos-journeyer/typescript";
  * @returns The initialized engine or an error explaining why it could not start.
  */
 export function createRenderingEngine(canvas: HTMLCanvasElement): Result<Engine, Error> {
+    let engine: Engine;
     try {
-        return ok(
-            new Engine(canvas, true, {
-                // The screenshot feature reads from the drawing buffer.
-                preserveDrawingBuffer: true,
-                doNotHandleContextLost: true,
-                useHighPrecisionMatrix: true,
-                stencil: false,
-                useReverseDepthBuffer: true,
+        engine = new Engine(canvas, true, {
+            // The screenshot feature reads from the drawing buffer.
+            preserveDrawingBuffer: true,
+            doNotHandleContextLost: true,
+            useHighPrecisionMatrix: true,
+            stencil: false,
+            useReverseDepthBuffer: true,
+            useNDCHalfZRange: true,
+        });
+    } catch (cause) {
+        return err(
+            new Error("Could not initialize WebGL. Cosmos Journeyer requires WebGL 2 with EXT_clip_control.", {
+                cause,
             }),
         );
-    } catch (cause) {
-        return err(new Error("Could not initialize WebGL.", { cause }));
     }
+
+    if (engine.webGLVersion !== 2 || !engine.isNDCHalfZRange) {
+        engine.dispose();
+        return err(new Error("Cosmos Journeyer requires WebGL 2 with EXT_clip_control."));
+    }
+
+    return ok(engine);
 }

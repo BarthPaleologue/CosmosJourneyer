@@ -86,6 +86,9 @@ float celestialBodyUberShaderCloudShadows(vec3 closestPoint) {
 }
 
 vec4 celestialBodyUberShaderApplyCloudShadowsToScene(vec4 screenColor, vec3 rayDir, float maximumDistance) {
+    if (isinf(maximumDistance)) {
+        return screenColor;
+    }
     vec3 closestPoint = camera_position + rayDir * maximumDistance;
     float t0, t1;
     if (rayIntersectSphere(camera_position, rayDir, object_position, object_radius, t0, t1)) {

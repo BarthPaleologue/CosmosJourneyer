@@ -32,7 +32,7 @@ const bool hasAccretionDisk = true;
 const float maxDiskNoiseShearRadians = 2.0 * TAU;
 
 uniform sampler2D textureSampler;
-uniform sampler2D depthSampler;
+uniform highp sampler2D depthSampler;
 
 uniform samplerCube backgroundLinear;
 
@@ -227,11 +227,8 @@ void main() {
     vec4 screenColor = texture2D(textureSampler, vUV);// the current screen color
 
     float depth = texture2D(depthSampler, vUV).r;// the depth corresponding to the pixel in the depth map
-    vec3 pixelWorldPosition = worldFromUV(vUV, depth, camera_inverseProjectionView);
-    vec3 rayDirWorld = normalize(worldFromUV(vUV, 1.0, camera_inverseProjectionView) - camera_position);
-
-    // actual depth of the scene
-    float maximumDistance = length(pixelWorldPosition - camera_position);
+    vec3 rayDirWorld = viewRayFromUV(vUV);
+    float maximumDistance = sceneDistanceFromDepth(vUV, depth);
 
     float maxBendDistance = max(accretionDiskRadius * 3.0, schwarzschildRadius * 15.0);
 
@@ -331,14 +328,15 @@ void main() {
     float depthEndRay = texture2D(depthSampler, uv).r;// the depth corresponding to the pixel in the depth map
     for(int i = 0; i < 10; i++) {
         vec2 offset = (vec2(hash(float(i)), hash(float(i + 1))) - 0.5) * 0.01;
-        depthEndRay = min(depthEndRay, texture2D(depthSampler, uv + offset).r);
+        depthEndRay = max(depthEndRay, texture2D(depthSampler, uv + offset).r);
     }
-    // closest physical point from the camera in the direction of the pixel (occlusion)
-    vec3 closestPointEndRay = worldFromUV(uv, depthEndRay, camera_inverseProjectionView);
-
-    bool behindBH = dot(closestPointEndRay - camera_position, closestPointEndRay - worldPosition) >= 0.0;
-    // checking for alignment: camera, object, blackhole in this order
-    behindBH = behindBH && dot(closestPointEndRay - camera_position, worldPosition - camera_position) >= 0.0;
+    bool behindBH = true;
+    if (depthEndRay > 0.0) {
+        vec3 closestPointEndRay = worldFromUV(uv, depthEndRay, camera_inverseProjectionView);
+        vec3 cameraToClosestPoint = closestPointEndRay - camera_position;
+        behindBH = dot(cameraToClosestPoint, closestPointEndRay - worldPosition) >= 0.0
+            && dot(cameraToClosestPoint, worldPosition - camera_position) >= 0.0;
+    }
 
     vec4 bg = vec4(0.0);
     if(uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 && behindBH) {

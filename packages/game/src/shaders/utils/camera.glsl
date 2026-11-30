@@ -19,6 +19,4 @@ uniform vec3  camera_position;
 uniform mat4  camera_projection;
 uniform mat4  camera_view;
 uniform mat4  camera_inverseProjectionView;
-uniform float camera_near;
-uniform float camera_far;
 uniform float camera_fov;

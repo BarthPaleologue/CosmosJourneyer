@@ -15,25 +15,52 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRenderingEngine } from "./createRenderingEngine";
 
-const { initialize } = vi.hoisted(() => ({ initialize: vi.fn<() => void>() }));
+const { supportsClipControl, dispose } = vi.hoisted(() => ({
+    supportsClipControl: vi.fn<() => boolean>(),
+    dispose: vi.fn(),
+}));
 
 vi.mock("@babylonjs/core/Engines/engine", () => ({
     Engine: class {
-        constructor() {
-            initialize();
+        readonly webGLVersion = 2;
+        readonly isNDCHalfZRange: boolean;
+        readonly dispose = dispose;
+
+        constructor(_canvas: HTMLCanvasElement, _antialias: boolean, options: { useNDCHalfZRange: boolean }) {
+            this.isNDCHalfZRange = options.useNDCHalfZRange && supportsClipControl();
         }
     },
 }));
 
-it("returns the cause when Babylon fails to initialize WebGL", () => {
-    const cause = new Error("WebGL not supported");
-    initialize.mockImplementationOnce(() => {
-        throw cause;
+describe("createRenderingEngine", () => {
+    beforeEach(() => {
+        dispose.mockClear();
     });
-    const result = createRenderingEngine(document.createElement("canvas"));
-    expect(result.success ? undefined : result.error.cause).toBe(cause);
+
+    it("starts with the half-range depth convention when the context supports it", () => {
+        supportsClipControl.mockReturnValue(true);
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result).toMatchObject({ success: true, value: { isNDCHalfZRange: true } });
+        expect(dispose).not.toHaveBeenCalled();
+    });
+
+    it("releases the engine and fails startup when the half-range convention is unavailable", () => {
+        supportsClipControl.mockReturnValue(false);
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result.success ? undefined : result.error.message).toContain("EXT_clip_control");
+        expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it("returns the cause when Babylon fails to initialize WebGL", () => {
+        const cause = new Error("WebGL not supported");
+        supportsClipControl.mockImplementationOnce(() => {
+            throw cause;
+        });
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result.success ? undefined : result.error.cause).toBe(cause);
+    });
 });

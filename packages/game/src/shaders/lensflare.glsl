@@ -5,7 +5,7 @@ precision highp float;
 varying vec2 vUV;
 
 uniform sampler2D textureSampler;// the original screen texture
-uniform sampler2D depthSampler;// the depth map of the camera
+uniform highp sampler2D depthSampler;// the depth map of the camera
 
 uniform int visibleSourceCount;
 uniform vec4 sourceSpheres[LENS_FLARE_SOURCE_CAPACITY]; // xyz: center, w: radius
@@ -22,16 +22,11 @@ uniform float aspectRatio;
 
 float projectDepth(vec3 worldPosition) {
     vec4 clip = camera_projection * camera_view * vec4(worldPosition, 1.0);
-#ifdef USE_REVERSE_DEPTHBUFFER
-    return (-clip.z + camera_near) / (camera_near + camera_far);
-#else
-    return (clip.z + camera_near) / (camera_near + camera_far);
-#endif
+    return clip.z / clip.w;
 }
 
 float sampleVisibilityAtUV(vec2 sampleUV, vec4 sourceSphere, float depthEpsilon) {
-    vec3 sampleWorldPosition = worldFromUV(sampleUV, 1.0, camera_inverseProjectionView);
-    vec3 sampleRay = normalize(sampleWorldPosition - camera_position);
+    vec3 sampleRay = viewRayFromUV(sampleUV);
     float sphereEnterDistance;
     float sphereExitDistance;
     if (!rayIntersectSphere(
@@ -46,18 +41,14 @@ float sampleVisibilityAtUV(vec2 sampleUV, vec4 sourceSphere, float depthEpsilon)
     }
 
     float sampleDepth = texture(depthSampler, sampleUV).r;
-    if (sampleDepth >= 0.9999) {
+    if (sampleDepth == 0.0) {
         return 1.0;
     }
 
     float sphereHitDistance = max(sphereEnterDistance, 0.0);
     vec3 sphereHitPosition = camera_position + sampleRay * sphereHitDistance;
     float sphereHitDepth = projectDepth(sphereHitPosition);
-#ifdef USE_REVERSE_DEPTHBUFFER
-    return sampleDepth < sphereHitDepth - depthEpsilon ? 0.0 : 1.0;
-#else
     return sampleDepth > sphereHitDepth + depthEpsilon ? 0.0 : 1.0;
-#endif
 }
 
 float computeOcclusionVisibility(vec4 sourceSphere, vec4 projection, vec2 radius) {
@@ -69,7 +60,7 @@ float computeOcclusionVisibility(vec4 sourceSphere, vec4 projection, vec2 radius
 
     vec2 innerRadius = radius * 0.4;
     vec2 outerRadius = radius * 0.8;
-    float depthEpsilon = max(abs(projection.w - projection.z) * 2.0, 0.0025);
+    float depthEpsilon = max(abs(projection.w - projection.z) * 2.0, abs(projection.z) * 1e-6);
     vec2 sampleOffsets[13];
     sampleOffsets[0] = vec2(0.0);
     sampleOffsets[1] = vec2(-innerRadius.x, 0.0);
@@ -181,8 +172,7 @@ void main() {
         return;
     }
 
-    vec3 pixelWorldPosition = worldFromUV(vUV, 1.0, camera_inverseProjectionView);
-    vec3 rayDir = normalize(pixelWorldPosition - camera_position);
+    vec3 rayDir = viewRayFromUV(vUV);
     vec2 uv = (vUV - 0.5) * vec2(aspectRatio, 1.0);
 
     vec3 col = screenColor.rgb;

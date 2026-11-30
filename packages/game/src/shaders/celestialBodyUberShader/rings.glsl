@@ -102,7 +102,7 @@ const float RING_MAX_SHADOW_DISTANCE = 1e9;
 vec4 celestialBodyUberShaderApplyRingShadows(vec4 screenColor, vec3 viewDir, float maximumDistance) {
     vec4 finalColor = screenColor;
 
-    if (maximumDistance < camera_far) {
+    if (!isinf(maximumDistance)) {
         float accDensity = 0.0;
         vec3 scenePoint = camera_position + viewDir * maximumDistance;
         bool scenePointIsOnCentralBody = length(scenePoint - object_position) <= object_radius * 1.01;
