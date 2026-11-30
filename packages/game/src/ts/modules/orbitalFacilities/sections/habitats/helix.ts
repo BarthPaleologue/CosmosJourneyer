@@ -19,11 +19,15 @@ import type { Meters, SquareMeters } from "@cosmos-journeyer/physics";
 
 export type HelixHabitatModel = {
     type: "helixHabitat";
-    baseRadius: Meters;
+    radius: Meters;
     deltaRadius: Meters;
     helixCount: number;
-    thicknessFactor: number;
-    helixPitchMultiplier: number;
+    turnCount: number;
+    /** Vertical rise over one complete turn. */
+    pitch: Meters;
+    sectionHeight: Meters;
+    /** Number of mesh subdivisions per turn. */
+    helixTessellation: number;
     attachmentTessellation: number;
     surface: {
         housing: SquareMeters;

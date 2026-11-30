@@ -22,7 +22,7 @@ import type { HelixHabitatModel } from "@/modules/orbitalFacilities/sections/hab
 
 /**
  * @param seed Seed for reproducible procedural choices.
- * @param surface Surface geometry on which to place the habitat.
+ * @param surface Required housing and agriculture areas.
  * @returns A helical habitat section fitted to the surface.
  */
 export function generateHelixHabitatModel(
@@ -30,20 +30,31 @@ export function generateHelixHabitatModel(
     surface: Readonly<HelixHabitatModel["surface"]>,
 ): HelixHabitatModel {
     const rng = getRngFromSeed(seed);
-    const baseRadius = meters(10e3 + rng(0) * 10e3);
+    const nominalRadius = meters(10e3 + rng(0) * 10e3);
     const deltaRadius = meters(700 + rng(1) * 200);
     const helixCount = randRangeInt(2, 4, rng, 654);
     const thicknessFactor = randRangeInt(1, 5 - helixCount, rng, 150);
     const helixPitchMultiplier = 1 + 0.3 * (rng(2) * 2 - 1);
     const attachmentTessellation = 6 + 2 * Math.floor(rng(4) * 2);
+    const nominalTurnPerimeter = 2 * Math.PI * nominalRadius;
+    const areaPerHelix = (surface.housing + surface.agriculture) / helixCount;
+
+    const sectionHeight = meters(deltaRadius * thicknessFactor);
+    const nominalTurnArea = nominalTurnPerimeter * sectionHeight;
+    const turnCount = Math.ceil(areaPerHelix / nominalTurnArea);
+    const radius = meters(areaPerHelix / (2 * Math.PI * turnCount * sectionHeight));
+    const pitch = meters(2 * radius * helixPitchMultiplier);
+
     return {
         type: "helixHabitat",
         surface,
-        baseRadius,
+        radius,
         deltaRadius,
         helixCount,
-        thicknessFactor,
-        helixPitchMultiplier,
+        sectionHeight,
+        turnCount,
+        pitch,
+        helixTessellation: Math.floor((turnCount * nominalTurnPerimeter) / deltaRadius),
         attachmentTessellation,
     };
 }
