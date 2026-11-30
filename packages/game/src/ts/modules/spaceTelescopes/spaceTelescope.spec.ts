@@ -34,6 +34,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { FoilMaterial } from "@/frontend/assets/materials/foil";
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
@@ -192,7 +193,7 @@ describe("SpaceTelescope collisions", () => {
         const root = telescope.getTransform();
         const placement = new TransformNode("orbitalPlacement", scene);
         placement.position.set(100, 200, 300);
-        placement.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.4, 0.2, 0.1);
+        Quaternion.RotationYawPitchRollToRef(0.4, 0.2, 0.1, ensureRotationQuaternion(placement));
         root.parent = placement;
         const mirror = scene.getMeshByName("primaryMirror");
         expect(mirror).not.toBeNull();
@@ -200,7 +201,7 @@ describe("SpaceTelescope collisions", () => {
             return;
         }
         mirror.position.set(2, 3, 4);
-        mirror.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.2, -0.1, 0.3);
+        Quaternion.RotationYawPitchRollToRef(0.2, -0.1, 0.3, ensureRotationQuaternion(mirror));
         mirror.scaling.setAll(1.2);
         root.computeWorldMatrix(true);
         telescope.update(root.getAbsolutePosition());
@@ -253,7 +254,7 @@ describe("SpaceTelescope collisions", () => {
         expect(ray(new Vector3(10, 8, -2), new Vector3(10, 8, 2)).hasHit).toBe(false);
         // Orbital placement / floating-origin changes must also move the static collider.
         placement.position.addInPlace(new Vector3(500, -100, 20));
-        placement.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.8, -0.2, 0.4);
+        Quaternion.RotationYawPitchRollToRef(0.8, -0.2, 0.4, ensureRotationQuaternion(placement));
         root.computeWorldMatrix(true);
         physics._step(1 / 60);
         expectMirrorHits();

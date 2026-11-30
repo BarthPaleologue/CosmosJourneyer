@@ -61,7 +61,7 @@ export async function createBlackHoleScene(
 
     const blackHoleModel = generateBlackHoleModel("blackHole", 42, "Black Hole Demo", []);
     const blackHole = new BlackHole(blackHoleModel, textures.milkyWay, scene);
-    blackHole.getTransform().position = new Vector3(0, -0.2, 1).scaleInPlace(blackHole.getRadius() * 20);
+    blackHole.getTransform().position.copyFrom(new Vector3(0, -0.2, 1).scaleInPlace(blackHole.getRadius() * 20));
 
     const blackHolePostProcess = new BlackHolePostProcess(
         blackHole.getTransform(),

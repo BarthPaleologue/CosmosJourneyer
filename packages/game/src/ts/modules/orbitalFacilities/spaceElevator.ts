@@ -18,7 +18,6 @@
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Light } from "@babylonjs/core/Lights/light";
 import type { Material } from "@babylonjs/core/Materials/material";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -29,6 +28,7 @@ import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { SystemContent, SystemContentFactoryContext } from "@/frontend/systemEntity/systemEntity";
 import { LandingPadProvider } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
@@ -69,7 +69,7 @@ export class SpaceElevator implements SystemContent {
         this.name = name;
 
         this.root = new TransformNode(this.name, scene);
-        this.root.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.root);
 
         this.scene = scene;
 

@@ -15,9 +15,9 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { Quaternion } from "@babylonjs/core/Maths/math";
 import { Space } from "@babylonjs/core/Maths/math.axis";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
@@ -25,6 +25,7 @@ import { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Asteroid } from "@/frontend/assets/objects/asteroids";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 export class AsteroidPatch {
     readonly parent: TransformNode;
@@ -152,7 +153,7 @@ export class AsteroidPatch {
 
             const instance = asteroid.mesh.createInstance(`${this.parent.name}_AsteroidInstance${this.nbInstances}`);
             instance.position.copyFrom(position);
-            instance.rotationQuaternion = rotation;
+            ensureRotationQuaternion(instance).copyFrom(rotation);
             instance.isPickable = false;
             instance.parent = this.parent;
 

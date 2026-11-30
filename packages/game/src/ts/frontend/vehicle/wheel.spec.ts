@@ -30,6 +30,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+
 import { Wheel } from "./wheel";
 
 vi.mock("@babylonjs/core/Physics/v2/physicsAggregate", () => ({
@@ -74,7 +76,7 @@ function createWheels(layout: ReadonlyArray<TestWheelLayout>) {
     const scene = new Scene(engine);
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
     frameMesh.position.set(30, 5, -20);
-    frameMesh.rotationQuaternion = Quaternion.RotationYawPitchRoll(1, 0.3, -0.2);
+    Quaternion.RotationYawPitchRollToRef(1, 0.3, -0.2, ensureRotationQuaternion(frameMesh));
     frameMesh.computeWorldMatrix(true);
     const frame = new PhysicsAggregate(frameMesh, PhysicsShapeType.BOX, { mass: 1 }, scene);
     const models = layout.map(({ z, steerable, powered }) => ({

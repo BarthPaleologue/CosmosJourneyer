@@ -16,6 +16,7 @@ The package has no build step and no generated `dist/` directory.
 
 | Rule                                                                                   | Description                                                                                 |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [`no-babylon-transform-assignment`](./docs/rules/no-babylon-transform-assignment.md)   | Preserve Babylon transform vectors and quaternions by updating them in place.               |
 | [`no-class-inheritance`](./docs/rules/no-class-inheritance.md)                         | Disallow class inheritance via `extends`; prefer composition.                               |
 | [`no-default-parameters`](./docs/rules/no-default-parameters.md)                       | Disallow default values in function parameters.                                             |
 | [`no-optional-parameters`](./docs/rules/no-optional-parameters.md)                     | Disallow optional parameters except a single trailing `options?`.                           |

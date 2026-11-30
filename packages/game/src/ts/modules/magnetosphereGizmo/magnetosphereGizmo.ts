@@ -35,6 +35,7 @@ import type { AmpereSquareMeters, Meters, Radians } from "@cosmos-journeyer/phys
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { MagneticFieldModel } from "@cosmos-journeyer/universe-model";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 
 import type { StellarWindSource } from "../stellarWindSources";
@@ -73,11 +74,7 @@ export class MagnetosphereGizmo implements SystemContent {
 
         // Orient +Y along the magnetic north axis, same convention as Aurora.
         const magneticAxis = geographicToCartesian(magneticField.north.latitude, magneticField.north.longitude);
-        this.root.rotationQuaternion = Quaternion.FromUnitVectorsToRef(
-            Vector3.UpReadOnly,
-            magneticAxis,
-            Quaternion.Identity(),
-        );
+        Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, magneticAxis, ensureRotationQuaternion(this.root));
 
         // Unit-L field line shapes, one per meridian plane rotated around the magnetic axis (Y).
         for (const fraction of fieldLineFractions) {

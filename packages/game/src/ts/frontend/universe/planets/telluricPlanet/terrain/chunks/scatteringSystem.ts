@@ -15,7 +15,6 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsMotionType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
@@ -27,6 +26,7 @@ import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { Objects } from "@/frontend/assets/objects";
 import { createInstancePatch } from "@/frontend/helpers/instancing";
 import type { StellarLightSystem } from "@/frontend/helpers/stellarLightSystem";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 export const assetTypes = ["grass", "rock", "tree", "butterfly"] as const;
 export type AssetType = (typeof assetTypes)[number];
@@ -105,7 +105,7 @@ export class ScatteringSystem implements IScatteringSystem {
             const chunkRotationQuaternion = chunkTransform.absoluteRotationQuaternion;
 
             mesh.position.copyFrom(chunkAbsolutePosition);
-            mesh.rotationQuaternion = chunkRotationQuaternion;
+            ensureRotationQuaternion(mesh).copyFrom(chunkRotationQuaternion);
             mesh.computeWorldMatrix(true);
             mesh.receiveShadows = true;
 
@@ -148,16 +148,16 @@ export class ScatteringSystem implements IScatteringSystem {
 
             const transform = new TransformNode("bodyTransform", this.scene);
             transform.parent = chunkTransform;
-            transform.position = new Vector3(
-                buffers.positions[i * 3],
-                buffers.positions[i * 3 + 1],
-                buffers.positions[i * 3 + 2],
+            transform.position.set(
+                buffers.positions[i * 3] ?? 0,
+                buffers.positions[i * 3 + 1] ?? 0,
+                buffers.positions[i * 3 + 2] ?? 0,
             );
-            transform.rotationQuaternion = new Quaternion(
-                buffers.rotations[i * 4],
-                buffers.rotations[i * 4 + 1],
-                buffers.rotations[i * 4 + 2],
-                buffers.rotations[i * 4 + 3],
+            ensureRotationQuaternion(transform).set(
+                buffers.rotations[i * 4] ?? 0,
+                buffers.rotations[i * 4 + 1] ?? 0,
+                buffers.rotations[i * 4 + 2] ?? 0,
+                buffers.rotations[i * 4 + 3] ?? 0,
             );
 
             const body = new PhysicsBody(transform, PhysicsMotionType.STATIC, false, this.scene);

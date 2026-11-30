@@ -14,6 +14,7 @@ import { meters, seconds } from "@cosmos-journeyer/physics";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
@@ -43,7 +44,7 @@ describe("LandingComputer", () => {
         physicsEngine = getPhysicsEngineV2(scene);
 
         shipTransform = new TransformNode("ship", scene);
-        shipTransform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(shipTransform);
         // A size-2 hull gives the ship the same (-1, -1, -1)..(1, 1, 1) hierarchy bounds as the fixture
         const hull = CreateBox("shipHull", { size: 2 }, scene);
         hull.parent = shipTransform;
@@ -70,7 +71,7 @@ describe("LandingComputer", () => {
      */
     function createLandingPad(): ILandingPad {
         const padTransform = new TransformNode("landingPad", scene);
-        padTransform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(padTransform);
         padTransform.position.set(0, 10, 0);
         return {
             getTransform: () => padTransform,
@@ -152,8 +153,9 @@ describe("LandingComputer", () => {
     });
 
     it("plans a finite surface landing when the ship is upside down", () => {
-        shipTransform.rotationQuaternion = Quaternion.RotationAxis(Vector3.RightReadOnly, Math.PI);
+        Quaternion.RotationAxisToRef(Vector3.RightReadOnly, Math.PI, ensureRotationQuaternion(shipTransform));
         shipTransform.position.set(0, 100, 0);
+        shipTransform.computeWorldMatrix(true);
         const computeTorque = vi.spyOn(AttitudePDController.prototype, "computeTorqueToRef");
 
         try {

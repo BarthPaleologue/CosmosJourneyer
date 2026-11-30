@@ -29,6 +29,7 @@ import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { Vehicle } from "./vehicle";
 import { VehicleControls } from "./vehicleControls";
@@ -93,8 +94,7 @@ describe("VehicleControls", () => {
         if (!(transform instanceof TransformNode)) {
             throw new Error("Expected a camera transform");
         }
-        transform.rotationQuaternion = Quaternion.RotationAxis(Vector3.UpReadOnly, 0.7);
-        const rotation = transform.rotationQuaternion;
+        const rotation = Quaternion.RotationAxisToRef(Vector3.UpReadOnly, 0.7, ensureRotationQuaternion(transform));
         transform.computeWorldMatrix(true);
 
         controls.setUpDirection(Vector3.RightReadOnly);

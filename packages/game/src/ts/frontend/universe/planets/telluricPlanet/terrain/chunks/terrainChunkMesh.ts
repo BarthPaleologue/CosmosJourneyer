@@ -110,7 +110,7 @@ export class TerrainChunkMesh implements Transformable, HasBoundingSphere, Culla
         ).applyRotationQuaternionInPlace(faceRotation);
 
         this.positionOnSphere = this.positionOnCube.normalizeToNew().scaleInPlace(planetModel.radius);
-        this.getTransform().position = this.positionOnSphere;
+        this.getTransform().position.copyFrom(this.positionOnSphere);
 
         this.mesh.registerInstancedBuffer("chunkPosition", 3);
         this.mesh.instancedBuffers["chunkPosition"] = this.positionOnSphere.clone();

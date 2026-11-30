@@ -14,6 +14,7 @@ import type {
 
 import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
 import { makeTaskId } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystem";
@@ -143,7 +144,7 @@ describe("system entity content factories", () => {
         const transform = new TransformNode("content", scene);
         transform.position.set(1, 2, 3);
         const localRotation = Quaternion.RotationAxis(Vector3.UpReadOnly, 0.3);
-        transform.rotationQuaternion = localRotation.clone();
+        ensureRotationQuaternion(transform).copyFrom(localRotation);
         loader.registerFactory(type, () =>
             ok({
                 getTransform: () => transform,
@@ -167,11 +168,11 @@ describe("system entity content factories", () => {
         expect(placement).not.toBe(parentTransform);
         expect(placement.parent).toBe(parentTransform);
         expect(transform.parent).toBe(placement);
-        expect(transform.rotationQuaternion.asArray()).toEqual(localRotation.asArray());
+        expect(transform.rotationQuaternion?.asArray()).toEqual(localRotation.asArray());
         expect(Array.from(context.orbitalSimulation.getObjects())).toHaveLength(0);
 
         parentTransform.position.set(10, 20, 30);
-        parentTransform.rotationQuaternion = Quaternion.RotationAxis(Vector3.UpReadOnly, Math.PI / 2);
+        Quaternion.RotationAxisToRef(Vector3.UpReadOnly, Math.PI / 2, ensureRotationQuaternion(parentTransform));
         parentTransform.computeWorldMatrix(true);
         placement.computeWorldMatrix(true);
         transform.computeWorldMatrix(true);

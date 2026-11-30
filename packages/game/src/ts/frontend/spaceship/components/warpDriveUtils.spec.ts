@@ -11,6 +11,7 @@ import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
 import type { Textures } from "@/frontend/assets/textures";
 import { createTexturePools } from "@/frontend/assets/textures/texturePools";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { Star } from "@/frontend/universe/stellarObjects/star/star";
 import type { SpaceObject } from "@/frontend/universe/systemObject";
 
@@ -68,7 +69,7 @@ describe("warp clearance near entity geometry", () => {
         const scene = new Scene(engine);
         const ship = new TransformNode("ship", scene);
         ship.position.z = position;
-        ship.rotationQuaternion = Quaternion.RotationYawPitchRoll(yaw, 0, 0);
+        Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, ensureRotationQuaternion(ship));
         ship.computeWorldMatrix(true);
         const station = new TransformNode("station", scene);
         const object: SpaceObject = {
@@ -96,7 +97,7 @@ describe("warp clearance near entity geometry", () => {
         const scene = new Scene(engine);
         const ship = new TransformNode("ship", scene);
         ship.position.set(250, height, 0);
-        ship.rotationQuaternion = Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2);
+        Quaternion.RotationAxisToRef(Vector3.Right(), Math.PI / 2, ensureRotationQuaternion(ship));
         ship.computeWorldMatrix(true);
         const planet = new Star(
             {

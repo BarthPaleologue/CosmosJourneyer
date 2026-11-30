@@ -15,13 +15,14 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Meters } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { getCelestialBodyRadius } from "@cosmos-journeyer/universe-model";
 import type { CelestialBodyModel, OrbitalObjectType } from "@cosmos-journeyer/universe-model";
+
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import type { CelestialBodyBase } from "./architecture/celestialBody";
 
@@ -45,7 +46,7 @@ export class EmptyCelestialBody<TObjectType extends OrbitalObjectType> implement
         this.type = model.type;
 
         this.transform = new TransformNode(this.model.name, scene);
-        this.transform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.transform);
     }
 
     getTransform(): TransformNode {

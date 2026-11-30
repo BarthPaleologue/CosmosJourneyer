@@ -24,6 +24,7 @@ import type { Radians } from "@cosmos-journeyer/physics";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { SpaceDots } from "@/frontend/assets/procedural/spaceDots";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 const DEFAULT_THROTTLE = 0.6;
 const DEFAULT_YAW: Radians = radians(0);
@@ -50,7 +51,7 @@ export async function createSpaceDotsScene(
     camera.attachControl();
 
     const carrier = new TransformNode("spaceDotsCarrier", scene);
-    carrier.rotationQuaternion = Quaternion.Identity();
+    ensureRotationQuaternion(carrier);
 
     const spaceDots = new SpaceDots(scene);
     spaceDots.getTransform().parent = carrier;
@@ -197,7 +198,7 @@ function createControlPanel(
 
     panel.appendChild(
         createSlider("Ship roll", -180, 180, 1, DEFAULT_ROLL, (value) => {
-            carrier.rotationQuaternion = Quaternion.FromEulerAngles(0, 0, (value * Math.PI) / 180);
+            Quaternion.FromEulerAnglesToRef(0, 0, (value * Math.PI) / 180, ensureRotationQuaternion(carrier));
             return `roll = ${value.toFixed(0)} deg`;
         }),
     );

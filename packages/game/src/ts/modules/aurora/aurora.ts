@@ -46,6 +46,7 @@ import { randRange, seededSquirrelNoise } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { MagneticFieldModel } from "@cosmos-journeyer/universe-model";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 
 import type { StellarWindSource } from "../stellarWindSources";
@@ -81,11 +82,7 @@ export class Aurora implements SystemContent {
             magneticField.north.longitude,
             Vector3.Up(),
         );
-        this.root.rotationQuaternion = Quaternion.FromUnitVectorsToRef(
-            Vector3.UpReadOnly,
-            magneticAxis,
-            Quaternion.Identity(),
-        );
+        Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, magneticAxis, ensureRotationQuaternion(this.root));
 
         const vertexData = createRibbonVertexData();
         vertexData.applyToMesh(ribbons);

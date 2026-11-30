@@ -17,13 +17,14 @@
 
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Material } from "@babylonjs/core/Materials/material";
-import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { TelluricPlanetModel, TelluricSatelliteModel } from "@cosmos-journeyer/universe-model";
 
 import type { Cullable } from "@/frontend/helpers/cullable";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
 import type { LodUpdateContext } from "./chunks/lodUpdateContext";
@@ -44,7 +45,7 @@ export class SphericalHeightFieldTerrain implements Transformable, Cullable {
 
     constructor(model: DeepReadonly<TelluricPlanetModel | TelluricSatelliteModel>, material: Material, scene: Scene) {
         this.transform = new TransformNode(`${model.name}SphericalHeightFieldTerrain`, scene);
-        this.transform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.transform);
         this.faces = [
             new TerrainFaceQuadTree(0, model, this.transform, material, scene),
             new TerrainFaceQuadTree(1, model, this.transform, material, scene),

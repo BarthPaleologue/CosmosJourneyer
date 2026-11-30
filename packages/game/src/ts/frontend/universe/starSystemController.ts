@@ -32,6 +32,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import type { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { wrapVector3 } from "@/frontend/helpers/algebra";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { SystemTarget } from "@/frontend/universe/systemTarget";
 
 import { Settings } from "@/settings";
@@ -411,8 +412,8 @@ export class StarSystemController {
         relativeTransform.position.applyRotationQuaternionToRef(referenceAnchorOrientation, transform.position);
         transform.position.addInPlace(referenceAnchorPosition);
 
-        transform.rotationQuaternion ??= Quaternion.Identity();
-        referenceAnchorOrientation.multiplyToRef(relativeTransform.orientation, transform.rotationQuaternion);
+        const rotation = ensureRotationQuaternion(transform);
+        referenceAnchorOrientation.multiplyToRef(relativeTransform.orientation, rotation);
         transform.computeWorldMatrix(true);
     }
 

@@ -29,6 +29,7 @@ import type { Textures } from "@/frontend/assets/textures";
 import { createTexturePools } from "@/frontend/assets/textures/texturePools";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { Star } from "@/frontend/universe/stellarObjects/star/star";
 import type { SpaceObject } from "@/frontend/universe/systemObject";
 import { TireMaterial } from "@/frontend/vehicle/tireMaterial";
@@ -202,7 +203,7 @@ describe("spaceship warp clearance with entity geometry and celestial rings", ()
             const ship = await createTestSpaceship(scene);
             const shipTransform = ship.getTransform();
             shipTransform.position.set(250, height, 0);
-            shipTransform.rotationQuaternion = Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2);
+            Quaternion.RotationAxisToRef(Vector3.Right(), Math.PI / 2, ensureRotationQuaternion(shipTransform));
             shipTransform.computeWorldMatrix(true);
             const entity = new TransformNode("entity", scene);
             entity.position.copyFrom(shipTransform.position).x -= entityDistance;

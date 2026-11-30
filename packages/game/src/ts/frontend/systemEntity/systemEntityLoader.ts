@@ -27,6 +27,8 @@ import type {
     SystemEntityModel,
 } from "@/backend/systemEntity/systemEntityModel";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+
 import type { OrbitalObject } from "../universe/architecture/orbitalObject";
 import type { KeplerianOrbitalSimulation } from "../universe/keplerianOrbitalSimulation";
 import type { ITerrainSystem } from "../universe/planets/telluricPlanet/terrain/system/terrainSystem";
@@ -167,7 +169,7 @@ function createEntity(
         case "inOrbit": {
             placement = createInOrbitPlacement(model.id, placementModel, scene);
             const { yaw, pitch, roll } = placementModel.attitude.localFrameOrientation;
-            content.getTransform().rotationQuaternion = Quaternion.RotationYawPitchRoll(yaw, pitch, roll);
+            Quaternion.RotationYawPitchRollToRef(yaw, pitch, roll, ensureRotationQuaternion(content.getTransform()));
             break;
         }
         case "inFrame": {

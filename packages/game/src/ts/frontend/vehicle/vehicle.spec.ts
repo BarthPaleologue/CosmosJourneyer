@@ -36,6 +36,7 @@ import {
 } from "@cosmos-journeyer/physics";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ensureRotationQuaternion, resetRotationQuaternion } from "../helpers/transform";
 import { Vehicle } from "./vehicle";
 import type { VehicleOptions } from "./vehicle";
 import { VehicleControls } from "./vehicleControls";
@@ -91,7 +92,7 @@ function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial
     const scene = new Scene(engine);
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
     frameMesh.position.set(30, 5, -20);
-    frameMesh.rotationQuaternion = Quaternion.RotationYawPitchRoll(1, 0.3, -0.2);
+    Quaternion.RotationYawPitchRollToRef(1, 0.3, -0.2, ensureRotationQuaternion(frameMesh));
     frameMesh.computeWorldMatrix(true);
     const frame = new PhysicsAggregate(frameMesh, PhysicsShapeType.BOX, { mass: 1 }, scene);
     const models = layout.map(({ x, z, steerable, powered, radius }) => ({
@@ -203,7 +204,7 @@ describe("vehicle steering", () => {
 
     it("controls pass speed projected along the supplied local up direction", () => {
         fixture = createVehicle(defaultWheelLayout);
-        fixture.frame.transformNode.rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(fixture.frame.transformNode);
         fixture.frame.transformNode.computeWorldMatrix(true);
         const controls = new VehicleControls(fixture.scene);
         controls.setVehicle(fixture.vehicle);

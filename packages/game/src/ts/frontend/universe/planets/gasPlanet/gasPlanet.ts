@@ -18,7 +18,6 @@
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import type { Material } from "@babylonjs/core/Materials/material";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -31,6 +30,7 @@ import type { GasPlanetModel } from "@cosmos-journeyer/universe-model";
 import type { Textures } from "@/frontend/assets/textures";
 import type { Cullable } from "@/frontend/helpers/cullable";
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import type { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
@@ -84,7 +84,7 @@ export class GasPlanet implements CelestialBodyBase<"gasPlanet">, Cullable {
             },
             scene,
         );
-        this.mesh.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.mesh);
 
         if (this.model.colorPalette.type === "procedural") {
             this.surface = {

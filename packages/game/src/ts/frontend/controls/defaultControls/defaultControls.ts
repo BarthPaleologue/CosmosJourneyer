@@ -25,7 +25,14 @@ import { radians, seconds } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
-import { getRotationQuaternion, pitch, roll, translate, yaw } from "@/frontend/helpers/transform";
+import {
+    ensureRotationQuaternion,
+    getRotationQuaternion,
+    pitch,
+    roll,
+    translate,
+    yaw,
+} from "@/frontend/helpers/transform";
 
 import { lerpSmooth } from "@/utils/math";
 
@@ -46,7 +53,7 @@ export class DefaultControls implements Controls {
 
     constructor(scene: Scene) {
         this.transform = new TransformNode("playerController", scene);
-        this.transform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.transform);
 
         this.camera = new FreeCamera("defaultFirstPersonCamera", Vector3.Zero(), scene);
         this.camera.parent = this.transform;

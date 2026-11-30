@@ -16,13 +16,14 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
 import { getSchwarzschildRadius, getShadowRadius } from "@cosmos-journeyer/physics";
 import type { Meters } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { BlackHoleModel } from "@cosmos-journeyer/universe-model";
+
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import type { CelestialBodyBase } from "../../architecture/celestialBody";
 import { AccretionDisk } from "./accretionDisk";
@@ -51,7 +52,7 @@ export class BlackHole implements CelestialBodyBase<"blackHole"> {
         this.name = this.model.name;
 
         this.transform = new TransformNode(this.model.name, scene);
-        this.transform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.transform);
 
         this.accretionDisk =
             this.model.accretionDiskRadius > 0 ? new AccretionDisk(this.model.blackBodyTemperature) : null;

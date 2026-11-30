@@ -33,6 +33,7 @@ import type { Meters, Seconds, SquareMeters } from "@cosmos-journeyer/physics";
 import { createRing } from "@/frontend/assets/procedural/helpers/ringBuilder";
 import type { Textures } from "@/frontend/assets/textures";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
 import type { RingHabitatModel } from "@/modules/orbitalFacilities/sections/habitats/ring";
@@ -221,7 +222,7 @@ export class RingHabitat implements Transformable {
             const rotation = Quaternion.RotationAxis(Axis.Y, theta).multiply(
                 Quaternion.RotationAxis(Axis.Z, Math.PI / 2),
             );
-            arm.rotationQuaternion = rotation;
+            ensureRotationQuaternion(arm).copyFrom(rotation);
             arm.parent = this.getTransform();
 
             const armLightYStep = 350;
