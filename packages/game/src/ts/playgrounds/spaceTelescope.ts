@@ -29,7 +29,6 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { FoilMaterial } from "@/frontend/assets/materials/foil";
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { loadFoilTextures } from "@/frontend/assets/textures/materials/foil";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 
 import { SpaceTelescope } from "@/modules/spaceTelescopes/spaceTelescope";
 import { createSpaceTelescopeModel } from "@/modules/spaceTelescopes/spaceTelescopeModel";
@@ -75,14 +74,12 @@ export async function createSpaceTelescopeScene(
     scene.onBeforeRenderObservable.add(() => {
         telescope.update(camera.globalPosition);
     });
-    const depthRenderers = new DepthRendererManager(scene);
-    enableShadows(light, depthRenderers, {
+    enableShadows(light, {
         maxZ: telescope.radius * 4,
         cascadeCount: 4,
         resolution: 2048,
     });
     scene.onDisposeObservable.addOnce(() => {
-        depthRenderers.dispose();
         telescope.dispose();
         foil.dispose();
         for (const texture of Object.values(foilTextures)) {

@@ -27,7 +27,6 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { SpaceShipControlsInputs } from "@/frontend/spaceship/spaceShipControlsInputs";
@@ -101,7 +100,7 @@ export async function createFlightDemoScene(
 
     box.material = material;
 
-    enableShadows(sun, new DepthRendererManager(scene), { maxZ: 3e3 });
+    enableShadows(sun, { maxZ: 3e3 });
 
     clusteredLightingSystem.update(camera);
     scene.onBeforeRenderObservable.add(() => {

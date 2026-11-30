@@ -36,7 +36,6 @@ import { loadHumanoidPrefabs } from "@/frontend/assets/objects/humanoids";
 import { CharacterControls } from "@/frontend/controls/characterControls/characterControls";
 import { CharacterInputs } from "@/frontend/controls/characterControls/characterControlsInputs";
 import { HumanoidAvatar } from "@/frontend/controls/characterControls/humanoidAvatar";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion } from "@/frontend/helpers/transform";
@@ -119,7 +118,7 @@ export async function createCharacterDemoScene(
         character3.getTransform().position = rayCastResult3.hitPointWorld;
     }
 
-    enableShadows(light, new DepthRendererManager(scene));
+    enableShadows(light);
 
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get("thirdPerson") !== null) {

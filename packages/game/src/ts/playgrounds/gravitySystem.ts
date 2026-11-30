@@ -31,7 +31,6 @@ import type { AbstractEngine } from "@babylonjs/core";
 import { kilograms, meters } from "@cosmos-journeyer/physics";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { GravitySystem } from "@/frontend/universe/gravitySystem";
 
@@ -115,7 +114,7 @@ export async function createGravitySystemScene(
     const camera = new ArcRotateCamera("Camera", Math.PI / 3, Math.PI / 3, sphere1Radius * 8, Vector3.Zero(), scene);
     camera.attachControl();
 
-    enableShadows(sun, new DepthRendererManager(scene));
+    enableShadows(sun);
 
     const gravitySystem = new GravitySystem(scene);
 
