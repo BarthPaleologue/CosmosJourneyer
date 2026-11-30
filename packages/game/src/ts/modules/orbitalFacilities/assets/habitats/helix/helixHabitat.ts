@@ -325,7 +325,7 @@ export class HelixHabitat implements Transformable {
         armTessellation: number,
     ): Array<{ position: Vector3; rotation: Quaternion }> {
         const lightPoints: Array<{ position: Vector3; rotation: Quaternion }> = [];
-        const lightYStep = 350;
+        const lightYStep = 800;
         for (let lightY = lightYStep; lightY <= this.radius; lightY += lightYStep) {
             for (let sideIndex = 0; sideIndex < armTessellation; sideIndex += 2) {
                 const theta = ((2 * Math.PI) / armTessellation) * sideIndex + Math.PI / armTessellation;
