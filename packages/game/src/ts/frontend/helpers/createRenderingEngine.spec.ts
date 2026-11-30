@@ -19,8 +19,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRenderingEngine } from "./createRenderingEngine";
 
-const { supportsClipControl, dispose } = vi.hoisted(() => ({
+const { supportsClipControl, supportsFloatRender, dispose } = vi.hoisted(() => ({
     supportsClipControl: vi.fn<() => boolean>(),
+    supportsFloatRender: vi.fn<() => boolean>(),
     dispose: vi.fn(),
 }));
 
@@ -33,12 +34,17 @@ vi.mock("@babylonjs/core/Engines/engine", () => ({
         constructor(_canvas: HTMLCanvasElement, _antialias: boolean, options: { useNDCHalfZRange: boolean }) {
             this.isNDCHalfZRange = options.useNDCHalfZRange && supportsClipControl();
         }
+
+        getCaps() {
+            return { textureFloatRender: supportsFloatRender() };
+        }
     },
 }));
 
 describe("createRenderingEngine", () => {
     beforeEach(() => {
         dispose.mockClear();
+        supportsFloatRender.mockReturnValue(true);
     });
 
     it("starts with the half-range depth convention when the context supports it", () => {
@@ -52,6 +58,15 @@ describe("createRenderingEngine", () => {
         supportsClipControl.mockReturnValue(false);
         const result = createRenderingEngine(document.createElement("canvas"));
         expect(result.success ? undefined : result.error.message).toContain("EXT_clip_control");
+        expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it("releases the engine and fails startup when 32-bit float rendering is unavailable", () => {
+        supportsClipControl.mockReturnValue(true);
+        supportsFloatRender.mockReturnValue(false);
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result.success).toBe(false);
+        expect(result.success ? undefined : result.error.message).toContain("32-bit floating-point");
         expect(dispose).toHaveBeenCalledOnce();
     });
 

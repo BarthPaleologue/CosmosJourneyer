@@ -49,5 +49,10 @@ export function createRenderingEngine(canvas: HTMLCanvasElement): Result<Engine,
         return err(new Error("Cosmos Journeyer requires WebGL 2 with EXT_clip_control."));
     }
 
+    if (!engine.getCaps().textureFloatRender) {
+        engine.dispose();
+        return err(new Error("Cosmos Journeyer requires 32-bit floating-point render targets for depth effects."));
+    }
+
     return ok(engine);
 }
