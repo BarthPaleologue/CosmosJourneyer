@@ -32,6 +32,7 @@ export function createRenderingEngine(canvas: HTMLCanvasElement): Result<Engine,
                 preserveDrawingBuffer: true,
                 doNotHandleContextLost: true,
                 useHighPrecisionMatrix: true,
+                stencil: false,
                 useReverseDepthBuffer: true,
             }),
         );
