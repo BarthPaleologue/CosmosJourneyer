@@ -93,7 +93,7 @@ export async function createGravitySystemScene(
     //spawn a bunch of boxes
     for (let i = 0; i < 200; i++) {
         const box = MeshBuilder.CreateBox(`box${i}`, { size: 0.2 + Math.random() }, scene);
-        box.position = randomDirection().scaleInPlace(sphere1Radius + Math.random() * 40);
+        box.position.copyFrom(randomDirection().scaleInPlace(sphere1Radius + Math.random() * 40));
         box.rotation = new Vector3(Math.random(), Math.random(), Math.random());
 
         const boxMaterial = new PBRMaterial("boxMaterial", scene);

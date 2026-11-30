@@ -30,6 +30,7 @@ import { cubicMeters, getRadiatorAreaForHeat, kelvin, meters, watts } from "@cos
 import { createRing } from "@/frontend/assets/procedural/helpers/ringBuilder";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { getRgbFromTemperature } from "@/utils/specrend";
 
@@ -125,8 +126,8 @@ export class TokamakSection implements StationSection {
             arm.material = assets.materials.metalSection;
             arm.parent = this.getTransform();
 
-            arm.rotationQuaternion = Quaternion.RotationAxis(Axis.Y, theta).multiply(
-                Quaternion.RotationAxis(Axis.X, Math.PI / 2),
+            ensureRotationQuaternion(arm).copyFrom(
+                Quaternion.RotationAxis(Axis.Y, theta).multiply(Quaternion.RotationAxis(Axis.X, Math.PI / 2)),
             );
 
             this.arms.push(arm);

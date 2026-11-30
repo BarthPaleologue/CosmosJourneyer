@@ -38,7 +38,7 @@ import type { Controls } from "../controls";
 import { CustomAnimation } from "../helpers/animations/customAnimation";
 import { easeInOutCubic } from "../helpers/animations/interpolations";
 import { alignRotationToRef, quaternionFromForwardUpRH } from "../helpers/rotation";
-import { getRotationQuaternion } from "../helpers/transform";
+import { getRotationQuaternion, setRotationQuaternion } from "../helpers/transform";
 import { toggleDoor } from "./door";
 import { thirdPersonCameraPresets } from "./thirdPersonCameraPresets";
 import type { ThirdPersonCameraPreset, ThirdPersonCameraPresetNames } from "./thirdPersonCameraPresets";
@@ -182,9 +182,9 @@ export class VehicleControls implements Controls {
                 .getAbsolutePosition()
                 .add(this.thirdPersonTransform.up.scale(this.thirdPersonCameraYOffset)),
         );
-        this.thirdPersonTransform.rotationQuaternion = quaternionFromForwardUpRH(
-            vehicleTransform.forward,
-            this.thirdPersonTransform.up,
+        setRotationQuaternion(
+            this.thirdPersonTransform,
+            quaternionFromForwardUpRH(vehicleTransform.forward, this.thirdPersonTransform.up),
         );
 
         this.firstPersonCamera.parent = vehicleTransform;

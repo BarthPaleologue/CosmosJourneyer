@@ -34,7 +34,7 @@ import type { ITts } from "@/frontend/audio/tts";
 import type { Controls } from "@/frontend/controls";
 import { createCameraShakeAnimation } from "@/frontend/helpers/animations/cameraShake";
 import { pressInteractionToStrings } from "@/frontend/helpers/inputControlsString";
-import { pitch, roll, yaw } from "@/frontend/helpers/transform";
+import { ensureRotationQuaternion, pitch, roll, yaw } from "@/frontend/helpers/transform";
 import { StarSystemInputs } from "@/frontend/inputs/starSystemInputs";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
@@ -119,7 +119,7 @@ export class ShipControls implements Controls {
         this.firstPersonCamera.speed = 0;
 
         this.thirdPersonCameraTransform = new TransformNode("thirdPersonCameraTransform", scene);
-        this.thirdPersonCameraTransform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.thirdPersonCameraTransform);
 
         this.thirdPersonCamera = new ArcRotateCamera(
             "shipThirdPersonCamera",
@@ -471,12 +471,13 @@ export class ShipControls implements Controls {
         }
 
         this.thirdPersonCameraTransform.position.copyFrom(this.getTransform().getAbsolutePosition());
-        this.thirdPersonCameraTransform.rotationQuaternion = slerpSmoothToRef(
+        const cameraRotation = ensureRotationQuaternion(this.thirdPersonCameraTransform);
+        slerpSmoothToRef(
             this.getTransform().absoluteRotationQuaternion,
-            this.thirdPersonCameraTransform.rotationQuaternion ?? Quaternion.Identity(),
+            cameraRotation,
             seconds(0.3),
             deltaSeconds,
-            this.thirdPersonCameraTransform.rotationQuaternion ?? Quaternion.Identity(),
+            cameraRotation,
         );
         this.thirdPersonCameraTransform.computeWorldMatrix(true);
 

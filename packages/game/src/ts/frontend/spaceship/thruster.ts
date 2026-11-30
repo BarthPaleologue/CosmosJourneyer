@@ -24,6 +24,8 @@ import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggrega
 import { degreesToRadians } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+
 import type { Transformable } from "../universe/architecture/transformable";
 import { ThrusterExhaust } from "./thrusterExhaust";
 
@@ -53,10 +55,10 @@ export class Thruster implements Transformable {
             rayMarchStepCount: 16,
         });
         this.exhaust.getTransform().parent = mesh;
-        this.exhaust.getTransform().rotationQuaternion = Quaternion.FromUnitVectorsToRef(
+        Quaternion.FromUnitVectorsToRef(
             Vector3.Down(),
             direction.normalizeToNew().negate(),
-            Quaternion.Identity(),
+            ensureRotationQuaternion(this.exhaust.getTransform()),
         );
         this.exhaust.getTransform().rotate(Vector3.Down(), Math.PI / 2);
         this.exhaust.getTransform().scaling.x = 5;

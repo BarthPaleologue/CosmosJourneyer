@@ -30,6 +30,7 @@ import { CrateMaterial } from "@/frontend/assets/materials/crate";
 import { FoilMaterial } from "@/frontend/assets/materials/foil";
 import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
 import { TargetType } from "@/frontend/targeting/target";
@@ -244,7 +245,7 @@ describe("space telescope module in Vesta", () => {
             }
             const placement = entity.placement.getTransform();
             placement.position.copyFrom(telescopeTransform.position);
-            placement.rotationQuaternion = telescopeTransform.orientation.clone();
+            ensureRotationQuaternion(placement).copyFrom(telescopeTransform.orientation);
             placement.computeWorldMatrix(true);
             entity.content.getTransform().computeWorldMatrix(true);
             const opticalAxis = entity.content.getTransform().getDirection(Vector3.UpReadOnly).normalize();

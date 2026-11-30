@@ -85,7 +85,7 @@ export async function createTelluricPlanetScene(
 
     const sunModel = getSunModel();
     const sunTransform = new TransformNode("sunTransform", scene);
-    sunTransform.position = new Vector3(7, 5, -10).scale(10_000e3);
+    sunTransform.position.copyFrom(new Vector3(7, 5, -10).scale(10_000e3));
 
     const sunColor = getRgbFromTemperature(sunModel.blackBodyTemperature);
     stellarLightSystem.registerStellarObject(

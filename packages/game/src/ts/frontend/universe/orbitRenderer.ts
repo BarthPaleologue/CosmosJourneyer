@@ -22,6 +22,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { getOrbitalPeriod, kilograms, seconds } from "@cosmos-journeyer/physics";
 
 import { getPointOnOrbitLocal } from "@/frontend/helpers/orbit";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import type { KeplerianObject } from "./keplerianOrbitalSimulation";
 import type { CreateLinesMeshFunction } from "./lineRendering";
@@ -118,8 +119,8 @@ export class OrbitRenderer {
             }
             parentBarycenter.scaleInPlace(1 / massSum);
 
-            orbitMesh.position = parentBarycenter;
-            orbitMesh.rotationQuaternion = Quaternion.FromRotationMatrix(referencePlaneRotation);
+            orbitMesh.position.copyFrom(parentBarycenter);
+            Quaternion.FromRotationMatrixToRef(referencePlaneRotation, ensureRotationQuaternion(orbitMesh));
             orbitMesh.computeWorldMatrix(true);
         }
     }

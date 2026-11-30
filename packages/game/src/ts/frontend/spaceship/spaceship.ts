@@ -16,7 +16,6 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Light } from "@babylonjs/core/Lights/light";
-import { Quaternion } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh, TransformNode } from "@babylonjs/core/Meshes";
 import { Observable } from "@babylonjs/core/Misc/observable";
@@ -40,7 +39,7 @@ import { AudioMasks } from "@/frontend/audio/audioMasks";
 import type { ISoundInstance } from "@/frontend/audio/soundInstance";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { ClusteredLightingRegion } from "@/frontend/helpers/clusteredLightingSystem";
-import { translate } from "@/frontend/helpers/transform";
+import { resetRotationQuaternion, translate } from "@/frontend/helpers/transform";
 import type { HasBoundingSphere } from "@/frontend/universe/architecture/hasBoundingSphere";
 import type { CelestialBody } from "@/frontend/universe/architecture/orbitalObject";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
@@ -489,7 +488,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
     public spawnOnPad(landingPad: ILandingPad): void {
         this.getTransform().setParent(null);
         this.engageLandingOnPad(landingPad);
-        this.getTransform().rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(this.getTransform());
         this.getTransform().position.copyFromFloats(0, (landingPad.getPadHeight() + this.boundingExtent.y) / 2, 0);
         this.getTransform().parent = landingPad.getTransform();
         this.completeLanding();

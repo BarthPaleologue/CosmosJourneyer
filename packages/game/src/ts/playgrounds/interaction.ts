@@ -180,7 +180,7 @@ export async function createInteractionDemo(
         },
         scene,
     );
-    button.getTransform().position = pillar.position.add(new Vector3(0, pillarHeight / 2 + 0.05, 0));
+    button.getTransform().position.copyFrom(pillar.position.add(new Vector3(0, pillarHeight / 2 + 0.05, 0)));
 
     interactionSystem.register(button);
 
@@ -217,7 +217,7 @@ function spawnBoxAtPosition(
     interactionSystem: InteractionSystem,
 ): PhysicsAggregate {
     const box = MeshBuilder.CreateBox(`box`, { size }, scene);
-    box.position = position;
+    box.position.copyFrom(position);
     box.rotation.y = Math.random();
 
     const boxMaterial = new PBRMaterial("boxMaterial", scene);

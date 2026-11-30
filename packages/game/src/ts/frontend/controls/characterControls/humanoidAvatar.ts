@@ -29,6 +29,7 @@ import { degreesToRadians, meters } from "@cosmos-journeyer/physics";
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 
 import type { HumanoidInstance } from "@/frontend/assets/objects/humanoids";
+import { resetRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
 import { moveTowards } from "@/utils/math";
@@ -122,7 +123,7 @@ export class HumanoidAvatar implements Transformable {
             throw new Error("Humanoid instance root is not a mesh");
         }
         this.root = instance.root;
-        this.getTransform().rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(this.getTransform());
 
         const capsuleRadius = 0.4;
         const shape = new PhysicsShapeCapsule(

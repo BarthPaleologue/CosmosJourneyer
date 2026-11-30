@@ -37,6 +37,7 @@ import { SoundPlayerMock } from "../audio/soundPlayer";
 import { TtsMock } from "../audio/tts";
 import { FloatingOriginSystem } from "../helpers/floatingOriginSystem";
 import { createHavokForTests } from "../helpers/havokTest";
+import { ensureRotationQuaternion, resetRotationQuaternion } from "../helpers/transform";
 import { NotificationManagerMock } from "../ui/notificationManager";
 import { LandingPadProvider, LandingPadSize } from "../universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "../universe/orbitalFacility/landingPadProvider";
@@ -115,7 +116,7 @@ describe("ShipControls camera transforms", () => {
     function createControls(): TransformNode {
         scene = new Scene(engine);
         const ship = new TransformNode("ship", scene);
-        ship.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(ship);
         let targetLandingPad: ILandingPad | null = null;
         const onLandingCancelled = new Observable<void>();
         const spaceship: SpaceshipStandIn = {
@@ -172,7 +173,7 @@ describe("ShipControls camera transforms", () => {
             if (parented) {
                 const parent = new TransformNode("parent", scene);
                 parent.position.set(1000, 2000, 3000);
-                parent.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.4, 0.2, 0.1);
+                Quaternion.RotationYawPitchRollToRef(0.4, 0.2, 0.1, ensureRotationQuaternion(parent));
                 parent.computeWorldMatrix(true);
                 ship.parent = parent;
             }
@@ -282,11 +283,11 @@ describe("ShipControls camera transforms", () => {
     it("synchronizes the third-person rig after a landing pad advances", () => {
         const ship = createControls();
         const station = new TransformNode("station", scene);
-        station.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(station);
         const bay = new TransformNode("bay", scene);
         bay.parent = station;
         bay.position.set(500, 0, 0);
-        bay.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(bay);
         bay.computeWorldMatrix(true);
         ship.parent = bay;
         ship.position.set(500, 10, 0);
@@ -324,7 +325,7 @@ describe("ShipControls camera transforms", () => {
 
         const deltaSeconds = 1 / 60;
         const rotationHalfLife = 0.3;
-        ship.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), 0.4);
+        Quaternion.RotationAxisToRef(Vector3.Up(), 0.4, ensureRotationQuaternion(ship));
         ship.computeWorldMatrix(true);
         const targetRotation = ship.absoluteRotationQuaternion.clone();
         const expectedRotation = Quaternion.Slerp(
@@ -347,11 +348,11 @@ describe("ShipControls camera transforms", () => {
         const ship = createControls();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
-        pad.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(pad);
         pad.computeWorldMatrix(true);
         ship.parent = pad;
         ship.position.set(0, 10, 0);
-        ship.rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(ship);
         ship.computeWorldMatrix(true);
         controls.syncCameraTransform();
         controls.update(seconds(1 / 60));
@@ -362,7 +363,7 @@ describe("ShipControls camera transforms", () => {
         }
 
         pad.rotate(Axis.Y, 0.2);
-        ship.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), 0.4);
+        Quaternion.RotationAxisToRef(Vector3.Up(), 0.4, ensureRotationQuaternion(ship));
         ship.computeWorldMatrix(true);
 
         controls.syncThirdPersonCameraPosition();
@@ -404,7 +405,7 @@ describe("ShipControls camera transforms", () => {
         const ship = createControls();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
-        pad.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(pad);
         pad.computeWorldMatrix(true);
         ship.parent = pad;
         ship.position.set(0, 10, 0);
@@ -457,7 +458,7 @@ describe("ShipControls camera transforms", () => {
         const ship = createControls();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
-        pad.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(pad);
         pad.computeWorldMatrix(true);
 
         ship.parent = pad;

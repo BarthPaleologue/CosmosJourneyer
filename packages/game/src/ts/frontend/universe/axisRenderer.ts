@@ -19,6 +19,8 @@ import { Vector3 } from "@babylonjs/core/Maths/math";
 import type { Mesh } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+
 import { getBoundingRadius } from "../helpers/boundingRadius";
 import type { Transformable } from "./architecture/transformable";
 import type { CreateLinesMeshFunction } from "./lineRendering";
@@ -101,7 +103,7 @@ export class AxisRenderer {
 
             axisMesh.scaling.y = 2 * radius * 1.5;
             axisMesh.position.copyFrom(transform.getAbsolutePosition());
-            axisMesh.rotationQuaternion = transform.absoluteRotationQuaternion.clone();
+            ensureRotationQuaternion(axisMesh).copyFrom(transform.absoluteRotationQuaternion);
             axisMesh.computeWorldMatrix(true);
         }
     }

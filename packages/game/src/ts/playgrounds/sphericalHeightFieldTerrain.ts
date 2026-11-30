@@ -32,7 +32,7 @@ import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { lookAt } from "@/frontend/helpers/transform";
+import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
 import { ScatteringSystemMock } from "@/frontend/universe/planets/telluricPlanet/terrain/chunks/scatteringSystem";
 import { SphericalHeightFieldTerrain } from "@/frontend/universe/planets/telluricPlanet/terrain/sphericalHeightFieldTerrain";
 import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
@@ -153,11 +153,7 @@ export async function createSphericalHeightFieldTerrainScene(
             const surfacePosition = surfaceDirection.scale(telluricPlanetModel.radius + sampledHeight);
             const cube = MeshBuilder.CreateBox(`sampledSurfaceCube-${index}`, { size: cubeSize }, scene);
             cube.position.copyFrom(surfacePosition).addInPlace(surfaceDirection.scale(cubeSize / 2));
-            cube.rotationQuaternion = Quaternion.FromUnitVectorsToRef(
-                Vector3.UpReadOnly,
-                surfaceDirection,
-                Quaternion.Identity(),
-            );
+            Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, surfaceDirection, ensureRotationQuaternion(cube));
             cube.material = cubeMaterial;
         });
 

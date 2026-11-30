@@ -19,7 +19,6 @@ import "@babylonjs/core/Collisions/collisionCoordinator";
 
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import type { Camera } from "@babylonjs/core/Cameras/camera";
-import { Quaternion } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import type { Scene } from "@babylonjs/core/scene";
@@ -27,6 +26,7 @@ import { seconds } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { Controls } from "@/frontend/controls";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { lerpSmooth } from "@/utils/math";
 
@@ -47,7 +47,7 @@ export class StarMapControls implements Controls {
         this.scene = scene;
 
         this.transform = new TransformNode("starMapControls", scene);
-        this.transform.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.transform);
         this.thirdPersonCamera = new ArcRotateCamera("camera", 0, Math.PI / 2, 10, Vector3.Zero(), scene);
         this.thirdPersonCamera.lowerRadiusLimit = 5;
         this.thirdPersonCamera.upperRadiusLimit = 100_000;

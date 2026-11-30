@@ -80,7 +80,7 @@ export async function createDebugAssetsScene(
         material.disableLighting = true;
         material.specularColor.scaleInPlace(0);
 
-        plane.position = position;
+        plane.position.copyFrom(position);
         plane.material = material;
     }
 
@@ -99,7 +99,7 @@ export async function createDebugAssetsScene(
             extent.max.z - extent.min.z,
         );
         rootMesh.scaling.scaleInPlace(1 / maxDimension);
-        rootMesh.position = new Vector3(
+        rootMesh.position.set(
             sideLength + (meshCounter % sideLength) - sideLength / 2,
             0,
             Math.floor(meshCounter / sideLength) - sideLength / 2,

@@ -87,7 +87,7 @@ export async function createRoverScene(
     const humanoidAvatar = new HumanoidAvatar(humanoidInstance.value, physicsEngine, scene);
 
     const character = new CharacterControls(humanoidAvatar, scene);
-    character.getTransform().position = new Vector3(10, 0, -10);
+    character.getTransform().position.set(10, 0, -10);
     character.firstPersonCamera.minZ = 0.1;
 
     const soundPlayer = new SoundPlayer(sounds);
@@ -229,7 +229,7 @@ export async function createRoverScene(
     for (let i = 0; i < 200; i++) {
         const step = i * 9;
         const box = MeshBuilder.CreateBox(`box${i}`, { size: 0.2 + random(step) }, scene);
-        box.position = new Vector3((random(step + 1) - 0.5) * 200, 0, (random(step + 2) - 0.5) * 200);
+        box.position.set((random(step + 1) - 0.5) * 200, 0, (random(step + 2) - 0.5) * 200);
         box.rotation = new Vector3(random(step + 3), random(step + 4), random(step + 5));
 
         const boxMaterial = new PBRMaterial("boxMaterial", scene);

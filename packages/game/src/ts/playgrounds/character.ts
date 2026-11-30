@@ -93,14 +93,14 @@ export async function createCharacterDemoScene(
         throw new Error(`Failed to instantiate character: ${humanoid2.error}`);
     }
     const character2 = new HumanoidAvatar(humanoid2.value, physicsEngine, scene);
-    character2.getTransform().position = new Vector3(10, groundRadius, 7.5);
+    character2.getTransform().position.set(10, groundRadius, 7.5);
     const dirToCenter = character2.getTransform().position.negate().normalize();
     const rayCastResult2 = physicsEngine.raycast(
         character2.getTransform().position,
         character2.getTransform().position.add(dirToCenter.scale(30)),
     );
     if (rayCastResult2.hasHit) {
-        character2.getTransform().position = rayCastResult2.hitPointWorld;
+        character2.getTransform().position.copyFrom(rayCastResult2.hitPointWorld);
     }
 
     const humanoid3 = humanoids.placeholder.spawn();
@@ -108,14 +108,14 @@ export async function createCharacterDemoScene(
         throw new Error(`Failed to instantiate character: ${humanoid3.error}`);
     }
     const character3 = new HumanoidAvatar(humanoid3.value, physicsEngine, scene);
-    character3.getTransform().position = new Vector3(10, groundRadius, 6);
+    character3.getTransform().position.set(10, groundRadius, 6);
     character3.getTransform().rotate(Axis.Y, Math.PI, Space.WORLD);
     const rayCastResult3 = physicsEngine.raycast(
         character3.getTransform().position,
         character3.getTransform().position.add(dirToCenter.scale(30)),
     );
     if (rayCastResult3.hasHit) {
-        character3.getTransform().position = rayCastResult3.hitPointWorld;
+        character3.getTransform().position.copyFrom(rayCastResult3.hitPointWorld);
     }
 
     enableShadows(light);

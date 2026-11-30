@@ -34,6 +34,7 @@ import type { Meters, Radians, Seconds } from "@cosmos-journeyer/physics";
 import { createHelix } from "@/frontend/assets/procedural/helpers/helixBuilder";
 import type { Textures } from "@/frontend/assets/textures";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 
 import type { HelixHabitatModel } from "@/modules/orbitalFacilities/sections/habitats/helix";
@@ -198,7 +199,7 @@ export class HelixHabitat implements Transformable {
                 const rotation = Quaternion.RotationAxis(Axis.Y, angle).multiply(
                     Quaternion.RotationAxis(Axis.Z, Math.PI / 2),
                 );
-                arm.rotationQuaternion = rotation;
+                ensureRotationQuaternion(arm).copyFrom(rotation);
 
                 arm.position.y = (armIndex / armCount) * helixLength - helixLength / 2;
                 arm.parent = this.getTransform();

@@ -35,6 +35,7 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
@@ -75,10 +76,11 @@ export async function createAutomaticLandingScene(
             randRange(30, 50, Math.random, 0),
             randRange(-50, 50, Math.random, 0),
         );
-        ship.getTransform().rotationQuaternion = Quaternion.FromEulerAngles(
+        Quaternion.FromEulerAnglesToRef(
             Math.random() * 2 * Math.PI,
             Math.random() * 2 * Math.PI,
             Math.random() * 2 * Math.PI,
+            ensureRotationQuaternion(ship.getTransform()),
         );
     };
     initShipTransform();

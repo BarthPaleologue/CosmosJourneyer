@@ -25,6 +25,8 @@ import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 
 import type { OnSurfacePlacementModel, OnSurfacePlacementRotation } from "@/backend/systemEntity/systemEntityModel";
 
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+
 import { wait } from "@/utils/wait";
 
 import { quaternionFromForwardUpRH } from "../helpers/rotation";
@@ -234,7 +236,7 @@ function createOnSurfacePlacement(
     const { position, rotation } = createSurfaceTransform(latitude, longitude, radius, model.rotation);
 
     transform.position.copyFrom(position);
-    transform.rotationQuaternion = rotation;
+    ensureRotationQuaternion(transform).copyFrom(rotation);
 
     transform.parent = planet.getTransform();
 

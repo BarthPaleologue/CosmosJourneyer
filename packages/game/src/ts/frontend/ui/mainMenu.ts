@@ -37,6 +37,7 @@ import {
 } from "@/frontend/helpers/positionNearObject";
 import { alignRotationToRef } from "@/frontend/helpers/rotation";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { setRotationQuaternion } from "@/frontend/helpers/transform";
 import type { StarSystemView } from "@/frontend/starSystemView";
 
 import { getVestaModel } from "@/modules/vesta/vesta";
@@ -408,7 +409,7 @@ export class MainMenu {
             }
             if (!rotationAnimation.isFinished()) {
                 rotationAnimation.update(deltaTime);
-                this.controls.getTransform().rotationQuaternion = rotationAnimation.getCurrentValue();
+                setRotationQuaternion(this.controls.getTransform(), rotationAnimation.getCurrentValue());
             } else {
                 this.scene.onBeforeRenderObservable.removeCallback(animationCallback);
                 this.htmlRoot.style.display = "none";

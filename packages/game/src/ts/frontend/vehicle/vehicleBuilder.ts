@@ -121,7 +121,7 @@ export class VehicleBuilder {
 
     addFixedPart(part: Mesh, position: Vector3, mass: Kilograms, connection: FixationModel): this {
         part.parent = this.frame;
-        part.position = position;
+        part.position.copyFrom(position);
 
         this.fixedParts.push({ mesh: part, mass, connection });
 
@@ -136,7 +136,7 @@ export class VehicleBuilder {
         angles: { closed: Radians; opened: Radians },
     ): this {
         doorMesh.parent = this.frame;
-        doorMesh.position = position;
+        doorMesh.position.copyFrom(position);
 
         this.hingedDoorParts.push({ doorMesh, mass, axis, angles });
         return this;

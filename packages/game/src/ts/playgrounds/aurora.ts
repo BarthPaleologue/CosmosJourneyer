@@ -35,6 +35,7 @@ import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment"
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
@@ -69,15 +70,16 @@ export async function createAuroraScene(
     if (showMagnetosphere) {
         // Far view to see the whole magnetosphere (standoff is ~10 planetary radii here).
         controls.getTransform().setAbsolutePosition(new Vector3(15.7e6, -1.05e6, -5.77e6));
-        controls.getTransform().rotationQuaternion = Quaternion.RotationAxis(
+        Quaternion.RotationAxisToRef(
             new Vector3(0.824, -0.037, 0.565).normalize(),
             degreesToRadians(177),
+            ensureRotationQuaternion(controls.getTransform()),
         );
     } else {
         controls
             .getTransform()
             .setAbsolutePosition(new Vector3(141_241.51561716784, -988_225.4300775495, 214_629.19221043558));
-        controls.getTransform().rotationQuaternion = new Quaternion(
+        ensureRotationQuaternion(controls.getTransform()).set(
             0.6698526959666177,
             0.187368255518625,
             0.7148327639212441,

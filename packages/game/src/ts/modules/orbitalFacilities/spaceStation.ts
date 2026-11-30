@@ -17,7 +17,6 @@
 
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Light } from "@babylonjs/core/Lights/light";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes";
 import { meters } from "@cosmos-journeyer/physics";
@@ -27,6 +26,7 @@ import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
 
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { SystemContent, SystemContentFactoryContext } from "@/frontend/systemEntity/systemEntity";
 import { LandingPadProvider } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
@@ -56,7 +56,7 @@ export class SpaceStation implements SystemContent {
         this.name = model.name;
 
         this.root = new TransformNode(this.name, scene);
-        this.root.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.root);
 
         this.sections = createFacilitySections(this.root, model.content.sections, model.name, assets, scene);
         this.landingBays = this.sections.filter((section) => section instanceof LandingBay);

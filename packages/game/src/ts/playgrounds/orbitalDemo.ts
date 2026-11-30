@@ -27,7 +27,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { lookAt } from "@/frontend/helpers/transform";
+import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
 import { AxisRenderer } from "@/frontend/universe/axisRenderer";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -163,7 +163,7 @@ export async function createOrbitalDemoScene(
             }
             const transform = body.getTransform();
             transform.position.copyFrom(orbitalTransform.position);
-            transform.rotationQuaternion = orbitalTransform.orientation.clone();
+            ensureRotationQuaternion(transform).copyFrom(orbitalTransform.orientation);
             transform.computeWorldMatrix(true);
         });
 

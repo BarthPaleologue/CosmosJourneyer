@@ -1163,7 +1163,7 @@ export class StarSystemView implements View {
         await new Promise<void>((resolve) => {
             const observer = this.scene.onBeforeRenderObservable.add(() => {
                 rotationAnimation.update(getDeltaSeconds(this.scene.getEngine()));
-                shipControls.getTransform().rotationQuaternion = rotationAnimation.getCurrentValue();
+                setRotationQuaternion(shipControls.getTransform(), rotationAnimation.getCurrentValue());
                 if (rotationAnimation.isFinished()) {
                     observer.remove();
                     resolve();

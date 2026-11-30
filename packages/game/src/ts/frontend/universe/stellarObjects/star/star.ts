@@ -17,7 +17,6 @@
 
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -29,6 +28,7 @@ import type { StarModel } from "@cosmos-journeyer/universe-model";
 import type { Textures } from "@/frontend/assets/textures";
 import type { Cullable } from "@/frontend/helpers/cullable";
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 import { VolumetricLightUniforms } from "@/frontend/postProcesses/volumetricLight/volumetricLightUniforms";
@@ -77,7 +77,7 @@ export class Star implements CelestialBodyBase<"star">, Cullable, LightEmitter {
             },
             scene,
         );
-        this.mesh.rotationQuaternion = Quaternion.Identity();
+        ensureRotationQuaternion(this.mesh);
 
         const starColor = getRgbFromTemperature(this.model.blackBodyTemperature);
         this.emissiveColor = new Color3(starColor.r, starColor.g, starColor.b);

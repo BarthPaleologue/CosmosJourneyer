@@ -32,7 +32,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { lookAt } from "@/frontend/helpers/transform";
+import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
 import { createInOrbitPlacement } from "@/frontend/systemEntity/systemEntityLoader";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -110,7 +110,7 @@ export async function createSpaceElevatorScene(
 
     spaceElevator.getTransform().parent = spaceElevatorPlacement.getTransform();
     const { yaw, pitch, roll } = spaceElevatorModel.placement.attitude.localFrameOrientation;
-    spaceElevator.getTransform().rotationQuaternion = Quaternion.RotationYawPitchRoll(yaw, pitch, roll);
+    Quaternion.RotationYawPitchRollToRef(yaw, pitch, roll, ensureRotationQuaternion(spaceElevator.getTransform()));
 
     const clusteredLightingSystem = new ClusteredLightingSystem(scene);
     clusteredLightingSystem.registerRegion(spaceElevator);
@@ -152,16 +152,17 @@ export async function createSpaceElevatorScene(
         }
         const transform = object.getTransform();
         transform.position.copyFrom(orbitalTransform.position);
-        transform.rotationQuaternion = orbitalTransform.orientation.clone();
+        ensureRotationQuaternion(transform).copyFrom(orbitalTransform.orientation);
         transform.computeWorldMatrix(true);
     }
     spaceElevator.update(Vector3.Zero(), elapsedSeconds);
 
     landingBay.getTransform().computeWorldMatrix(true);
-    defaultControls.getTransform().position = landingBay
+    defaultControls
         .getTransform()
-        .getAbsolutePosition()
-        .add(spaceElevator.getTransform().up.scale(3e3));
+        .position.copyFrom(
+            landingBay.getTransform().getAbsolutePosition().add(spaceElevator.getTransform().up.scale(3e3)),
+        );
     lookAt(defaultControls.getTransform(), spaceElevator.getTransform().position, scene.useRightHandedSystem);
 
     defaultControls.getTransform().setParent(spaceElevator.getTransform());
@@ -183,7 +184,7 @@ export async function createSpaceElevatorScene(
             }
             const transform = object.getTransform();
             transform.position.copyFrom(orbitalTransform.position);
-            transform.rotationQuaternion = orbitalTransform.orientation.clone();
+            ensureRotationQuaternion(transform).copyFrom(orbitalTransform.orientation);
             transform.computeWorldMatrix(true);
         }
         spaceElevator.update(cameraWorldPosition, deltaSeconds);

@@ -31,6 +31,7 @@ import { meters } from "@cosmos-journeyer/physics";
 
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
+import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import type { SolarSectionModel } from "@/modules/orbitalFacilities/sections/solar";
 import type { StationSection } from "@/modules/orbitalFacilities/stationSection";
@@ -154,7 +155,7 @@ export class SolarSection implements StationSection {
                     Axis.Y,
                     (2 * Math.PI * secondaryArmIndex) / secondaryArmCount,
                 ).multiply(Quaternion.RotationAxis(Axis.X, Math.PI / 2));
-                secondaryArm.rotationQuaternion = rotation;
+                ensureRotationQuaternion(secondaryArm).copyFrom(rotation);
                 secondaryArm.translate(
                     Axis.Y,
                     secondaryArmLength / 2 + attachmentRadius * Math.cos(Math.PI / attachmentTessellation),
@@ -306,7 +307,7 @@ export class SolarSection implements StationSection {
             const rotation = Quaternion.RotationAxis(Axis.Y, theta).multiply(
                 Quaternion.RotationAxis(Axis.Z, Math.PI / 2),
             );
-            arm.rotationQuaternion = rotation;
+            ensureRotationQuaternion(arm).copyFrom(rotation);
 
             arm.parent = this.getTransform();
             arm.material = this.metalSectionMaterial;

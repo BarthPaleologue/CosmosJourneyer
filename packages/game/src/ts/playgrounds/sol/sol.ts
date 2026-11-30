@@ -101,9 +101,11 @@ export async function createSolScene(engine: AbstractEngine, progressMonitor: IL
 
     const sun = starSystemController.getStellarObjects()[0];
 
-    controls.getTransform().position = sun
+    controls
         .getTransform()
-        .position.add(new Vector3(0, 1, -2).scaleInPlace(sun.getBoundingRadius() * 7));
+        .position.copyFrom(
+            sun.getTransform().position.add(new Vector3(0, 1, -2).scaleInPlace(sun.getBoundingRadius() * 7)),
+        );
     lookAt(controls.getTransform(), sun.getTransform().position, scene.useRightHandedSystem);
 
     const postProcessManager = new PostProcessManager(depthRendererManager, scene);

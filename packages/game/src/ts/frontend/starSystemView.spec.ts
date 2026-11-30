@@ -58,6 +58,7 @@ import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import type { ITts } from "@/frontend/audio/tts";
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
+import { ensureRotationQuaternion, resetRotationQuaternion } from "@/frontend/helpers/transform";
 import { Player } from "@/frontend/player/player";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
@@ -544,7 +545,7 @@ it.each([
     await view.switchToCharacterControls();
     const character = view.getCharacterControls();
     const transform = character.getTransform();
-    transform.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), 0.7);
+    Quaternion.RotationAxisToRef(Vector3.Up(), 0.7, ensureRotationQuaternion(transform));
     transform.computeWorldMatrix(true);
     const previousForward = transform.forward.clone();
     const previousGravity = gravity?.clone();
@@ -571,14 +572,14 @@ describe("entity save locations", () => {
         await enterSystem(view, stationSystem);
 
         station.position.set(1e9, 2e8, -3e8);
-        station.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.8, 0.3, -0.5);
+        Quaternion.RotationYawPitchRollToRef(0.8, 0.3, -0.5, ensureRotationQuaternion(station));
         station.computeWorldMatrix(true);
         const transform = view.getSpaceshipControls().getTransform();
         const position = Vector3.TransformCoordinates(new Vector3(0, 0, 500), station.getWorldMatrix());
         const localRotation = Quaternion.RotationYawPitchRoll(0.4, 0.2, 0.7);
         const rotation = localRotation.multiply(station.absoluteRotationQuaternion);
         transform.setAbsolutePosition(position);
-        transform.rotationQuaternion = rotation.clone();
+        ensureRotationQuaternion(transform).copyFrom(rotation);
         transform.computeWorldMatrix(true);
 
         const location = view.getCurrentUniverseCoordinates(transform, null);
@@ -595,7 +596,7 @@ describe("entity save locations", () => {
         expect(Math.abs(Quaternion.Dot(savedRotation, localRotation))).toBeCloseTo(1, 6);
 
         transform.setAbsolutePosition(Vector3.Zero());
-        transform.rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(transform);
         await view.loadLocation(location);
 
         transform.computeWorldMatrix(true);
@@ -615,7 +616,7 @@ describe("entity save locations", () => {
         await view.resetPlayer(player);
         await enterSystem(view, stationSystem);
         station.position.set(1e9, 2e8, -3e8);
-        station.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.8, 0.3, -0.5);
+        Quaternion.RotationYawPitchRollToRef(0.8, 0.3, -0.5, ensureRotationQuaternion(station));
         station.computeWorldMatrix(true);
 
         const location: RelativeCoordinates = {

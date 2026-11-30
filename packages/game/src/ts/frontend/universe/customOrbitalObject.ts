@@ -15,13 +15,13 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { Quaternion } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Meters } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import type { OrbitalObjectModelBase } from "@cosmos-journeyer/universe-model";
 
+import { resetRotationQuaternion } from "../helpers/transform";
 import type { OrbitalObjectBase } from "./architecture/orbitalObjectBase";
 
 export class CustomOrbitalObject implements OrbitalObjectBase<"custom"> {
@@ -32,7 +32,7 @@ export class CustomOrbitalObject implements OrbitalObjectBase<"custom"> {
 
     constructor(transform: TransformNode, model: DeepReadonly<OrbitalObjectModelBase<"custom">>) {
         this._transform = transform;
-        this._transform.rotationQuaternion = Quaternion.Identity();
+        resetRotationQuaternion(this._transform);
 
         this.model = model;
         this.type = model.type;

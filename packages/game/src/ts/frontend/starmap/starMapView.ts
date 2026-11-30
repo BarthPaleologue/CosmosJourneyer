@@ -31,6 +31,7 @@ import { Observable } from "@babylonjs/core/Misc/observable";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline";
 import type { Scene } from "@babylonjs/core/scene";
 import { meters, seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals } from "@cosmos-journeyer/universe-model";
 import type { StarSystemCoordinates } from "@cosmos-journeyer/universe-model";
@@ -43,7 +44,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { wrapVector3 } from "@/frontend/helpers/algebra";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { lookAt } from "@/frontend/helpers/transform";
+import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
 import type { Player } from "@/frontend/player/player";
 import { StarMapNebulaPostProcess } from "@/frontend/postProcesses/starMapNebulaPostProcess";
 import { alertModal } from "@/frontend/ui/dialogModal";
@@ -230,20 +231,7 @@ export class StarMapView implements View {
 
         this.scene.onBeforeRenderObservable.add(async () => {
             const deltaSeconds = getDeltaSeconds(this.scene.getEngine());
-
-            if (this.rotationAnimation !== null && !this.rotationAnimation.isFinished()) {
-                this.rotationAnimation.update(deltaSeconds);
-                this.controls.getTransform().rotationQuaternion = this.rotationAnimation.getCurrentValue();
-            }
-            if (this.translationAnimation !== null && !this.translationAnimation.isFinished()) {
-                this.translationAnimation.update(deltaSeconds);
-                this.controls.getTransform().position = this.translationAnimation.getCurrentValue();
-            }
-            if (this.radiusAnimation !== null && !this.radiusAnimation.isFinished()) {
-                this.radiusAnimation.update(deltaSeconds);
-                this.controls.thirdPersonCamera.radius = this.radiusAnimation.getCurrentValue();
-            }
-
+            this.updateControlsAnimations(deltaSeconds);
             this.controls.update(deltaSeconds);
 
             this.starMap.update(this.controls.getActiveCamera());
@@ -301,6 +289,29 @@ export class StarMapView implements View {
         });
 
         window.StarMap = this;
+    }
+
+    private updateControlsAnimations(deltaSeconds: Seconds): void {
+        const transform = this.controls.getTransform();
+        const rotationAnimation = this.rotationAnimation;
+        const translationAnimation = this.translationAnimation;
+        const isRotating = rotationAnimation !== null && !rotationAnimation.isFinished();
+        const isTranslating = translationAnimation !== null && !translationAnimation.isFinished();
+        if (isRotating) {
+            rotationAnimation.update(deltaSeconds);
+            ensureRotationQuaternion(transform).copyFrom(rotationAnimation.getCurrentValue());
+        }
+        if (isTranslating) {
+            translationAnimation.update(deltaSeconds);
+            transform.position.copyFrom(translationAnimation.getCurrentValue());
+        }
+        if (isRotating || isTranslating) {
+            transform.computeWorldMatrix(true);
+        }
+        if (this.radiusAnimation !== null && !this.radiusAnimation.isFinished()) {
+            this.radiusAnimation.update(deltaSeconds);
+            this.controls.thirdPersonCamera.radius = this.radiusAnimation.getCurrentValue();
+        }
     }
 
     private drawCurrentItinerary(path: DeepReadonly<Itinerary>): void {
@@ -409,7 +420,9 @@ export class StarMapView implements View {
 
         // if the transform is already in the right position, do not animate
         if (skipAnimation) {
-            this.controls.getTransform().position = targetPosition;
+            const transform = this.controls.getTransform();
+            transform.position.copyFrom(targetPosition);
+            transform.computeWorldMatrix(true);
         } else if (targetPosition.subtract(this.controls.getTransform().getAbsolutePosition()).lengthSquared() > 0.1) {
             this.translationAnimation = CustomAnimation.FromTo(
                 this.controls.getTransform().position.clone(),
