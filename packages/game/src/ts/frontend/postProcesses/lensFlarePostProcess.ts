@@ -40,11 +40,20 @@ const LensFlareUniformNames = {
     ASPECT_RATIO: "aspectRatio",
 };
 
+type LensFlareSourceUniforms = {
+    capacity: number;
+    defines: string;
+    spheres: Float32Array;
+    colors: Float32Array;
+    projections: Float32Array;
+    screenRadii: Float32Array;
+};
+
 /**
  * @param sourceCount Number of sources to accommodate.
  * @returns Packed uniform arrays and their shader capacity.
  */
-function createSourceUniforms(sourceCount: number) {
+function createSourceUniforms(sourceCount: number): LensFlareSourceUniforms {
     // GLSL arrays need a positive size even when the system has no emitters.
     const capacity = Math.max(1, sourceCount);
     return {
@@ -62,7 +71,7 @@ export class LensFlarePostProcess {
 
     private sources: ReadonlyArray<Readonly<LensFlareSource>>;
 
-    private sourceUniforms: ReturnType<typeof createSourceUniforms>;
+    private sourceUniforms: LensFlareSourceUniforms;
 
     constructor(
         sources: ReadonlyArray<Readonly<LensFlareSource>>,

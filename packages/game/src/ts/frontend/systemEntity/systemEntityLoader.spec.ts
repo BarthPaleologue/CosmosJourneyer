@@ -5,6 +5,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { kilograms, meters, radians, seconds } from "@cosmos-journeyer/physics";
 import { err, ok } from "@cosmos-journeyer/typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
 
 import type {
     InOrbitPlacementModel,
@@ -249,7 +250,7 @@ describe("system entity content factories", () => {
     });
 
     it("cleans content without registering orbits when a surface placement fails", async () => {
-        const disposals: Array<ReturnType<typeof vi.fn>> = [];
+        const disposals: Array<Mock<() => void>> = [];
         loader.registerFactory(type, (entityModel) => {
             const transform = new TransformNode(entityModel.id, scene);
             const dispose = vi.fn(() => {

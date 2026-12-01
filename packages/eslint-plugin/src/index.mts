@@ -6,6 +6,7 @@ import noDefaultParameters from "./rules/no-default-parameters.mts";
 import noOptionalParameters from "./rules/no-optional-parameters.mts";
 import noPickOmit from "./rules/no-pick-omit.mts";
 import noPromiseReject from "./rules/no-promise-reject.mts";
+import noReturnType from "./rules/no-return-type.mts";
 import noStringIn from "./rules/no-string-in.mts";
 import noTypeGuards from "./rules/no-type-guards.mts";
 import noUndefinedRequiredParameters from "./rules/no-undefined-required-parameters.mts";
@@ -26,6 +27,7 @@ const rules = {
     "no-optional-parameters": noOptionalParameters,
     "no-pick-omit": noPickOmit,
     "no-promise-reject": noPromiseReject,
+    "no-return-type": noReturnType,
     "no-string-in": noStringIn,
     "no-type-guards": noTypeGuards,
     "no-undefined-required-parameters": noUndefinedRequiredParameters,
