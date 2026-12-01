@@ -40,6 +40,7 @@ export async function createAtmosphericScatteringScene(
 ): Promise<Scene> {
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0, 0, 0, 1);
 
     const scalingFactor = 6_000e3;
 

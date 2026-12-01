@@ -49,6 +49,7 @@ export async function createAsteroidFieldScene(
 ): Promise<Scene> {
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0, 0, 0, 1);
 
     await enablePhysics(scene, { gravity: Vector3.Zero() });
 
