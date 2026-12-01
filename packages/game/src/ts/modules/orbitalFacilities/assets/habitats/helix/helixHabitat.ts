@@ -30,9 +30,10 @@ import type { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggrega
 import type { Scene } from "@babylonjs/core/scene";
 import { EarthG, getRotationPeriodForArtificialGravity, meters, radians } from "@cosmos-journeyer/physics";
 import type { Meters, Radians, Seconds } from "@cosmos-journeyer/physics";
+import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
 import { createHelix } from "@/frontend/assets/procedural/helpers/helixBuilder";
-import type { Textures } from "@/frontend/assets/textures";
+import type { PBRTextures } from "@/frontend/assets/textures/materials";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
@@ -42,6 +43,11 @@ import { Settings } from "@/settings";
 
 import { createMetalSectionMaterial } from "../../metalSectionMaterial";
 import { createHelixHabitatMaterial } from "./helixHabitatMaterial";
+
+type HelixHabitatTextures = {
+    metalPanels: PBRTextures;
+    spaceStation: PBRTextures;
+};
 
 export class HelixHabitat implements Transformable {
     private readonly root: TransformNode;
@@ -63,39 +69,25 @@ export class HelixHabitat implements Transformable {
 
     private readonly lights: Array<PointLight> = [];
 
-    constructor(model: HelixHabitatModel, textures: Textures, scene: Scene) {
+    constructor(model: DeepReadonly<HelixHabitatModel>, textures: Readonly<HelixHabitatTextures>, scene: Scene) {
         this.root = new TransformNode("HelixHabitatRoot", scene);
-
-        this.radius = model.baseRadius;
+        this.radius = model.radius;
         this.deltaRadius = model.deltaRadius;
 
         const helixCount = model.helixCount;
-        const thicknessFactor = model.thicknessFactor;
-
-        const helixThickness = meters(this.deltaRadius * thicknessFactor);
-        const perTurnPerimeter = 2 * Math.PI * this.radius;
-        const perTurnHabitableSurface = perTurnPerimeter * helixThickness;
-
-        const requiredHabitableSurface = model.surface.agriculture + model.surface.housing;
-
-        const requiredHabitableSurfacePerHelix = requiredHabitableSurface / helixCount;
-        const turnCount = Math.ceil(requiredHabitableSurfacePerHelix / perTurnHabitableSurface);
-
-        this.radius = meters(requiredHabitableSurfacePerHelix / (2 * Math.PI * turnCount * helixThickness));
-
-        const helixPitch = meters(2 * this.radius * model.helixPitchMultiplier);
-
-        const helixLength = meters(helixPitch * turnCount);
-
+        const helixThickness = model.sectionHeight;
+        const turnCount = model.turnCount;
+        const helixPitch = model.pitch;
+        const helixHeight = meters(helixPitch * turnCount);
         const attachmentTessellation = model.attachmentTessellation;
 
         this.metalSectionMaterial = createMetalSectionMaterial(
             "HelixHabitatMetalSectionMaterial",
-            textures.materials.metalPanels,
+            textures.metalPanels,
             scene,
         );
 
-        const attachmentLength = meters(helixLength + this.deltaRadius * 4);
+        const attachmentLength = meters(helixHeight + this.deltaRadius * 4);
         const attachmentRadius = 50;
         this.attachment = MeshBuilder.CreateCylinder(
             "HelixHabitatAttachment",
@@ -143,18 +135,17 @@ export class HelixHabitat implements Transformable {
         this.helixMaterial = createHelixHabitatMaterial(
             this.radius,
             this.deltaRadius,
-            thicknessFactor,
-            textures.materials.spaceStation,
+            helixThickness / this.deltaRadius,
+            textures.spaceStation,
             scene,
         );
 
-        const tessellation = Math.floor((turnCount * perTurnPerimeter) / this.deltaRadius);
         const helix1 = createHelix(
             "HabitatHelix1",
             this.radius,
             this.deltaRadius,
             helixThickness,
-            tessellation,
+            model.helixTessellation,
             turnCount,
             helixPitch,
             scene,
@@ -201,7 +192,7 @@ export class HelixHabitat implements Transformable {
                 );
                 ensureRotationQuaternion(arm).copyFrom(rotation);
 
-                arm.position.y = (armIndex / armCount) * helixLength - helixLength / 2;
+                arm.position.y = (armIndex / armCount) * helixHeight - helixHeight / 2;
                 arm.parent = this.getTransform();
 
                 armLightPoints.push(
@@ -320,7 +311,7 @@ export class HelixHabitat implements Transformable {
         armTessellation: number,
     ): Array<{ position: Vector3; rotation: Quaternion }> {
         const lightPoints: Array<{ position: Vector3; rotation: Quaternion }> = [];
-        const lightYStep = 350;
+        const lightYStep = 800;
         for (let lightY = lightYStep; lightY <= this.radius; lightY += lightYStep) {
             for (let sideIndex = 0; sideIndex < armTessellation; sideIndex += 2) {
                 const theta = ((2 * Math.PI) / armTessellation) * sideIndex + Math.PI / armTessellation;

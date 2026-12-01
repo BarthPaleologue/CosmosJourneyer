@@ -114,7 +114,7 @@ function getSectionFromModel(
         case "ringHabitat":
             return new RingHabitat(sectionModel, assets.textures, scene);
         case "helixHabitat":
-            return new HelixHabitat(sectionModel, assets.textures, scene);
+            return new HelixHabitat(sectionModel, assets.textures.materials, scene);
         case "landingBay": {
             return new LandingBay(sectionModel, displayName, assets, scene);
         }
