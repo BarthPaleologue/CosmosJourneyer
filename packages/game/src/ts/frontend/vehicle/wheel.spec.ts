@@ -33,6 +33,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { Wheel } from "./wheel";
+import type { WheelModel } from "./wheel";
 
 vi.mock("@babylonjs/core/Physics/v2/physicsAggregate", () => ({
     PhysicsAggregate: class {
@@ -64,6 +65,13 @@ type TestWheelLayout = {
     readonly powered?: boolean;
 };
 
+type WheelFixture = {
+    models: Array<WheelModel>;
+    wheels: Array<Wheel>;
+    scene: Scene;
+    engine: NullEngine;
+};
+
 const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [{ z: 2.6, steerable: true }];
 
 /**
@@ -71,7 +79,7 @@ const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [{ z: 2.6, steerable:
  * @param layout Wheel positions and steering capabilities.
  * @returns The test scene, frame, and constructed wheels.
  */
-function createWheels(layout: ReadonlyArray<TestWheelLayout>) {
+function createWheels(layout: ReadonlyArray<TestWheelLayout>): WheelFixture {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
@@ -96,7 +104,7 @@ function createWheels(layout: ReadonlyArray<TestWheelLayout>) {
     return { models, wheels, scene, engine };
 }
 
-let fixture: ReturnType<typeof createWheels>;
+let fixture: WheelFixture;
 afterEach(() => {
     fixture.scene.dispose();
     fixture.engine.dispose();

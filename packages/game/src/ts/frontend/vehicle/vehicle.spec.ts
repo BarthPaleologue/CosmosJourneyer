@@ -21,6 +21,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PhysicsConstraintAxis, PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
+import type { Physics6DoFConstraint } from "@babylonjs/core/Physics/v2/physicsConstraint";
 import { Scene } from "@babylonjs/core/scene";
 import {
     degreesToRadians,
@@ -35,6 +36,7 @@ import {
     seconds,
 } from "@cosmos-journeyer/physics";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { MockInstance } from "vitest";
 
 import { ensureRotationQuaternion, resetRotationQuaternion } from "../helpers/transform";
 import { Vehicle } from "./vehicle";
@@ -75,6 +77,19 @@ type TestWheelLayout = {
     readonly radius?: number;
 };
 
+type VehicleFixture = {
+    vehicle: Vehicle;
+    frame: PhysicsAggregate;
+    wheels: Array<Wheel>;
+    targets: Array<MockInstance<Physics6DoFConstraint["setAxisMotorTarget"]>>;
+    driveMotors: Array<{
+        target: MockInstance<Physics6DoFConstraint["setAxisMotorTarget"]>;
+        torque: MockInstance<Physics6DoFConstraint["setAxisMotorMaxForce"]>;
+    }>;
+    scene: Scene;
+    engine: NullEngine;
+};
+
 const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [
     { z: 2.6, steerable: true },
     { z: 0, steerable: false },
@@ -87,7 +102,7 @@ const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [
  * @param options Optional vehicle parameters to override in the fixture.
  * @returns The vehicle and Babylon physics objects used by its tests.
  */
-function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial<VehicleOptions>) {
+function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial<VehicleOptions>): VehicleFixture {
     const engine = new NullEngine();
     const scene = new Scene(engine);
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
@@ -129,10 +144,10 @@ function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial
                 torque: vi.spyOn(wheel.motor, "setAxisMotorMaxForce"),
             };
         });
-    return { vehicle, frame, models, wheels, targets, driveMotors, scene, engine };
+    return { vehicle, frame, wheels, targets, driveMotors, scene, engine };
 }
 
-let fixture: ReturnType<typeof createVehicle>;
+let fixture: VehicleFixture;
 afterEach(() => {
     fixture.scene.dispose();
     fixture.engine.dispose();

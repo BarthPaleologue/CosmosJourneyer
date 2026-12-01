@@ -11,6 +11,7 @@ import type { DevWatcher } from "./devWatcher.js";
 import { createDevelopmentAutoUpdater } from "./mockAutoUpdater.js";
 import { appHost, appScheme, createHandleAppProtocol } from "./protocol.js";
 import { updateIpcChannels } from "./updateContract.js";
+import type { DesktopUpdateState } from "./updateContract.js";
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unsafe-type-assertion -- createRequire returns any; electron is CommonJS so this is the only way to get its types in ESM.
@@ -89,7 +90,7 @@ void app.whenReady().then(() => {
  * Sends the current update state to every open desktop window.
  * @param state - Desktop update state to broadcast.
  */
-function broadcastUpdateState(state: ReturnType<DesktopAutoUpdateService["getState"]>): void {
+function broadcastUpdateState(state: DesktopUpdateState): void {
     for (const window of BrowserWindow.getAllWindows()) {
         window.webContents.send(updateIpcChannels.stateChanged, state);
     }
