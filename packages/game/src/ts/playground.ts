@@ -31,6 +31,7 @@ import { alertModal } from "@/frontend/ui/dialogModal";
 import { I18n } from "@/i18n";
 
 import { LoadingProgressMonitor } from "./frontend/assets/loadingProgressMonitor";
+import { enableHardwareDepthView } from "./playgrounds/hardwareDepthView";
 import { PlaygroundRegistry } from "./playgrounds/playgroundRegistry";
 import { renderQrCodeOverlay } from "./playgrounds/utils";
 
@@ -87,6 +88,10 @@ async function startPlayground(): Promise<void> {
     const scene = await sceneBuilder(engine, loadingProgressMonitor);
     window.scene = scene;
     loadingProgressMonitor.completeTask();
+
+    if (urlParams.has("depth")) {
+        await enableHardwareDepthView(scene);
+    }
 
     if (urlParams.get("debug") !== null) {
         let inspector = ShowInspector(scene, { layoutMode: "overlay" });
