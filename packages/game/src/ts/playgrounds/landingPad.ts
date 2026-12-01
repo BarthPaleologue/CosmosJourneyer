@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { ClusteredLightContainer, Color3, GlowLayer, HemisphericLight, Scene, Vector3 } from "@babylonjs/core";
+import { ClusteredLightContainer, Color3, HemisphericLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
@@ -26,6 +26,7 @@ import { createSquareTextDecalTexture } from "@/frontend/assets/textures/squareT
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
 import { LandingPad } from "@/modules/orbitalFacilities/assets/landingPad/landingPad";
@@ -87,7 +88,7 @@ export async function createLandingPadScene(
     const ambient = new HemisphericLight("ambientLight", Vector3.Up(), scene);
     ambient.intensity = 0.3;
 
-    new GlowLayer("glow", scene);
+    attachImageProcessingPipeline(scene, [camera]);
 
     scene.onBeforeRenderObservable.add(() => {
         const deltaSeconds = getDeltaSeconds(engine);

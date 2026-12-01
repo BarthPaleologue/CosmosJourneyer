@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { DirectionalLight, GlowLayer } from "@babylonjs/core";
+import { DirectionalLight } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
@@ -108,8 +108,6 @@ export async function createSpaceStationScene(
     lookAt(defaultControls.getTransform(), spaceStation.getTransform().position, scene.useRightHandedSystem);
 
     new DirectionalLight("sun", new Vector3(-1, -1, 1).normalize(), scene);
-
-    new GlowLayer("glow", scene);
 
     clusteredLightingSystem.update(camera);
     scene.onBeforeRenderObservable.add(() => {

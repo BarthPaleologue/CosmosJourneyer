@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { Color4, FreeCamera, GlowLayer, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import { Color4, FreeCamera, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { radians } from "@cosmos-journeyer/physics";
@@ -59,8 +59,6 @@ export async function createSpaceDotsScene(
     spaceDots.setThrottle(DEFAULT_THROTTLE);
     spaceDots.setSteering(DEFAULT_YAW, DEFAULT_PITCH);
     const controls = createControlPanel(spaceDots, carrier);
-
-    new GlowLayer("glow", scene);
 
     scene.onBeforeRenderObservable.add(() => {
         if (controls.isPaused()) {
