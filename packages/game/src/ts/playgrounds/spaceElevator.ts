@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { CreateSphere, DirectionalLight, GlowLayer, PBRMaterial } from "@babylonjs/core";
+import { CreateSphere, DirectionalLight, PBRMaterial } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
@@ -33,6 +33,7 @@ import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSys
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { createInOrbitPlacement } from "@/frontend/systemEntity/systemEntityLoader";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -138,8 +139,6 @@ export async function createSpaceElevatorScene(
 
     new DirectionalLight("sun", new Vector3(-1, -1, 1).normalize(), scene);
 
-    new GlowLayer("glow", scene);
-
     let elapsedSeconds = seconds(0);
     const keplerianObjects = [toKeplerian(planetImpostor), spaceElevatorPlacement];
     const orbitalSimulation = new KeplerianOrbitalSimulation(keplerianObjects);
@@ -190,6 +189,8 @@ export async function createSpaceElevatorScene(
         spaceElevator.update(cameraWorldPosition, deltaSeconds);
         clusteredLightingSystem.update(camera);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }

@@ -28,6 +28,7 @@ import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 
@@ -119,6 +120,8 @@ export async function createRingsScene(
         const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     return scene;
 }

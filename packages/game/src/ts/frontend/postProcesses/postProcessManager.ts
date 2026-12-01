@@ -19,13 +19,9 @@ import "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineMa
 
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
-import { Constants } from "@babylonjs/core/Engines/constants";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
-import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
-import { BloomEffect } from "@babylonjs/core/PostProcesses/bloomEffect";
-import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import type { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import { PostProcessRenderEffect } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderEffect";
 import { PostProcessRenderPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipeline";
@@ -58,8 +54,8 @@ import { getProjectedDiameter01 } from "../helpers/isObjectVisibleOnScreen";
 import type { StellarLightSources } from "../helpers/stellarLightSystem";
 import { CelestialBodyUberShaderPass } from "./celestialBodyUberShader/celestialBodyUberShaderPass";
 import { getMatterJetsVisibilityRadius } from "./celestialBodyUberShader/matterJetsSettings";
-import { ColorCorrection } from "./colorCorrection";
-import { LensFlarePostProcess } from "./lensFlarePostProcess";
+import { createImageProcessingEffects } from "./imageProcessingPipeline";
+import type { ImageProcessingEffects } from "./imageProcessingPipeline";
 import type { RingsUniforms } from "./rings/ringsUniform";
 import { SphereShadowsPostProcess } from "./sphereShadowsPostProcess";
 import type { UpdatablePostProcess } from "./updatablePostProcess";
@@ -103,7 +99,6 @@ export class PostProcessManager {
     private readonly bodyPostProcessesInRenderOrder: Array<PostProcess> = [];
 
     readonly volumetricLights: Array<PostProcess> = [];
-    private readonly lensFlare: LensFlarePostProcess;
 
     private readonly celestialBodyUberShaders: Array<CelestialBodyUberShaderPass> = [];
     private readonly blackHoles: Array<BlackHolePostProcess> = [];
@@ -118,31 +113,9 @@ export class PostProcessManager {
 
     private readonly celestialBodyToPostProcesses = new Map<Transformable, Array<PostProcess>>();
 
-    /**
-     * The color correction post process responsible for tone mapping, display encoding, saturation, contrast and brightness.
-     */
-    readonly colorCorrection: ColorCorrection;
-
-    /**
-     * The FXAA post process responsible for antialiasing.
-     */
-    readonly fxaa: FxaaPostProcess;
-
-    /**
-     * The effect storing the color correction post process.
-     */
-    readonly colorCorrectionRenderEffect: PostProcessRenderEffect;
-
-    /**
-     * The effect storing the FXAA post process.
-     */
-    readonly fxaaRenderEffect: PostProcessRenderEffect;
-
-    readonly bloomRenderEffect: BloomEffect;
+    private readonly imageProcessing: ImageProcessingEffects;
 
     private readonly bodyRenderEffect: PostProcessRenderEffect;
-
-    private readonly lensFlareRenderEffect: PostProcessRenderEffect;
 
     readonly sphereShadows: SphereShadowsPostProcess;
 
@@ -158,36 +131,7 @@ export class PostProcessManager {
 
         this.renderingPipelineManager = scene.postProcessRenderPipelineManager;
 
-        this.colorCorrection = new ColorCorrection("colorCorrection", scene);
-
-        this.fxaa = new FxaaPostProcess(
-            "fxaa",
-            1,
-            null,
-            Texture.BILINEAR_SAMPLINGMODE,
-            scene.getEngine(),
-            false,
-            Constants.TEXTURETYPE_HALF_FLOAT,
-        );
-
-        this.colorCorrectionRenderEffect = new PostProcessRenderEffect(
-            scene.getEngine(),
-            "colorCorrectionRenderEffect",
-            () => {
-                return [this.colorCorrection.get()];
-            },
-        );
-        this.fxaaRenderEffect = new PostProcessRenderEffect(scene.getEngine(), "fxaaRenderEffect", () => {
-            return [this.fxaa];
-        });
-
-        this.bloomRenderEffect = new BloomEffect(scene, 1.0, 0.05, 16, Constants.TEXTURETYPE_HALF_FLOAT);
-        this.bloomRenderEffect.threshold = 0.0;
-
-        this.lensFlare = new LensFlarePostProcess([], depthRendererManager, scene);
-        this.lensFlareRenderEffect = new PostProcessRenderEffect(this.engine, "lensFlareRenderEffect", () =>
-            this.lensFlare.get(),
-        );
+        this.imageProcessing = createImageProcessingEffects(scene, depthRendererManager, []);
 
         this.sphereShadows = new SphereShadowsPostProcess(depthRendererManager, scene);
         this.sphereShadowsRenderEffect = new PostProcessRenderEffect(
@@ -520,7 +464,7 @@ export class PostProcessManager {
 
         this.sphereShadows.addStellarLights(lightSources);
 
-        this.lensFlare.setSources(stellarLightSources.getLensFlareSources());
+        this.imageProcessing.lensFlare.setSources(stellarLightSources.getLensFlareSources());
 
         this.sortedBodies = this.getRenderSortedBodies();
         this.rebuild();
@@ -546,10 +490,9 @@ export class PostProcessManager {
             pipeline.addEffect(this.sphereShadowsRenderEffect);
             pipeline.addEffect(this.bodyRenderEffect);
         }
-        pipeline.addEffect(this.bloomRenderEffect);
-        pipeline.addEffect(this.lensFlareRenderEffect);
-        pipeline.addEffect(this.colorCorrectionRenderEffect);
-        pipeline.addEffect(this.fxaaRenderEffect);
+        for (const effect of this.imageProcessing.effects) {
+            pipeline.addEffect(effect);
+        }
 
         this.renderingPipelineManager.addPipeline(pipeline);
         this.renderingPipelineManager.attachCamerasToRenderPipeline(pipeline.name, this.scene.cameras);
@@ -587,7 +530,7 @@ export class PostProcessManager {
         this.blackHoles.length = 0;
 
         this.sphereShadows.reset();
-        this.lensFlare.setSources([]);
+        this.imageProcessing.lensFlare.setSources([]);
 
         this.celestialBodyToPostProcesses.clear();
         this.bodyEntries.length = 0;

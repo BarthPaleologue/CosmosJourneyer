@@ -28,6 +28,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { AxisRenderer } from "@/frontend/universe/axisRenderer";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -46,6 +47,7 @@ export async function createOrbitalDemoScene(
 ): Promise<Scene> {
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0, 0, 0, 1);
 
     const defaultControls = new DefaultControls(scene);
 
@@ -170,6 +172,8 @@ export async function createOrbitalDemoScene(
         orbitRenderer.update(referencePlaneRotation);
         axisRenderer.update();
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return Promise.resolve(scene);
 }

@@ -38,7 +38,7 @@ import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
-import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
 
 import { Aurora } from "@/modules/aurora/aurora";
@@ -143,8 +143,7 @@ export async function createAuroraScene(
         gizmo.update(windSources);
     }
 
-    const colorCorrection = new ColorCorrection("colorCorrection", scene);
-    camera.attachPostProcess(colorCorrection.get());
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     const textures = await loadEnvironmentTextures(scene, progressMonitor);
     new StarFieldBox(textures.milkyWay, 1000e6, scene);

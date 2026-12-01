@@ -32,6 +32,7 @@ import { loadAsteroids } from "@/frontend/assets/objects/asteroids";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 import { AsteroidPatch } from "@/frontend/universe/asteroidFields/asteroidPatch";
 
@@ -48,6 +49,7 @@ export async function createAsteroidFieldScene(
 ): Promise<Scene> {
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0, 0, 0, 1);
 
     await enablePhysics(scene, { gravity: Vector3.Zero() });
 
@@ -103,6 +105,8 @@ export async function createAsteroidFieldScene(
         defaultControls.update(getDeltaSeconds(engine));
         belt.update(defaultControls.getTransform().getAbsolutePosition(), asteroids, getDeltaSeconds(engine));
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }

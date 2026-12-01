@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { DirectionalLight, GlowLayer } from "@babylonjs/core";
+import { DirectionalLight } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
@@ -30,6 +30,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 import { generateSpaceStationModel } from "@/modules/orbitalFacilities/proceduralGeneration/spaceStationModelGenerator";
 import { SpaceStation } from "@/modules/orbitalFacilities/spaceStation";
@@ -108,8 +109,6 @@ export async function createSpaceStationScene(
 
     new DirectionalLight("sun", new Vector3(-1, -1, 1).normalize(), scene);
 
-    new GlowLayer("glow", scene);
-
     clusteredLightingSystem.update(camera);
     scene.onBeforeRenderObservable.add(() => {
         const deltaSeconds = getDeltaSeconds(engine);
@@ -121,6 +120,8 @@ export async function createSpaceStationScene(
         spaceStation.update(cameraWorldPosition, deltaSeconds);
         clusteredLightingSystem.update(camera);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }
