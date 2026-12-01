@@ -96,7 +96,7 @@ export class HyperSpaceTunnel implements Transformable {
 
         if (this.parent === null) return;
 
-        this.hyperTunnel.position = this.parent.getAbsolutePosition();
+        this.hyperTunnel.position.copyFrom(this.parent.getAbsolutePosition());
 
         const rotationFrequency = 0.05;
         this.hyperTunnel.rotate(
