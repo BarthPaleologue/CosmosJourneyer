@@ -31,6 +31,7 @@ import { TtsMock } from "@/frontend/audio/tts";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { SpaceShipControlsInputs } from "@/frontend/spaceship/spaceShipControlsInputs";
 import { NotificationManagerMock } from "@/frontend/ui/notificationManager";
@@ -147,6 +148,8 @@ export async function createStationLandingScene(
         shipControls.syncThirdPersonCameraPosition();
         clusteredLightingSystem.update(camera);
     });
+
+    attachImageProcessingPipeline(scene, shipControls.getCameras());
 
     return scene;
 }

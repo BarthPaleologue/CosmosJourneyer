@@ -143,7 +143,7 @@ export async function createAuroraScene(
         gizmo.update(windSources);
     }
 
-    attachImageProcessingPipeline(camera, depthRendererManager, []);
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     const textures = await loadEnvironmentTextures(scene, progressMonitor);
     new StarFieldBox(textures.milkyWay, 1000e6, scene);

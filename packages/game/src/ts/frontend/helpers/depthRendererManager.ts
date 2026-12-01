@@ -23,6 +23,10 @@ import { Color4 } from "@babylonjs/core/Maths/math.color";
 import type { DepthRenderer } from "@babylonjs/core/Rendering/depthRenderer";
 import type { Scene } from "@babylonjs/core/scene";
 
+type DepthRendererOptions = {
+    prepareDepthMaps: boolean;
+};
+
 /**
  * Manages depth renderers for multiple cameras in a scene
  */
@@ -31,7 +35,7 @@ export class DepthRendererManager {
     private readonly scene: Scene;
     private activeCamera: Camera | null = null;
 
-    constructor(scene: Scene) {
+    constructor(scene: Scene, options?: Readonly<Partial<DepthRendererOptions>>) {
         this.scene = scene;
         this.scene.onCameraRemovedObservable.add((camera) => {
             const depthRenderer = this.cameraToDepthRenderer.get(camera);
@@ -51,12 +55,14 @@ export class DepthRendererManager {
             }
         });
 
-        for (const camera of this.scene.cameras) {
-            this.getDepthRenderer(camera);
-        }
+        if (options?.prepareDepthMaps !== false) {
+            for (const camera of this.scene.cameras) {
+                this.getDepthRenderer(camera);
+            }
 
-        if (this.scene.activeCamera !== null) {
-            this.setActiveCamera(this.scene.activeCamera);
+            if (this.scene.activeCamera !== null) {
+                this.setActiveCamera(this.scene.activeCamera);
+            }
         }
     }
 

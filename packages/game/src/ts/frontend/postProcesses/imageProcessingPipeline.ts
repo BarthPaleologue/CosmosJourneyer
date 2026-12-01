@@ -26,7 +26,7 @@ import { PostProcessRenderEffect } from "@babylonjs/core/PostProcesses/RenderPip
 import { PostProcessRenderPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipeline";
 import type { Scene } from "@babylonjs/core/scene";
 
-import type { DepthRendererManager } from "../helpers/depthRendererManager";
+import { DepthRendererManager } from "../helpers/depthRendererManager";
 import type { LensFlareSource } from "../helpers/stellarLightSystem";
 import { ColorCorrection } from "./colorCorrection";
 import { LensFlarePostProcess } from "./lensFlarePostProcess";
@@ -36,26 +36,52 @@ export type ImageProcessingEffects = {
     readonly lensFlare: LensFlarePostProcess;
 };
 
+type ImageProcessingOptions = {
+    depthRendererManager: DepthRendererManager;
+    lensFlareSources: ReadonlyArray<Readonly<LensFlareSource>>;
+};
+
 /**
- * Attaches the game's image processing after the camera's existing scene passes.
- * @param camera The camera receiving the pipeline.
- * @param depthRendererManager Supplies depth for lens flare occlusion.
- * @param lensFlareSources Emitters for the lens flare pass.
+ * Attaches the game's image processing after the cameras' existing scene passes.
+ * @param scene The scene owning the pipeline.
+ * @param cameras The cameras sharing the pipeline.
+ * @param options The existing depth renderer manager and lens flare emitters.
  */
 export function attachImageProcessingPipeline(
-    camera: Camera,
-    depthRendererManager: DepthRendererManager,
-    lensFlareSources: ReadonlyArray<Readonly<LensFlareSource>>,
+    scene: Scene,
+    cameras: ReadonlyArray<Camera>,
+    options?: Readonly<Partial<ImageProcessingOptions>>,
 ): void {
-    const scene = camera.getScene();
-    const pipeline = new PostProcessRenderPipeline(scene.getEngine(), "imageProcessingPipeline");
+    const lensFlareSources = options?.lensFlareSources ?? [];
+    const depthRendererManager =
+        options?.depthRendererManager ??
+        new DepthRendererManager(scene, { prepareDepthMaps: lensFlareSources.length > 0 });
     const { effects } = createImageProcessingEffects(scene, depthRendererManager, lensFlareSources);
+    const manager = scene.postProcessRenderPipelineManager;
+    const pipeline = new PostProcessRenderPipeline(scene.getEngine(), "imageProcessingPipeline");
     for (const effect of effects) {
         pipeline.addEffect(effect);
     }
 
-    scene.postProcessRenderPipelineManager.addPipeline(pipeline);
-    scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline(pipeline.name, [camera]);
+    manager.addPipeline(pipeline);
+    manager.attachCamerasToRenderPipeline(pipeline.name, [...cameras]);
+
+    scene.onCameraRemovedObservable.add((camera) => {
+        // Camera.dispose() would otherwise dispose the passes shared by the remaining cameras.
+        if (pipeline.cameras.includes(camera)) {
+            manager.detachCamerasFromRenderPipeline(pipeline.name, camera);
+        }
+    });
+
+    scene.onDisposeObservable.addOnce(() => {
+        manager.detachCamerasFromRenderPipeline(pipeline.name, [...pipeline.cameras]);
+        manager.removePipeline(pipeline.name);
+        for (const effect of effects) {
+            for (const pass of effect.getPostProcesses() ?? []) {
+                pass.dispose();
+            }
+        }
+    });
 }
 
 /**

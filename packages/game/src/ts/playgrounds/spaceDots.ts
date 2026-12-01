@@ -25,6 +25,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { SpaceDots } from "@/frontend/assets/procedural/spaceDots";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 const DEFAULT_THROTTLE = 0.6;
 const DEFAULT_YAW: Radians = radians(0);
@@ -69,6 +70,8 @@ export async function createSpaceDotsScene(
         const deltaSeconds = getDeltaSeconds(engine);
         spaceDots.update(deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return Promise.resolve(scene);
 }

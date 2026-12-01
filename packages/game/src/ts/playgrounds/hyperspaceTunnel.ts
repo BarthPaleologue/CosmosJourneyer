@@ -25,7 +25,6 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { HyperSpaceTunnel } from "@/frontend/assets/procedural/hyperSpaceTunnel";
 import { loadNoiseTextures } from "@/frontend/assets/textures/noises";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
@@ -53,8 +52,7 @@ export async function createHyperspaceTunnelDemo(
 
     const hyperSpaceTunnel = new HyperSpaceTunnel(Axis.Z, scene, textures);
 
-    const depthRendererManager = new DepthRendererManager(scene);
-    attachImageProcessingPipeline(camera, depthRendererManager, []);
+    attachImageProcessingPipeline(scene, [camera]);
 
     scene.onBeforeRenderObservable.add(() => {
         defaultControls.update(getDeltaSeconds(engine));

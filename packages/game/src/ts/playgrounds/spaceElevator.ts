@@ -33,6 +33,7 @@ import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSys
 import { toKeplerian } from "@/frontend/helpers/orbitalObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion, lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { createInOrbitPlacement } from "@/frontend/systemEntity/systemEntityLoader";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -190,6 +191,8 @@ export async function createSpaceElevatorScene(
         spaceElevator.update(cameraWorldPosition, deltaSeconds);
         clusteredLightingSystem.update(camera);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }

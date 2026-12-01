@@ -26,6 +26,7 @@ import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 /**
  * @param engine - Rendering engine.
@@ -86,6 +87,8 @@ export async function createAtmosphericScatteringScene(
     scene.onBeforeCameraRenderObservable.add((cam) => {
         depthRendererManager.setActiveCamera(cam);
     });
+
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     return Promise.resolve(scene);
 }

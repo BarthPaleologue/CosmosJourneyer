@@ -30,6 +30,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 import { generateSpaceStationModel } from "@/modules/orbitalFacilities/proceduralGeneration/spaceStationModelGenerator";
 import { SpaceStation } from "@/modules/orbitalFacilities/spaceStation";
@@ -121,6 +122,8 @@ export async function createSpaceStationScene(
         spaceStation.update(cameraWorldPosition, deltaSeconds);
         clusteredLightingSystem.update(camera);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }

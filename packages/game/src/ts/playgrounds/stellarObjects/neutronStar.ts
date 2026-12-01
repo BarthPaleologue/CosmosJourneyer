@@ -84,13 +84,16 @@ export async function createNeutronStarScene(
     );
     camera.attachPostProcess(celestialBodyUberShader.get());
 
-    attachImageProcessingPipeline(camera, depthRendererManager, [
-        {
-            transform: neutronStar.getTransform(),
-            boundingRadius: neutronStar.getRadius(),
-            color: neutronStar.getEmissiveColor(),
-        },
-    ]);
+    attachImageProcessingPipeline(scene, [camera], {
+        depthRendererManager,
+        lensFlareSources: [
+            {
+                transform: neutronStar.getTransform(),
+                boundingRadius: neutronStar.getRadius(),
+                color: neutronStar.getEmissiveColor(),
+            },
+        ],
+    });
 
     camera.maxZ = 1e12;
     lookAt(defaultControls.getTransform(), neutronStar.getTransform().position, scene.useRightHandedSystem);

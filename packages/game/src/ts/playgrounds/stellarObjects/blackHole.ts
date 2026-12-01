@@ -71,7 +71,7 @@ export async function createBlackHoleScene(
     );
     camera.attachPostProcess(blackHolePostProcess.get());
 
-    attachImageProcessingPipeline(camera, depthRendererManager, []);
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     camera.maxZ = 1e12;
     lookAt(defaultControls.getTransform(), blackHole.getTransform().position, scene.useRightHandedSystem);

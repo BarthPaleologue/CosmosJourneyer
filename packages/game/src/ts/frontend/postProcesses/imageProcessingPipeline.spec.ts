@@ -19,25 +19,52 @@ import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
-import { DepthRendererManager } from "../helpers/depthRendererManager";
 import { attachImageProcessingPipeline } from "./imageProcessingPipeline";
 
-it("attaches lens flare between bloom and color correction even without emitters", () => {
+it("attaches the image passes to each camera without preparing depth maps when there are no emitters", () => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
-    const camera = new FreeCamera("camera", Vector3.Zero(), scene);
-    const depthRendererManager = new DepthRendererManager(scene);
+    const cameras = [new FreeCamera("pilot", Vector3.Zero(), scene), new FreeCamera("observer", Vector3.Zero(), scene)];
+    const enableDepthRenderer = vi.spyOn(scene, "enableDepthRenderer");
 
     try {
-        attachImageProcessingPipeline(camera, depthRendererManager, []);
+        attachImageProcessingPipeline(scene, cameras);
 
-        const passes = camera._postProcesses.filter((pass) => pass !== null).map((pass) => pass.name);
-        expect(passes.slice(-4)).toEqual(["bloomMerge", "lensFlare", "colorCorrection", "fxaa"]);
+        for (const camera of cameras) {
+            const passes = camera._postProcesses.filter((pass) => pass !== null).map((pass) => pass.name);
+            expect(passes.slice(-4)).toEqual(["bloomMerge", "lensFlare", "colorCorrection", "fxaa"]);
+        }
+        expect(enableDepthRenderer).not.toHaveBeenCalled();
     } finally {
-        depthRendererManager.dispose();
         scene.dispose();
+        engine.dispose();
+    }
+});
+
+it("keeps shared image passes alive when one camera is disposed and releases them with the scene", () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const camera = new FreeCamera("pilot", Vector3.Zero(), scene);
+    const observer = new FreeCamera("observer", Vector3.Zero(), scene);
+
+    try {
+        attachImageProcessingPipeline(scene, [camera, observer]);
+        const lensFlare = observer._postProcesses.find((pass) => pass?.name === "lensFlare");
+        if (lensFlare === undefined || lensFlare === null) {
+            throw new Error("Expected the lens flare pass");
+        }
+        expect(camera._postProcesses).toContain(lensFlare);
+        const dispose = vi.spyOn(lensFlare, "dispose");
+
+        camera.dispose();
+        expect(dispose).not.toHaveBeenCalled();
+        expect(observer._postProcesses).toContain(lensFlare);
+
+        scene.dispose();
+        expect(dispose).toHaveBeenCalledTimes(1);
+    } finally {
         engine.dispose();
     }
 });
