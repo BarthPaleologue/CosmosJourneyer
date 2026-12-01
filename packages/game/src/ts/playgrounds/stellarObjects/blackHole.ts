@@ -26,7 +26,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
-import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
 import { BlackHole } from "@/frontend/universe/stellarObjects/blackHole/blackHole";
 import { BlackHolePostProcess } from "@/frontend/universe/stellarObjects/blackHole/blackHolePostProcess";
@@ -71,8 +71,7 @@ export async function createBlackHoleScene(
     );
     camera.attachPostProcess(blackHolePostProcess.get());
 
-    const colorCorrection = new ColorCorrection("colorCorrection", scene);
-    camera.attachPostProcess(colorCorrection.get());
+    attachImageProcessingPipeline(camera, depthRendererManager, []);
 
     camera.maxZ = 1e12;
     lookAt(defaultControls.getTransform(), blackHole.getTransform().position, scene.useRightHandedSystem);

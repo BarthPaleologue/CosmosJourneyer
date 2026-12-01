@@ -15,11 +15,15 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineManagerSceneComponent";
+
+import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Constants } from "@babylonjs/core/Engines/constants";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { BloomEffect } from "@babylonjs/core/PostProcesses/bloomEffect";
 import { FxaaPostProcess } from "@babylonjs/core/PostProcesses/fxaaPostProcess";
 import { PostProcessRenderEffect } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderEffect";
+import { PostProcessRenderPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipeline";
 import type { Scene } from "@babylonjs/core/scene";
 
 import type { DepthRendererManager } from "../helpers/depthRendererManager";
@@ -31,6 +35,28 @@ export type ImageProcessingEffects = {
     readonly effects: ReadonlyArray<PostProcessRenderEffect>;
     readonly lensFlare: LensFlarePostProcess;
 };
+
+/**
+ * Attaches the game's image processing after the camera's existing scene passes.
+ * @param camera The camera receiving the pipeline.
+ * @param depthRendererManager Supplies depth for lens flare occlusion.
+ * @param lensFlareSources Emitters for the lens flare pass.
+ */
+export function attachImageProcessingPipeline(
+    camera: Camera,
+    depthRendererManager: DepthRendererManager,
+    lensFlareSources: ReadonlyArray<Readonly<LensFlareSource>>,
+): void {
+    const scene = camera.getScene();
+    const pipeline = new PostProcessRenderPipeline(scene.getEngine(), "imageProcessingPipeline");
+    const { effects } = createImageProcessingEffects(scene, depthRendererManager, lensFlareSources);
+    for (const effect of effects) {
+        pipeline.addEffect(effect);
+    }
+
+    scene.postProcessRenderPipelineManager.addPipeline(pipeline);
+    scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline(pipeline.name, [camera]);
+}
 
 /**
  * @param scene The scene supplying linear HDR to the pipeline.
