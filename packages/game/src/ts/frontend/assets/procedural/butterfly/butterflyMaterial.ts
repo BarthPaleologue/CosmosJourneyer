@@ -15,6 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { Material } from "@babylonjs/core/Materials/material";
 import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import type { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -59,6 +60,7 @@ export class ButterflyMaterial {
 
     constructor(butterflyTexture: Texture, scene: Scene) {
         this.material = new NodeMaterial("ButterflyMaterial", scene);
+        this.material.fillMode = Material.TriangleStripDrawMode;
         this.material.backFaceCulling = false;
 
         const position = builtinAttribute("position");
