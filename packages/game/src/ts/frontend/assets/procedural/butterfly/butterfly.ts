@@ -26,7 +26,7 @@ import type { Scene } from "@babylonjs/core/scene";
  */
 export function createButterfly(scene: Scene): Mesh {
     const positions = new Float32Array(6 * 3);
-    const indices = new Uint32Array(4 * 3);
+    const normals = new Float32Array(6 * 3);
     const uvs = new Float32Array(6 * 2);
 
     // butter fly is made of 4 triangles (2 squares touching each other)
@@ -58,24 +58,6 @@ export function createButterfly(scene: Scene): Mesh {
     positions[16] = 0;
     positions[17] = 1;
 
-    // first square
-    indices[0] = 0;
-    indices[1] = 1;
-    indices[2] = 2;
-
-    indices[3] = 1;
-    indices[4] = 3;
-    indices[5] = 2;
-
-    // second square
-    indices[6] = 2;
-    indices[7] = 3;
-    indices[8] = 4;
-
-    indices[9] = 3;
-    indices[10] = 5;
-    indices[11] = 4;
-
     // uvs (0,0) is bottom left, (1,1) is top right
     uvs[0] = 0;
     uvs[1] = 0;
@@ -95,16 +77,21 @@ export function createButterfly(scene: Scene): Mesh {
     uvs[10] = 1;
     uvs[11] = 1;
 
+    for (let i = 0; i < normals.length; i += 3) {
+        normals[i + 1] = 1;
+    }
+
     const vertexData = new VertexData();
     vertexData.positions = positions;
-    vertexData.indices = indices;
     vertexData.uvs = uvs;
 
     const mesh = new Mesh("butterfly", scene);
-    vertexData.applyToMesh(mesh);
-    mesh.createNormals(false);
+    mesh.isUnIndexed = true;
+    mesh.isPickable = false;
 
-    mesh.scaling.scaleInPlace(0.5);
+    vertexData.applyToMesh(mesh);
+
+    mesh.scaling.setAll(0.5);
     mesh.bakeCurrentTransformIntoVertices();
 
     return mesh;
