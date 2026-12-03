@@ -15,6 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { Material } from "@babylonjs/core/Materials/material";
 import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import type { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -59,6 +60,7 @@ export class GrassMaterial {
 
     constructor(noise: Texture, scene: Scene, options?: Partial<{ fadeDistance: number }>) {
         this.material = new NodeMaterial("GrassMaterial", scene);
+        this.material.fillMode = Material.TriangleStripDrawMode;
         this.material.backFaceCulling = false;
 
         const position = builtinAttribute("position");
