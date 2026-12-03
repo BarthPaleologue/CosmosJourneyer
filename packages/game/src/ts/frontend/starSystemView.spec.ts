@@ -385,12 +385,13 @@ async function enterSystem(view: StarSystemView, content: StarSystemContentModel
 const emptySystem: StarSystemContentModel = { system: blackHoleSystemModel, entities: [] };
 const stationSystem: StarSystemContentModel = { system: blackHoleSystemModel, entities: [stationModel] };
 
-it("uses an infinite far plane for every star-system camera", async () => {
+it("sets the clipping planes on every star-system camera", async () => {
     const { view, scene, player } = await createTestView();
     await view.resetPlayer(player);
 
     expect(scene.cameras).not.toHaveLength(0);
     for (const camera of scene.cameras) {
+        expect(camera.minZ, camera.name).toBe(0.1);
         expect(camera.maxZ, camera.name).toBe(0);
     }
 });

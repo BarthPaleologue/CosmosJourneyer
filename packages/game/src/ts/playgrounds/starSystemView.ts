@@ -42,7 +42,7 @@ import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProc
 import { NotificationManagerMock } from "@/frontend/ui/notificationManager";
 import type { INotificationManager } from "@/frontend/ui/notificationManager";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
-import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
+import { TerrainSystemGpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemGpu";
 
 import { I18n } from "@/i18n";
 import { OrbitalFacilitiesModule } from "@/modules/orbitalFacilities";
@@ -98,7 +98,7 @@ export async function createStarSystemViewScene(
 
     const assets = await loadRenderingAssets(scene, progressMonitor);
     const moduleAssets = new ModuleAssets([]);
-    const terrainSystemResult = await TerrainSystemCpu.New(Settings.VERTEX_RESOLUTION);
+    const terrainSystemResult = TerrainSystemGpu.New(engine, Settings.VERTEX_RESOLUTION);
     if (!terrainSystemResult.success) {
         throw terrainSystemResult.error;
     }

@@ -55,7 +55,7 @@ async function startPlayground(): Promise<void> {
     canvas.height = window.innerHeight;
 
     const t = (await I18n.New()).getT();
-    const engineResult = createRenderingEngine(canvas);
+    const engineResult = await createRenderingEngine(canvas);
     if (!engineResult.success) {
         await alertModal(engineResult.error.message, new SoundPlayerMock(), t);
         return;

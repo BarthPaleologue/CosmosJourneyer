@@ -15,11 +15,11 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { ScaledEarthRadius } from "#/constants";
 import {
     ampereSquareMeters,
     astronomicalUnitToMeters,
     EarthMass,
+    EarthRadius,
     kelvin,
     kilograms,
     meters,
@@ -100,12 +100,19 @@ describe("distanceToStellarObject", () => {
                     initialRotationAngle: radians(0),
                 },
                 seed: 0,
-                radius: meters(ScaledEarthRadius * 10),
+                radius: meters(EarthRadius * 10),
                 mass: kilograms(EarthMass * 10000),
                 rings: null,
                 atmosphere: {
                     greenHouseEffectFactor: 1,
-                    pressure: pascals(1),
+                    seaLevelPressure: pascals(100_000),
+                    gasMix: [["H2", 1]],
+                    aerosols: {
+                        tau550: 0.1,
+                        settlingCoefficient: 0.5,
+                        particleRadius: 1.5e-7,
+                        angstromExponent: 0.8,
+                    },
                 },
                 magneticField: {
                     north: { latitude: radians(Math.PI / 2), longitude: radians(0) },
@@ -126,7 +133,7 @@ describe("distanceToStellarObject", () => {
         if (planet === undefined) {
             throw new Error("Planet is undefined");
         }
-        const orbit = { ...planet.orbit, parentIds: [planet.id], semiMajorAxis: meters(ScaledEarthRadius * 30) };
+        const orbit = { ...planet.orbit, parentIds: [planet.id], semiMajorAxis: meters(EarthRadius * 30) };
         const distances = getDistancesToStellarObjects(orbit, systemModel);
         expect(distances.size).toBe(1);
         expect(distances.get(systemModel.stellarObjects[0])).toBe(planet.orbit.semiMajorAxis);

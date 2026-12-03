@@ -15,13 +15,14 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { CloudLayerHeight, ScaledEarthRadius } from "#/constants";
+import { CloudLayerHeight } from "#/constants";
 import { GenerationSteps } from "#/utils/generationSteps";
 import { clamp } from "#/utils/math";
 import {
     computeEffectiveTemperature,
     degreesToRadians,
     EarthMass,
+    EarthRadius,
     EarthSeaLevelPressure,
     getOceanDepth,
     hasLiquidWater,
@@ -32,8 +33,8 @@ import {
     radians,
     seconds,
 } from "@cosmos-journeyer/physics";
-import type { Meters } from "@cosmos-journeyer/physics";
-import { getRngFromSeed, normalRandom, uniformRandBool } from "@cosmos-journeyer/random";
+import type { AerosolModel, Meters } from "@cosmos-journeyer/physics";
+import { getRngFromSeed, normalRandom, randRange, uniformRandBool } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { getCelestialBodyRadius } from "@cosmos-journeyer/universe-model";
 import type {
@@ -70,7 +71,7 @@ export function generateTelluricPlanetModel(
 ): TelluricPlanetModel {
     const rng = getRngFromSeed(seed);
 
-    const radius = meters(Math.max(0.1, normalRandom(1.0, 0.4, rng, GenerationSteps.RADIUS)) * ScaledEarthRadius);
+    const radius = meters(Math.max(0.1, normalRandom(1.0, 0.4, rng, GenerationSteps.RADIUS)) * EarthRadius);
 
     const mass = kilograms(EarthMass * (radius / 6_371e3) ** 3);
 
@@ -115,17 +116,9 @@ export function generateTelluricPlanetModel(
     };
 
     let pressure = pascals(Math.max(normalRandom(0.8, 0.4, rng, GenerationSteps.PRESSURE) * EarthSeaLevelPressure, 0));
-    if (radius <= 0.3 * ScaledEarthRadius) {
+    if (radius <= 0.3 * EarthRadius) {
         pressure = pascals(0);
     }
-
-    const atmosphere: AtmosphereModel | null =
-        pressure > 0
-            ? {
-                  pressure,
-                  greenHouseEffectFactor: 0.5,
-              }
-            : null;
 
     const effectiveTemperature = computeEffectiveTemperature(
         parentBodies.map((body) => ({
@@ -163,6 +156,27 @@ export function generateTelluricPlanetModel(
         oceanCoverage /= 1.3;
     }
 
+    const atmosphere: AtmosphereModel | null =
+        pressure > 0
+            ? {
+                  seaLevelPressure: pressure,
+                  greenHouseEffectFactor: 0.5,
+                  gasMix:
+                      ocean === null
+                          ? [
+                                ["CO2", 0.95],
+                                ["N2", 0.04],
+                                ["Ar", 0.01],
+                            ]
+                          : [
+                                ["N2", 0.78],
+                                ["O2", 0.21],
+                                ["Ar", 0.01],
+                            ],
+                  aerosols: generateAerosols(ocean !== null, rng),
+              }
+            : null;
+
     const averageTemperature = kelvin((temperatureRange.min + temperatureRange.max) / 2);
     const clouds: CloudsModel | null =
         ocean !== null
@@ -176,16 +190,16 @@ export function generateTelluricPlanetModel(
             : null;
 
     const terrainSettings = {
-        continents_frequency: radius / ScaledEarthRadius,
+        continents_frequency: radius / EarthRadius,
         continents_fragmentation: oceanCoverage,
 
-        bumps_frequency: (30 * radius) / ScaledEarthRadius,
+        bumps_frequency: (30 * radius) / EarthRadius,
 
         max_bump_height: meters(1.5e3),
         max_mountain_height: meters(10e3),
         continent_base_height: ocean?.depth ?? meters(0),
 
-        mountains_frequency: (60 * radius) / ScaledEarthRadius,
+        mountains_frequency: (60 * radius) / EarthRadius,
     };
 
     const rings: RingsModel | null = uniformRandBool(0.01, rng, GenerationSteps.RINGS)
@@ -212,5 +226,24 @@ export function generateTelluricPlanetModel(
         ocean,
         atmosphere,
         magneticField: generateTelluricMagneticFieldModel(radius, 0.5, rng),
+    };
+}
+
+/**
+ * Generates marine aerosols for ocean worlds or dust aerosols for dry worlds.
+ * @param hasOcean Whether the world has an ocean.
+ * @param rng Seeded random generator.
+ * @returns Aerosol properties with particle radius in metres.
+ */
+function generateAerosols(hasOcean: boolean, rng: ReturnType<typeof getRngFromSeed>): AerosolModel {
+    if (hasOcean) {
+        return { tau550: 0.05, settlingCoefficient: 0.15, particleRadius: 0.5e-6, angstromExponent: 0 };
+    }
+
+    return {
+        tau550: randRange(0.1, 2, rng, GenerationSteps.AEROSOL_TAU_550),
+        settlingCoefficient: randRange(0.15, 0.3, rng, GenerationSteps.AEROSOL_SETTLING_COEFFICIENT),
+        particleRadius: randRange(0.5e-6, 3e-6, rng, GenerationSteps.AEROSOL_PARTICLE_RADIUS),
+        angstromExponent: randRange(0, 1, rng, GenerationSteps.AEROSOL_ANGSTROM_EXPONENT),
     };
 }

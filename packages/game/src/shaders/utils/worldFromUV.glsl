@@ -25,9 +25,16 @@ vec3 viewRayFromUV(vec2 uv) {
     return normalize(worldFromUV(uv, 1.0, camera_inverseProjectionView) - camera_position);
 }
 
+// Use the largest finite f32 so the sky distance can also pass through WGSL.
+const float NO_SCENE_HIT = 3.402823466e38;
+
 float sceneDistanceFromDepth(vec2 uv, float depth) {
     if (depth == 0.0) {
-        return uintBitsToFloat(0x7f800000u); // Positive infinity is the distance to an unobstructed sky.
+        return NO_SCENE_HIT;
     }
     return distance(camera_position, worldFromUV(uv, depth, camera_inverseProjectionView));
+}
+
+bool hasSceneHit(float distance) {
+    return distance < NO_SCENE_HIT;
 }
