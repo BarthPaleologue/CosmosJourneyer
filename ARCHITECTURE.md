@@ -68,11 +68,3 @@ The game can be extended using modules loaded by `CosmosJourneyer` at startup.
 Following the separation between data models and presentation, modules are expected to provide data models for the new content, and instructions on how to create presentations for these data models.
 
 For example, a module may register a system entity model inside a star system. This means a module must register a factory to turn this data model into an object that can be placed inside the 3d scene.
-
-Entity placement and content have separate owners: the core simulates the placement, while the module creates and updates its content. Geometry, landing pads, targeting, lighting and music are registered capabilities consumed by the core.
-
-Entity generators receive the system, its backend-resolved galactic position and an `origin` of `"authored"` or `"procedural"`. Generators run for both origins; each module decides where to contribute. The orbital facilities module generates installations only in procedural systems and creates its own indexed RNG from the module ID and system coordinates. Authored systems keep their declared installations.
-
-This module-owned random stream changes the previous procedural facility layout. Existing save-loading fallbacks handle references to missing objects or stations by placing the player near the system's first stellar object.
-
-Modules register their own locales through `api.i18n.registerLocales(moduleId, locales)`. The returned translator can be retained by contributions such as star-map system information.

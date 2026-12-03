@@ -89,6 +89,7 @@ export async function createSolScene(engine: AbstractEngine, progressMonitor: IL
         terrainSystem,
         assets,
         moduleAssets,
+        depthRendererManager,
         scene,
         progressMonitor,
         systemEntityProcessors,

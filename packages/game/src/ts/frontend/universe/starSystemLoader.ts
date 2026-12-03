@@ -20,7 +20,6 @@ import type { Scene } from "@babylonjs/core/scene";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, NonEmptyArray } from "@cosmos-journeyer/typescript";
 import type {
-    AnomalyModel,
     PlanetModel,
     StellarObjectModel,
     TelluricSatelliteModel,
@@ -37,14 +36,12 @@ import { Star } from "@/frontend/universe/stellarObjects/star/star";
 
 import { wait } from "@/utils/wait";
 
-import type { Anomaly, Planet, StellarObject } from "./architecture/orbitalObject";
-import { EmptyCelestialBody } from "./emptyCelestialBody";
+import type { Planet, StellarObject } from "./architecture/orbitalObject";
 
 export type StarSystemLoaderOutput = {
     stellarObjects: NonEmptyArray<StellarObject>;
     planets: Array<Planet>;
     satellites: Array<TelluricPlanet>;
-    anomalies: Array<Anomaly>;
 };
 
 export class StarSystemLoader {
@@ -55,7 +52,7 @@ export class StarSystemLoader {
 
     /**
      * Loads the star system from the underlying data model.
-     * This instantiates the celestial bodies and anomalies in the star system.
+     * This instantiates the celestial bodies in the star system.
      * @param systemModel - The data model describing the star system to instantiate.
      * @param assets - The loaded models and textures needed by the celestial bodies.
      * @param scene - The Babylon.js scene that owns the rendered meshes.
@@ -69,10 +66,7 @@ export class StarSystemLoader {
         progressMonitor: ILoadingProgressMonitor,
     ): Promise<StarSystemLoaderOutput> {
         const numberOfObjects =
-            systemModel.stellarObjects.length +
-            systemModel.planets.length +
-            systemModel.satellites.length +
-            systemModel.anomalies.length;
+            systemModel.stellarObjects.length + systemModel.planets.length + systemModel.satellites.length;
 
         this.loadingIndex = 0;
 
@@ -90,7 +84,6 @@ export class StarSystemLoader {
         );
         const planets = await this.loadPlanets(systemModel.planets, assets, scene, progressMonitor);
         const satellites = await this.loadSatellites(systemModel.satellites, assets, scene, progressMonitor);
-        const anomalies = await this.loadAnomalies(systemModel.anomalies, scene, progressMonitor);
 
         await wait(1000);
 
@@ -98,7 +91,6 @@ export class StarSystemLoader {
             stellarObjects,
             planets,
             satellites,
-            anomalies,
         };
     }
 
@@ -139,45 +131,6 @@ export class StarSystemLoader {
         }
 
         return [firstStellarObject, ...restStellarObjects];
-    }
-
-    private async loadAnomalies(
-        anomalyModels: DeepReadonly<Array<AnomalyModel>>,
-        scene: Scene,
-        progressMonitor: ILoadingProgressMonitor,
-    ): Promise<Array<Anomaly>> {
-        const anomalies: Array<Anomaly> = [];
-        for (const anomalyModel of anomalyModels) {
-            console.log("Loading Anomaly:", anomalyModel.name);
-            let anomaly: Anomaly;
-            switch (anomalyModel.type) {
-                case "mandelbulb":
-                    anomaly = new EmptyCelestialBody(anomalyModel, scene);
-                    break;
-                case "juliaSet":
-                    anomaly = new EmptyCelestialBody(anomalyModel, scene);
-                    break;
-                case "mandelbox":
-                    anomaly = new EmptyCelestialBody(anomalyModel, scene);
-                    break;
-                case "sierpinskiPyramid":
-                    anomaly = new EmptyCelestialBody(anomalyModel, scene);
-                    break;
-                case "mengerSponge":
-                    anomaly = new EmptyCelestialBody(anomalyModel, scene);
-                    break;
-                default:
-                    return assertUnreachable(anomalyModel);
-            }
-            anomalies.push(anomaly);
-
-            anomaly.getTransform().setAbsolutePosition(new Vector3(this.offset * ++this.loadingIndex, 0, 0));
-            progressMonitor.completeTask();
-
-            await wait(this.timeOut);
-        }
-
-        return anomalies;
     }
 
     private async loadPlanets(

@@ -20,7 +20,6 @@ import type { BlackHole } from "@/frontend/universe/stellarObjects/blackHole/bla
 import type { NeutronStar } from "@/frontend/universe/stellarObjects/neutronStar/neutronStar";
 import type { Star } from "@/frontend/universe/stellarObjects/star/star";
 
-import type { EmptyCelestialBody } from "../emptyCelestialBody";
 import type { GasPlanet } from "../planets/gasPlanet/gasPlanet";
 import type { TelluricPlanet } from "../planets/telluricPlanet/telluricPlanet";
 
@@ -28,14 +27,7 @@ export type StellarObject = Star | NeutronStar | BlackHole;
 
 export type Planet = TelluricPlanet | GasPlanet;
 
-export type Anomaly =
-    | EmptyCelestialBody<"mengerSponge">
-    | EmptyCelestialBody<"mandelbulb">
-    | EmptyCelestialBody<"juliaSet">
-    | EmptyCelestialBody<"sierpinskiPyramid">
-    | EmptyCelestialBody<"mandelbox">;
-
-export type CelestialBody = StellarObject | Planet | Anomaly;
+export type CelestialBody = StellarObject | Planet;
 
 /**
  * Describes all objects that can have an orbital trajectory and rotate on themselves

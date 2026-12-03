@@ -154,10 +154,6 @@ export class MusicSystem {
         const playerPosition = controls.getTransform().getAbsolutePosition();
         const closestOrbitalObject = this.starSystemView.getStarSystem().getNearestOrbitalObject(playerPosition);
 
-        const distanceToClosestObject = meters(
-            Vector3.Distance(playerPosition, closestOrbitalObject.getTransform().getAbsolutePosition()),
-        );
-
         if (!isInStarSystemView) {
             this.setMusic(this.musics.wandering);
             return;
@@ -201,17 +197,6 @@ export class MusicSystem {
             case "blackHole":
                 this.setMusicFromSelection([this.musics.soaring]);
                 return;
-
-            case "mandelbulb":
-            case "juliaSet":
-            case "mandelbox":
-            case "sierpinskiPyramid":
-            case "mengerSponge":
-                if (distanceToClosestObject < closestOrbitalObject.getBoundingRadius() * 100) {
-                    this.setMusicFromSelection([this.musics.spacialWinds, this.musics.echoesOfTime]);
-                    return;
-                }
-                break;
 
             case "star":
             case "neutronStar":

@@ -26,7 +26,6 @@ import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
@@ -101,11 +100,7 @@ export async function createSpaceElevatorScene(
         systemModel,
     );
 
-    const spaceElevator = new SpaceElevator(spaceElevatorModel.name, spaceElevatorModel.content, {
-        assets,
-        scene,
-        moduleAssets: new ModuleAssets([]),
-    });
+    const spaceElevator = new SpaceElevator(spaceElevatorModel.name, spaceElevatorModel.content, assets, scene);
     const spaceElevatorPlacement = createInOrbitPlacement(spaceElevatorModel.id, spaceElevatorModel.placement, scene);
 
     spaceElevator.getTransform().parent = spaceElevatorPlacement.getTransform();

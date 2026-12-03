@@ -21,6 +21,7 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import {
     generateJuliaSetModel,
     generateMandelboxModel,
@@ -36,9 +37,14 @@ import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
-import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
 
 import { ItemPool } from "@/utils/itemPool";
+
+import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
+import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
+import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
+import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
+import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
 
 /**
  * @param engine - Rendering engine.
@@ -104,17 +110,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Mandelbulb. */
     function createMandelbulb(): TransformNode {
         const mandelBulbModel = generateMandelbulbModel("mandelbulb", Math.random() * 100_000, "XR Anomaly", []);
-        const mandelbulb = new EmptyCelestialBody(mandelBulbModel, scene);
+        const mandelbulb = new Mandelbulb(mandelBulbModel, scene, depthRendererManager);
+        setupAnomaly(mandelbulb);
         mandelbulb.getTransform().scalingDeterminant = 1 / 400e3;
         const ringsUniforms = createAnomalyRings(mandelbulb.getTransform(), mandelbulb.getBoundingRadius());
 
         const mandelbulbPP = new CelestialBodyUberShaderPass(
             {
                 transform: mandelbulb.getTransform(),
-                boundingRadius: mandelbulb.getBoundingRadius(),
+                boundingRadius: mandelbulb.getBoundingRadius() * mandelbulb.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mandelBulbModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -128,17 +135,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Julia set. */
     function createJulia(): TransformNode {
         const juliaModel = generateJuliaSetModel("julia", Math.random() * 100_000, "XR Anomaly", []);
-        const julia = new EmptyCelestialBody(juliaModel, scene);
+        const julia = new JuliaSet(juliaModel, scene, depthRendererManager);
+        setupAnomaly(julia);
         julia.getTransform().scalingDeterminant = 1 / 400e3;
         const ringsUniforms = createAnomalyRings(julia.getTransform(), julia.getBoundingRadius());
 
         const juliaPP = new CelestialBodyUberShaderPass(
             {
                 transform: julia.getTransform(),
-                boundingRadius: julia.getBoundingRadius(),
+                boundingRadius: julia.getBoundingRadius() * julia.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: juliaModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -152,17 +160,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Mandelbox. */
     function createMandelbox(): TransformNode {
         const mandelboxModel = generateMandelboxModel("mandelbox", Math.random() * 100_000, "XR Anomaly", []);
-        const mandelbox = new EmptyCelestialBody(mandelboxModel, scene);
+        const mandelbox = new Mandelbox(mandelboxModel, scene, depthRendererManager);
+        setupAnomaly(mandelbox);
         mandelbox.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(mandelbox.getTransform(), mandelbox.getBoundingRadius());
 
         const mandelboxPP = new CelestialBodyUberShaderPass(
             {
                 transform: mandelbox.getTransform(),
-                boundingRadius: mandelbox.getBoundingRadius(),
+                boundingRadius: mandelbox.getBoundingRadius() * mandelbox.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mandelboxModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -181,7 +190,10 @@ export async function createXrScene(
             "XR Anomaly",
             [],
         );
-        const sierpinskiPyramid = new EmptyCelestialBody(sierpinskiPyramidModel, scene);
+        const sierpinskiPyramid = new SierpinskiPyramid(sierpinskiPyramidModel, scene);
+        scene.onDisposeObservable.add(() => {
+            sierpinskiPyramid.dispose();
+        });
         sierpinskiPyramid.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(
             sierpinskiPyramid.getTransform(),
@@ -191,10 +203,11 @@ export async function createXrScene(
         const sierpinskiPyramidPP = new CelestialBodyUberShaderPass(
             {
                 transform: sierpinskiPyramid.getTransform(),
-                boundingRadius: sierpinskiPyramid.getBoundingRadius(),
+                boundingRadius:
+                    sierpinskiPyramid.getBoundingRadius() * sierpinskiPyramid.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: sierpinskiPyramidModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -208,17 +221,18 @@ export async function createXrScene(
     /** @returns Transform of the XR-scale Menger sponge. */
     function createMengerSponge(): TransformNode {
         const mengerSpongeModel = generateMengerSpongeModel("menger", Math.random() * 100_000, "XR Anomaly", []);
-        const mengerSponge = new EmptyCelestialBody(mengerSpongeModel, scene);
+        const mengerSponge = new MengerSponge(mengerSpongeModel, scene, depthRendererManager);
+        setupAnomaly(mengerSponge);
         mengerSponge.getTransform().scalingDeterminant = 1 / 100e3;
         const ringsUniforms = createAnomalyRings(mengerSponge.getTransform(), mengerSponge.getBoundingRadius());
 
         const mengerSpongePP = new CelestialBodyUberShaderPass(
             {
                 transform: mengerSponge.getTransform(),
-                boundingRadius: mengerSponge.getBoundingRadius(),
+                boundingRadius: mengerSponge.getBoundingRadius() * mengerSponge.getTransform().scalingDeterminant,
                 emitsLight: false,
             },
-            { raymarchedBody: mengerSpongeModel, rings: ringsUniforms },
+            { rings: ringsUniforms },
             { stellarObjects: [light], shadowCasters: [] },
             depthRendererManager,
             scene,
@@ -227,6 +241,19 @@ export async function createXrScene(
         setupPP(mengerSpongePP);
 
         return mengerSponge.getTransform();
+    }
+
+    /**
+     * Registers animation and scene ownership for an XR anomaly.
+     * @param anomaly Fractal content owned by the scene.
+     */
+    function setupAnomaly(anomaly: Readonly<{ update(deltaSeconds: Seconds): void; dispose(): void }>): void {
+        scene.onBeforeRenderObservable.add(() => {
+            anomaly.update(getDeltaSeconds(engine));
+        });
+        scene.onDisposeObservable.add(() => {
+            anomaly.dispose();
+        });
     }
 
     /**

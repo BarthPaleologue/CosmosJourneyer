@@ -136,7 +136,9 @@ function setupSpaceStation(api: GameModuleApi) {
 
     systemEntities.registerSpatialGeometry(type, (entity) => entity.content);
 
-    systemEntities.registerContentFactory(type, (model, context) => ok(new SpaceStation(model, context)));
+    systemEntities.registerContentFactory(type, (model, { assets, scene }) =>
+        ok(new SpaceStation(model, assets, scene)),
+    );
 
     systemEntities.registerUpdate(type, (entity, { observerPosition, deltaSeconds, camera }) => {
         entity.content.update(observerPosition, deltaSeconds);
@@ -176,8 +178,8 @@ function setupSpaceElevator(api: GameModuleApi) {
 
     systemEntities.registerSpatialGeometry(type, (entity) => entity.content);
 
-    systemEntities.registerContentFactory(type, (model, context) =>
-        ok(new SpaceElevator(model.name, model.content, context)),
+    systemEntities.registerContentFactory(type, (model, { assets, scene }) =>
+        ok(new SpaceElevator(model.name, model.content, assets, scene)),
     );
 
     systemEntities.registerUpdate(type, (entity, { observerPosition, deltaSeconds, camera }) => {

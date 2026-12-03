@@ -27,9 +27,10 @@ import { kmhToMetersPerSecond, meters, seconds } from "@cosmos-journeyer/physics
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
+import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { isSizeOnScreenEnough } from "@/frontend/helpers/isObjectVisibleOnScreen";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
-import type { SystemContent, SystemContentFactoryContext } from "@/frontend/systemEntity/systemEntity";
+import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 import { LandingPadProvider } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
@@ -65,7 +66,7 @@ export class SpaceElevator implements SystemContent {
 
     private readonly landingPadProvider: LandingPadProvider;
 
-    constructor(name: string, model: DeepReadonly<SpaceElevatorModel>, { assets, scene }: SystemContentFactoryContext) {
+    constructor(name: string, model: DeepReadonly<SpaceElevatorModel>, assets: RenderingAssets, scene: Scene) {
         this.name = name;
 
         this.root = new TransformNode(this.name, scene);

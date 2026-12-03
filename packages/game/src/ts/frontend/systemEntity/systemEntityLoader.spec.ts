@@ -1,3 +1,4 @@
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -15,6 +16,7 @@ import type {
 
 import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
+import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { CustomOrbitalObject } from "@/frontend/universe/customOrbitalObject";
 import { KeplerianOrbitalSimulation } from "@/frontend/universe/keplerianOrbitalSimulation";
@@ -66,6 +68,7 @@ describe("system entity content factories", () => {
     beforeEach(() => {
         engine = new NullEngine();
         scene = new Scene(engine);
+        new FreeCamera("camera", Vector3.Zero(), scene);
         loader = new SystemEntityLoader();
         const assets: RenderingAssets = {
             get materials(): RenderingAssets["materials"] {
@@ -82,6 +85,7 @@ describe("system entity content factories", () => {
             scene,
             assets,
             moduleAssets: new ModuleAssets([]),
+            depthRendererManager: new DepthRendererManager(scene),
             orbitalObjects: [],
             orbitalSimulation: new KeplerianOrbitalSimulation([]),
             terrainSystem: {

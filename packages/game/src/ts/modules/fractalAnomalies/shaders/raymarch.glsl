@@ -18,29 +18,8 @@
 uniform vec3 accent_color;
 uniform float average_screen_size;
 
-#define RAYMARCHED_BODY_MARCHING_ITERATIONS 64
-
-#if defined(HAS_MANDELBULB)
-#include "./raymarchedBody/mandelbulb.glsl";
-#endif
-
-#if defined(HAS_MANDELBOX)
-#include "./raymarchedBody/mandelbox.glsl";
-#endif
-
-#if defined(HAS_JULIA_SET)
-#include "./raymarchedBody/juliaSet.glsl";
-#endif
-
-#if defined(HAS_SIERPINSKI_PYRAMID)
-#include "./raymarchedBody/sierpinskiPyramid.glsl";
-#endif
-
-#if defined(HAS_MENGER_SPONGE)
-#include "./raymarchedBody/mengerSponge.glsl";
-#endif
-
-#include "../utils/pbr.glsl";
+#include "../../../../shaders/utils/pbr.glsl";
+#undef PI
 
 float raymarchedBodyContrast(float value, float contrastOffset, float contrastMidLevel) {
     return clamp((value - contrastMidLevel) * (1.0 + contrastOffset) + contrastMidLevel, 0.0, 1.0);
@@ -137,13 +116,13 @@ vec2 raymarchedBodyRayMarch(vec3 rayOrigin, vec3 rayDir, float initialDepth, out
 }
 
 vec3 shadeRaymarchedBody(vec3 localPoint, vec3 worldPoint, float colorIndex, float steps) {
-#if defined(HAS_MANDELBULB) || defined(HAS_JULIA_SET)
+#ifdef FRACTAL_PALETTE
     vec3 albedo = raymarchedBodyPalette(colorIndex * 0.01);
 #else
     vec3 albedo = accent_color;
 #endif
 
-    vec3 normal = raymarchedBodyNormal(localPoint);
+    vec3 normal = mat3(fractal_rotation) * raymarchedBodyNormal(localPoint);
     float roughness = 0.4;
     float metallic = 0.2;
     vec3 viewDir = normalize(camera_position - worldPoint);
@@ -151,11 +130,11 @@ vec3 shadeRaymarchedBody(vec3 localPoint, vec3 worldPoint, float colorIndex, flo
     vec3 color = vec3(0.0);
     for (int i = 0; i < nbStars; i++) {
         vec3 starDir = star_directions[i];
-        float shadow = raymarchedBodyShadow(localPoint, starDir);
+        float shadow = raymarchedBodyShadow(localPoint, starDir * mat3(fractal_rotation));
         color += calculateLight(albedo, normal, roughness, metallic, starDir, viewDir, star_colors[i]) * shadow;
     }
 
-#if defined(HAS_MANDELBULB) || defined(HAS_JULIA_SET)
+#ifdef FRACTAL_PALETTE
     float ao = steps * 0.01;
     ao = 1.0 - ao / (ao + 0.5);
     ao = raymarchedBodyContrast(ao, 0.3, 0.5);
@@ -181,17 +160,18 @@ bool sampleRaymarchedBody(
     }
 
     float inverseScaling = raymarchedBodyInverseScaling();
-    vec3 origin = (camera_position - object_position) * inverseScaling;
+    vec3 origin = ((camera_position - object_position) * mat3(fractal_rotation)) * inverseScaling;
+    vec3 localDirection = viewDir * mat3(fractal_rotation);
 
     float steps;
-    vec2 rayInfo = raymarchedBodyRayMarch(origin, viewDir, max(impactPoint, 0.0) * inverseScaling, steps);
+    vec2 rayInfo = raymarchedBodyRayMarch(origin, localDirection, max(impactPoint, 0.0) * inverseScaling, steps);
     float rayDepth = rayInfo.x;
     if (rayDepth == -1.0) {
         return false;
     }
 
-    vec3 localPoint = origin + rayDepth * viewDir;
-    vec3 worldPoint = object_position + localPoint / inverseScaling;
+    vec3 localPoint = origin + rayDepth * localDirection;
+    vec3 worldPoint = object_position + mat3(fractal_rotation) * localPoint / inverseScaling;
     float worldDistance = length(worldPoint - camera_position);
     if (worldDistance > maximumDistance) {
         return false;
@@ -200,7 +180,7 @@ bool sampleRaymarchedBody(
     raymarchedBodyDistance = worldDistance;
     raymarchedBodyColor = shadeRaymarchedBody(localPoint, worldPoint, rayInfo.y, steps);
 
-#if defined(HAS_JULIA_SET)
+#ifdef FRACTAL_DISTANCE_FADE
     float localDistance = length(localPoint);
     raymarchedBodyColor = mix(raymarchedBodyColor, vec3(0.0), smoothstep(2.0, 15.0, localDistance));
 #endif

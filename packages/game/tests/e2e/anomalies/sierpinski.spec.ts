@@ -8,7 +8,7 @@ test("The Sierpinski Pyramid playground renders correctly", async ({ page }) => 
         shotName: "baseline",
         flagToWait: "frozen",
         urlParams: {
-            freeze: 1,
+            freeze: 4,
             seed: "0",
         },
     });

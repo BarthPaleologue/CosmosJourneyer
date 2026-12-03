@@ -39,10 +39,6 @@ uniform float elapsedSeconds;
 #include "./utils/computeSpecularHighlight.glsl";
 #endif
 
-#if defined(HAS_RAYMARCHED_BODY)
-#include "./celestialBodyUberShader/raymarchedBody.glsl";
-#endif
-
 #if defined(HAS_RINGS)
 #include "./celestialBodyUberShader/rings.glsl";
 #endif
@@ -75,16 +71,12 @@ struct RingLayer {
 };
 
 float computeCentralBodyDistance(vec3 viewDir, float sceneDistance) {
-#if defined(HAS_RAYMARCHED_BODY)
-    return sceneDistance;
-#else
     float bodyImpact, bodyEscape;
     if (rayIntersectSphere(camera_position, viewDir, object_position, object_radius, bodyImpact, bodyEscape)) {
         return min(sceneDistance, max(0.0, bodyImpact));
     } else {
         return sceneDistance;
     }
-#endif
 }
 
 vec4 applyBodySurfaceShadows(vec4 screenColor, vec3 viewDir, float centralBodyDistance) {
@@ -99,14 +91,6 @@ vec4 applyBodySurfaceShadows(vec4 screenColor, vec3 viewDir, float centralBodyDi
 #endif
 
     return baseColor;
-}
-
-vec3 applyRaymarchedBodySurfaceShadows(vec3 centralBodyColor, vec3 viewDir, float centralBodyDistance) {
-#if defined(HAS_RAYMARCHED_BODY)
-    return applyBodySurfaceShadows(vec4(centralBodyColor, 1.0), viewDir, centralBodyDistance).rgb;
-#else
-    return centralBodyColor;
-#endif
 }
 
 vec3 composeBodySurface(
@@ -130,22 +114,6 @@ vec3 composeBodySurface(
 #endif
 
     return centralBodyColor;
-}
-
-vec3 composeCentralBody(vec3 baseColor, vec3 viewDir, float sceneDistance, inout float centralBodyDistance) {
-#if defined(HAS_RAYMARCHED_BODY)
-    float raymarchedBodyDistance;
-    vec3 raymarchedBodyColor;
-    if (sampleRaymarchedBody(viewDir, sceneDistance, raymarchedBodyDistance, raymarchedBodyColor)) {
-        centralBodyDistance = raymarchedBodyDistance;
-        return raymarchedBodyColor;
-    }
-
-    centralBodyDistance = sceneDistance;
-    return baseColor;
-#else
-    return composeBodySurface(baseColor, viewDir, sceneDistance, centralBodyDistance);
-#endif
 }
 
 RingLayer sampleRingLayer(vec3 viewDir, float centralBodyDistance) {
@@ -287,17 +255,14 @@ void main() {
     float centralBodyDistance = computeCentralBodyDistance(viewDir, sceneDistance);
 
     vec4 baseColor = screenColor;
-#if !defined(HAS_RAYMARCHED_BODY)
     baseColor = applyBodySurfaceShadows(baseColor, viewDir, centralBodyDistance);
-#endif
 
-    vec3 centralBodyColor = composeCentralBody(
+    vec3 centralBodyColor = composeBodySurface(
         baseColor.rgb,
         viewDir,
         sceneDistance,
         centralBodyDistance
     );
-    centralBodyColor = applyRaymarchedBodySurfaceShadows(centralBodyColor, viewDir, centralBodyDistance);
 
     vec3 composedColor = composeOuterEnvironment(centralBodyColor, viewDir, centralBodyDistance);
 

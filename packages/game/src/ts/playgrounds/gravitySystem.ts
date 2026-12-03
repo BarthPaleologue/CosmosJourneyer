@@ -132,13 +132,11 @@ export async function createGravitySystemScene(
 
         gravitySystem.update([
             {
-                name: "sphere1",
                 mass: kilograms(1),
                 radius: sphere1Radius,
                 position: sphere1.position,
             },
             {
-                name: "sphere2",
                 mass: kilograms(1),
                 radius: sphere2Radius,
                 position: sphere2.position,

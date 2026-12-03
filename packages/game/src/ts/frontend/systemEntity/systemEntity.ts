@@ -22,6 +22,7 @@ import type { SystemContentModel, SystemEntityModel } from "@/backend/systemEnti
 
 import type { ModuleAssets } from "../assets/moduleAssets";
 import type { RenderingAssets } from "../assets/renderingAssets";
+import type { DepthRendererManager } from "../helpers/depthRendererManager";
 import type { Transformable } from "../universe/architecture/transformable";
 import type { KeplerianObject } from "../universe/keplerianOrbitalSimulation";
 
@@ -78,4 +79,5 @@ export type SystemContentFactoryContext = {
     scene: Scene;
     assets: RenderingAssets;
     moduleAssets: ModuleAssets;
+    depthRendererManager: DepthRendererManager;
 };

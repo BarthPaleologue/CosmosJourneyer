@@ -575,11 +575,6 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
             case "blackHole":
             case "telluricPlanet":
             case "telluricSatellite":
-            case "mandelbulb":
-            case "juliaSet":
-            case "mandelbox":
-            case "sierpinskiPyramid":
-            case "mengerSponge":
                 fuelAvailability = 0;
                 break;
             default:

@@ -15,4 +15,6 @@ export type SpaceObject =
     | { readonly kind: "orbitalObject"; readonly object: OrbitalObject }
     | { readonly kind: "systemObject"; readonly object: SystemObject };
 
+export type ScannableObject = SystemObject & { scanRangeMultiplier: number };
+
 export type LandableFacility = SystemObject & ManagesLandingPads;

@@ -16,12 +16,12 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { assertUnreachable } from "@cosmos-journeyer/typescript";
 
 import { getDiscoveryScannerSpec } from "@/backend/spaceship/serializedComponents/discoveryScanner";
 import type { SerializedDiscoveryScanner } from "@/backend/spaceship/serializedComponents/discoveryScanner";
 
 import type { CelestialBody } from "@/frontend/universe/architecture/orbitalObject";
+import type { ScannableObject } from "@/frontend/universe/systemObject";
 
 export class DiscoveryScanner {
     readonly type;
@@ -50,44 +50,27 @@ export class DiscoveryScanner {
 }
 
 /**
- * Checks whether a celestial body falls within a scanner's effective range.
+ * @param body Celestial body whose scan range depends on its physical category.
+ * @returns Discovery geometry and scanner range for the body.
+ */
+export function toScannableObject(body: CelestialBody): ScannableObject {
+    return {
+        id: body.model.id,
+        name: body.model.name,
+        getTransform: () => body.getTransform(),
+        getBoundingRadius: () => body.getBoundingRadius(),
+        scanRangeMultiplier: body.type === "neutronStar" ? 70_000 : body.type === "blackHole" ? 20 : 1,
+    };
+}
+
+/**
  * @param scanner Scanner specification that determines relative range.
  * @param playerPosition Player's world-space position.
- * @param celestialBody Body whose distance is checked.
- * @returns Whether the body is close enough to scan.
+ * @param object Body or module entity exposing discovery geometry.
+ * @returns Whether the object is close enough to scan.
  */
-export function isScannerInRange(
-    scanner: DiscoveryScanner,
-    playerPosition: Vector3,
-    celestialBody: CelestialBody,
-): boolean {
-    let baseDistanceMultiplier: number;
-    const type = celestialBody.type;
-    switch (type) {
-        case "telluricPlanet":
-        case "telluricSatellite":
-        case "gasPlanet":
-        case "mandelbulb":
-        case "juliaSet":
-        case "mandelbox":
-        case "sierpinskiPyramid":
-        case "mengerSponge":
-        case "star":
-            baseDistanceMultiplier = 1;
-            break;
-        case "neutronStar":
-            baseDistanceMultiplier = 70_000;
-            break;
-        case "blackHole":
-            baseDistanceMultiplier = 20;
-            break;
-        default:
-            assertUnreachable(type);
-    }
-
-    const totalMultiplier = baseDistanceMultiplier * scanner.relativeRange;
-
-    const distance2 = Vector3.DistanceSquared(playerPosition, celestialBody.getTransform().position);
-
-    return distance2 < (celestialBody.getBoundingRadius() * totalMultiplier) ** 2;
+export function isScannerInRange(scanner: DiscoveryScanner, playerPosition: Vector3, object: ScannableObject): boolean {
+    const totalMultiplier = object.scanRangeMultiplier * scanner.relativeRange;
+    const distance2 = Vector3.DistanceSquared(playerPosition, object.getTransform().getAbsolutePosition());
+    return distance2 < (object.getBoundingRadius() * totalMultiplier) ** 2;
 }

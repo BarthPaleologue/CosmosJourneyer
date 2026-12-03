@@ -20,10 +20,10 @@ import type { AbstractEngine } from "@babylonjs/core";
 import { generateSierpinskiPyramidModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
-import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
-import { EmptyCelestialBody } from "@/frontend/universe/emptyCelestialBody";
+
+import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
+
+import { enableShadows } from "../utils";
 
 /**
  * @param engine - Rendering engine.
@@ -47,8 +47,6 @@ export async function createSierpinskiScene(
 
     const light = new DirectionalLight("anomalyLight", new Vector3(-1, -1, -1).normalize(), scene);
 
-    const depthRendererManager = new DepthRendererManager(scene);
-
     const sierpinskiPyramidModel = generateSierpinskiPyramidModel(
         "sierpinski",
         Number(urlParams.get("seed") ?? Math.random() * 100_000),
@@ -56,32 +54,10 @@ export async function createSierpinskiScene(
         [],
     );
 
-    const sierpinskiPyramid = new EmptyCelestialBody(sierpinskiPyramidModel, scene);
-
-    const pp = new CelestialBodyUberShaderPass(
-        {
-            transform: sierpinskiPyramid.getTransform(),
-            boundingRadius: sierpinskiPyramid.getBoundingRadius(),
-            emitsLight: false,
-        },
-        { raymarchedBody: sierpinskiPyramidModel },
-        { stellarObjects: [light], shadowCasters: [] },
-        depthRendererManager,
-        scene,
-    );
-
-    scene.cameras.forEach((cam) => cam.attachPostProcess(pp.get()));
-    scene.onNewCameraAddedObservable.add((cam) => {
-        cam.attachPostProcess(pp.get());
-    });
-
-    scene.onBeforeRenderObservable.add(() => {
-        const deltaSeconds = getDeltaSeconds(engine);
-        pp.update(deltaSeconds);
-    });
-
-    scene.onBeforeCameraRenderObservable.add((cam) => {
-        depthRendererManager.setActiveCamera(cam);
+    const anomaly = new SierpinskiPyramid(sierpinskiPyramidModel, scene);
+    enableShadows(light, { maxZ: camera.radius + anomaly.getBoundingRadius() });
+    scene.onDisposeObservable.add(() => {
+        anomaly.dispose();
     });
 
     return Promise.resolve(scene);

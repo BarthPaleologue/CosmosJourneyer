@@ -13,3 +13,16 @@ test("The Mandelbulb playground renders correctly", async ({ page }) => {
         },
     });
 });
+
+test("The Mandelbulb playground renders the fractal surface depth", async ({ page }) => {
+    await renderAndSnap(page, {
+        scene: "mandelbulb",
+        shotName: "depth",
+        flagToWait: "frozen",
+        urlParams: {
+            depth: "",
+            freeze: 1,
+            seed: "0",
+        },
+    });
+});
