@@ -13,6 +13,10 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { EncyclopaediaGalactica, SpaceDiscoveryData } from "./encyclopaediaGalactica";
 
+export interface SystemEntityDiscoveryMultipliers {
+    getMultiplier(type: string): number | undefined;
+}
+
 export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
     /**
      * This maps object IDs (as JSON strings) to the data gathered about them.
@@ -27,8 +31,11 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
     private readonly universeBackend: UniverseBackend;
 
-    constructor(universeBackend: UniverseBackend) {
+    private readonly discoveryMultipliers: SystemEntityDiscoveryMultipliers;
+
+    constructor(universeBackend: UniverseBackend, discoveryMultipliers: SystemEntityDiscoveryMultipliers) {
         this.universeBackend = universeBackend;
+        this.discoveryMultipliers = discoveryMultipliers;
     }
 
     public async contributeDiscoveryIfNew(data: SpaceDiscoveryData): Promise<boolean> {
@@ -83,9 +90,18 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
         }
 
         const model = this.universeBackend.getObjectModel(object);
-        if (model === null || model.type === "systemEntity") {
+        if (model === null) {
             return err("Object model not found for object ID");
         }
+
+        const multiplier =
+            model.type === "systemEntity"
+                ? this.discoveryMultipliers.getMultiplier(model.object.content.type)
+                : this.evaluateOrbitalObjectMultiplier(model.object);
+        if (multiplier === undefined) {
+            return err("Object is not registered for discovery valuation");
+        }
+
         const systemGalacticPosition = this.universeBackend.getSystemGalacticPosition(object.systemCoordinates);
 
         const distanceFromSolLy = Math.hypot(
@@ -96,7 +112,6 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
         const valueFromDistance = distanceFromSolLy * 100;
 
-        const multiplier = this.evaluateOrbitalObjectMultiplier(model.object);
         return ok(Math.ceil(valueFromDistance * multiplier));
     }
 

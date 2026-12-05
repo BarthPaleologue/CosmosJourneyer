@@ -56,7 +56,7 @@ export async function createStarMapViewScene(
 
     const player = Player.Default(universeBackend);
 
-    const encyclopaediaGalactica = new EncyclopaediaGalacticaLocal(universeBackend);
+    const encyclopaediaGalactica = new EncyclopaediaGalacticaLocal(universeBackend, { getMultiplier: () => undefined });
 
     const soundPlayerMock = new SoundPlayerMock();
     const notificationManager = new NotificationManagerMock();

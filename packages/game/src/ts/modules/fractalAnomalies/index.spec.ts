@@ -131,7 +131,7 @@ describe("fractal anomaly module", () => {
         };
         try {
             expect(processors.targeting.dispatch(entity)[0]?.type).toBe(TargetType.ANOMALY);
-            const discovery = processors.discovery.dispatch(entity);
+            const discovery = processors.discovery.getScannableObject(entity);
             expect(discovery?.id).toBe(model.id);
             if (discovery === null) {
                 throw new Error("Missing discovery registration");

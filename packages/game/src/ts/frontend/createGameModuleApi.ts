@@ -72,11 +72,15 @@ export function createGameModuleApi(
             registerGravitySource: (type, getSource) => {
                 systemEntityProcessors.gravitySources.register(type, getSource);
             },
-            registerDiscovery: (type, getObject) => {
-                systemEntityProcessors.discovery.register(type, getObject);
-            },
             registerUpdate: (type, update) => {
                 systemEntityProcessors.registerUpdate(type, update);
+            },
+        },
+        discovery: {
+            systemEntities: {
+                register: (type, discovery) => {
+                    systemEntityProcessors.discovery.register(type, discovery);
+                },
             },
         },
         music: {

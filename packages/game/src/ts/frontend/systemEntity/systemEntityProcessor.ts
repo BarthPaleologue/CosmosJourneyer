@@ -61,7 +61,7 @@ export class SystemEntityProcessorRegistry<TContext, TOutput> {
  * @param processor Processor that handles entities with the narrowed type.
  * @returns A registry processor that validates the entity discriminator before dispatch.
  */
-function eraseProcessor<T extends AnySystemContentType, TContext, TOutput>(
+export function eraseProcessor<T extends AnySystemContentType, TContext, TOutput>(
     type: T,
     processor: SystemEntityProcessor<T, TContext, TOutput>,
 ): ErasedSystemEntityProcessor<TContext, TOutput> {

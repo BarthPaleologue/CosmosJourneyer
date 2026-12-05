@@ -1304,7 +1304,7 @@ export class StarSystemView implements View {
         const shipDiscoveryScanner = spaceship.getInternals().getDiscoveryScanner();
         const scannableObjects = starSystem.getCelestialBodies().map(toScannableObject);
         for (const entity of starSystem.getSystemEntities()) {
-            const scannable = this.systemEntityProcessors.discovery.dispatch(entity);
+            const scannable = this.systemEntityProcessors.discovery.getScannableObject(entity);
             if (scannable !== null) {
                 scannableObjects.push(scannable);
             }

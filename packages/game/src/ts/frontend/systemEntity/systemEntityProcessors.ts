@@ -28,9 +28,10 @@ import type { HasBoundingSphere } from "../universe/architecture/hasBoundingSphe
 import type { Transformable } from "../universe/architecture/transformable";
 import type { GravitySource } from "../universe/gravitySystem";
 import type { LandingPadProvider } from "../universe/orbitalFacility/landingPadProvider";
-import type { ScannableObject, SpatialGeometry } from "../universe/systemObject";
+import type { SpatialGeometry } from "../universe/systemObject";
 import type { SystemView } from "../universe/systemView";
 import type { AnySystemContentType, SystemEntity } from "./systemEntity";
+import { SystemEntityDiscoveryRegistry } from "./systemEntityDiscovery";
 import { SystemEntityProcessorRegistry } from "./systemEntityProcessor";
 import type { SystemEntityProcessor } from "./systemEntityProcessor";
 
@@ -44,7 +45,7 @@ export type SystemEntityUpdateContext = {
 export class SystemEntityProcessors {
     readonly spatialGeometry: SystemEntityProcessorRegistry<void, SpatialGeometry | null>;
     readonly gravitySources: SystemEntityProcessorRegistry<void, GravitySource | null>;
-    readonly discovery: SystemEntityProcessorRegistry<void, ScannableObject | null>;
+    readonly discovery: SystemEntityDiscoveryRegistry;
     readonly targeting: SystemEntityProcessorRegistry<void, Array<Target>>;
     readonly music: SystemEntityProcessorRegistry<SystemEntityMusicContext, Array<keyof Musics>>;
     private readonly update: SystemEntityProcessorRegistry<SystemEntityUpdateContext, void>;
@@ -56,7 +57,7 @@ export class SystemEntityProcessors {
     constructor() {
         this.spatialGeometry = new SystemEntityProcessorRegistry(() => null);
         this.gravitySources = new SystemEntityProcessorRegistry(() => null);
-        this.discovery = new SystemEntityProcessorRegistry(() => null);
+        this.discovery = new SystemEntityDiscoveryRegistry();
         this.targeting = new SystemEntityProcessorRegistry(() => []);
         this.music = new SystemEntityProcessorRegistry(() => []);
         this.update = new SystemEntityProcessorRegistry(() => {

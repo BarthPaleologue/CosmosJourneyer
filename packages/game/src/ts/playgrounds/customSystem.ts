@@ -66,7 +66,8 @@ export async function createCustomSystemScene(
     const urlParams = new URLSearchParams(window.location.search);
     const systemKey = urlParams.get("system");
 
-    const backendResult = await CosmosJourneyerBackendLocal.New();
+    const systemEntityProcessors = new SystemEntityProcessors();
+    const backendResult = await CosmosJourneyerBackendLocal.New(systemEntityProcessors.discovery);
     if (!backendResult.success) {
         throw backendResult.error;
     }
@@ -74,7 +75,6 @@ export async function createCustomSystemScene(
     const backend = backendResult.value;
 
     const systemEntityLoader = new SystemEntityLoader();
-    const systemEntityProcessors = new SystemEntityProcessors();
 
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;

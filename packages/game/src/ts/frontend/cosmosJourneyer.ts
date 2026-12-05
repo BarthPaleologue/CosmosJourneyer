@@ -446,7 +446,8 @@ export class CosmosJourneyer {
         }
         const engine = engineResult.value;
 
-        const backendResult = await CosmosJourneyerBackendLocal.New();
+        const systemEntityProcessors = new SystemEntityProcessors();
+        const backendResult = await CosmosJourneyerBackendLocal.New(systemEntityProcessors.discovery);
         if (!backendResult.success) {
             engine.dispose();
             return backendResult;
@@ -511,8 +512,6 @@ export class CosmosJourneyer {
         });
 
         const systemEntityLoader = new SystemEntityLoader();
-
-        const systemEntityProcessors = new SystemEntityProcessors();
 
         const moduleAssetRegistry = new ModuleAssetRegistry();
 
