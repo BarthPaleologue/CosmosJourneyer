@@ -15,10 +15,14 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { getRngFromSeed } from "@cosmos-journeyer/random";
 import { ok } from "@cosmos-journeyer/typescript";
+import { serializeStarSystemCoordinates } from "@cosmos-journeyer/universe-model";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+
+import { hashString } from "@/utils/hash";
 
 import type { GameModule } from "../gameModule";
 import { JuliaSet } from "./juliaSet/juliaSet";
@@ -29,14 +33,22 @@ import { Mandelbulb } from "./mandelbulb/mandelbulb";
 import type { MandelbulbContentModel } from "./mandelbulb/mandelbulbModel";
 import { MengerSponge } from "./mengerSponge/mengerSponge";
 import type { MengerSpongeContentModel } from "./mengerSponge/mengerSpongeModel";
+import { generateFractalAnomalies } from "./proceduralGeneration/fractalEntityGenerator";
 import { SierpinskiPyramid } from "./sierpinskiPyramid/sierpinskiPyramid";
 import type { SierpinskiPyramidContentModel } from "./sierpinskiPyramid/sierpinskiPyramidModel";
-import { toFractalEntity } from "./toFractalEntity";
+
+const id = "fractal-anomalies";
 
 export const FractalAnomalyModule: GameModule = {
-    id: "fractal-anomalies",
+    id,
     setup: ({ systemEntities, targeting, music, rendering, discovery }) => {
-        systemEntities.registerProcedural(({ system }) => system.anomalies.map(toFractalEntity));
+        systemEntities.registerProcedural(({ system, origin }) => {
+            if (origin === "authored") {
+                return [];
+            }
+            const rng = getRngFromSeed(hashString(`${id}/${serializeStarSystemCoordinates(system.coordinates)}`));
+            return generateFractalAnomalies(system.name, system.stellarObjects, rng);
+        });
         const mandelbulb = makeSystemContentType<MandelbulbContentModel, Mandelbulb>("mandelbulb");
         systemEntities.registerContentFactory(mandelbulb, (model, { scene, depthRendererManager }) =>
             ok(new Mandelbulb(model.content, scene, depthRendererManager)),

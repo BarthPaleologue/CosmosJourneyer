@@ -68,7 +68,6 @@ export function getLoneStarSystem(): StarSystemContentModel {
         ],
         planets: [],
         satellites: [],
-        anomalies: [],
     };
 
     const stationModel = generateSpaceStationModel("loneStarStation", 0, systemModel.stellarObjects[0], systemModel);

@@ -129,12 +129,6 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
                 return this.evaluateTelluricSatelliteMultiplier(model);
             case "gasPlanet":
                 return this.evaluateGasPlanetMultiplier(model);
-            case "mandelbulb":
-            case "juliaSet":
-            case "mandelbox":
-            case "sierpinskiPyramid":
-            case "mengerSponge":
-                return 2;
             case "custom":
                 return 0;
             default:

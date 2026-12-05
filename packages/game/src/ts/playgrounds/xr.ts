@@ -22,13 +22,6 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
-import {
-    generateJuliaSetModel,
-    generateMandelboxModel,
-    generateMandelbulbModel,
-    generateMengerSpongeModel,
-    generateSierpinskiPyramidModel,
-} from "@cosmos-journeyer/universe-generation";
 import type { ProceduralRingsModel } from "@cosmos-journeyer/universe-model";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
@@ -41,10 +34,15 @@ import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 import { ItemPool } from "@/utils/itemPool";
 
 import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
+import { generateJuliaSetModel } from "@/modules/fractalAnomalies/juliaSet/juliaSetModel";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
+import { generateMandelboxModel } from "@/modules/fractalAnomalies/mandelbox/mandelboxModel";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
+import { generateMandelbulbModel } from "@/modules/fractalAnomalies/mandelbulb/mandelbulbModel";
 import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
+import { generateMengerSpongeModel } from "@/modules/fractalAnomalies/mengerSponge/mengerSpongeModel";
 import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
+import { generateSierpinskiPyramidModel } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramidModel";
 
 /**
  * @param engine - Rendering engine.
@@ -109,7 +107,7 @@ export async function createXrScene(
 
     /** @returns Transform of the XR-scale Mandelbulb. */
     function createMandelbulb(): TransformNode {
-        const mandelBulbModel = generateMandelbulbModel("mandelbulb", Math.random() * 100_000, "XR Anomaly", []);
+        const mandelBulbModel = generateMandelbulbModel(Math.random() * 100_000);
         const mandelbulb = new Mandelbulb(mandelBulbModel, scene, depthRendererManager);
         setupAnomaly(mandelbulb);
         mandelbulb.getTransform().scalingDeterminant = 1 / 400e3;
@@ -134,7 +132,7 @@ export async function createXrScene(
 
     /** @returns Transform of the XR-scale Julia set. */
     function createJulia(): TransformNode {
-        const juliaModel = generateJuliaSetModel("julia", Math.random() * 100_000, "XR Anomaly", []);
+        const juliaModel = generateJuliaSetModel(Math.random() * 100_000);
         const julia = new JuliaSet(juliaModel, scene, depthRendererManager);
         setupAnomaly(julia);
         julia.getTransform().scalingDeterminant = 1 / 400e3;
@@ -159,7 +157,7 @@ export async function createXrScene(
 
     /** @returns Transform of the XR-scale Mandelbox. */
     function createMandelbox(): TransformNode {
-        const mandelboxModel = generateMandelboxModel("mandelbox", Math.random() * 100_000, "XR Anomaly", []);
+        const mandelboxModel = generateMandelboxModel(Math.random() * 100_000);
         const mandelbox = new Mandelbox(mandelboxModel, scene, depthRendererManager);
         setupAnomaly(mandelbox);
         mandelbox.getTransform().scalingDeterminant = 1 / 100e3;
@@ -184,12 +182,7 @@ export async function createXrScene(
 
     /** @returns Transform of the XR-scale Sierpinski pyramid. */
     function createSierpinskiPyramid(): TransformNode {
-        const sierpinskiPyramidModel = generateSierpinskiPyramidModel(
-            "sierpinski",
-            Math.random() * 100_000,
-            "XR Anomaly",
-            [],
-        );
+        const sierpinskiPyramidModel = generateSierpinskiPyramidModel(Math.random() * 100_000);
         const sierpinskiPyramid = new SierpinskiPyramid(sierpinskiPyramidModel, scene);
         scene.onDisposeObservable.add(() => {
             sierpinskiPyramid.dispose();
@@ -220,7 +213,7 @@ export async function createXrScene(
 
     /** @returns Transform of the XR-scale Menger sponge. */
     function createMengerSponge(): TransformNode {
-        const mengerSpongeModel = generateMengerSpongeModel("menger", Math.random() * 100_000, "XR Anomaly", []);
+        const mengerSpongeModel = generateMengerSpongeModel(Math.random() * 100_000);
         const mengerSponge = new MengerSponge(mengerSpongeModel, scene, depthRendererManager);
         setupAnomaly(mengerSponge);
         mengerSponge.getTransform().scalingDeterminant = 1 / 100e3;

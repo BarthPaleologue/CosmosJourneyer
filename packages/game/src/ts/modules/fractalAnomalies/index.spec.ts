@@ -3,15 +3,10 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
-import {
-    generateJuliaSetModel,
-    generateMandelboxModel,
-    generateMandelbulbModel,
-    generateMengerSpongeModel,
-    generateSierpinskiPyramidModel,
-} from "@cosmos-journeyer/universe-generation";
+import { getRngFromSeed } from "@cosmos-journeyer/random";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
@@ -30,29 +25,35 @@ import { getVestaModel } from "@/modules/vesta/vesta";
 
 import { FractalAnomalyModule } from ".";
 import { JuliaSet } from "./juliaSet/juliaSet";
+import { generateJuliaSetModel } from "./juliaSet/juliaSetModel";
 import { Mandelbox } from "./mandelbox/mandelbox";
+import { generateMandelboxModel } from "./mandelbox/mandelboxModel";
 import { Mandelbulb } from "./mandelbulb/mandelbulb";
+import { generateMandelbulbModel } from "./mandelbulb/mandelbulbModel";
 import { MengerSponge } from "./mengerSponge/mengerSponge";
+import { generateMengerSpongeModel } from "./mengerSponge/mengerSpongeModel";
+import { generateFractalPlacement } from "./proceduralGeneration/fractalEntityGenerator";
 import { SierpinskiPyramid } from "./sierpinskiPyramid/sierpinskiPyramid";
-import { toFractalEntity } from "./toFractalEntity";
+import { generateSierpinskiPyramidModel } from "./sierpinskiPyramid/sierpinskiPyramidModel";
 
-const generators = [
-    generateMandelbulbModel,
-    generateMandelboxModel,
-    generateJuliaSetModel,
-    generateMengerSpongeModel,
-    generateSierpinskiPyramidModel,
-];
+const OmicronDraconisCoordinates = {
+    starSectorX: -2,
+    starSectorY: 2,
+    starSectorZ: 0,
+    localX: 0.23122233698667138,
+    localY: -0.03583097017176029,
+    localZ: 0.431877308493423,
+};
 
 describe("fractal anomaly module", () => {
-    let backend: SystemEntityBackend;
+    let universe: UniverseBackend;
     let processors: SystemEntityProcessors;
     beforeEach(async () => {
-        backend = new SystemEntityBackend();
+        universe = new UniverseBackend(new SystemEntityBackend());
         processors = new SystemEntityProcessors();
         FractalAnomalyModule.setup(
             createGameModuleApi(
-                new UniverseBackend(backend),
+                universe,
                 new SystemEntityLoader(),
                 processors,
                 new ModuleAssetRegistry(),
@@ -65,62 +66,81 @@ describe("fractal anomaly module", () => {
         processors.dispose();
     });
 
-    it.each(["authored", "procedural"] as const)("keeps anomaly identities and placements in %s systems", (origin) => {
-        const { starSystem } = getVestaModel();
-        const anomalies = generators.map((generate, index) =>
-            generate(`fractal-${index}`, index, `Fractal ${index}`, starSystem.stellarObjects),
+    it("generates a deterministic anomaly owned by the module", async () => {
+        const id = { systemCoordinates: OmicronDraconisCoordinates, idInSystem: "[[]->star0]->mengerSponge0" };
+        const withoutModule = new UniverseBackend(new SystemEntityBackend()).getSystemContentModelAt(
+            id.systemCoordinates,
         );
-        const models = backend.getModels({
-            system: { ...starSystem, anomalies },
-            origin,
-            galacticPosition: Vector3.Zero(),
-        });
-        expect(models).toHaveLength(anomalies.length);
-        for (const [index, anomaly] of anomalies.entries()) {
-            expect(models[index]).toMatchObject({
-                id: anomaly.id,
-                name: anomaly.name,
-                content: { type: anomaly.type, radius: anomaly.radius },
+        expect(withoutModule?.system.name).toBe("Omicron Draconis");
+        expect(withoutModule?.system).not.toHaveProperty("anomalies");
+        expect(withoutModule?.entities).toEqual([]);
+
+        const content = universe.getSystemContentModelAt(id.systemCoordinates);
+        expect(content?.entities).toMatchObject([
+            {
+                id: id.idInSystem,
+                name: "Omicron Draconis Ω",
+                content: { type: "mengerSponge", radius: 200_000 },
                 placement: {
                     type: "inOrbit",
-                    orbit: anomaly.orbit,
-                    mass: anomaly.mass,
-                    attitude: { spin: anomaly.spin },
+                    mass: 1e20,
+                    orbit: {
+                        parentIds: ["[]->star0"],
+                        semiMajorAxis: 13507455602.99021,
+                        initialMeanAnomaly: 4.863384478892165,
+                    },
                 },
-            });
-        }
+            },
+        ]);
+        expect(universe.getObjectModel(id)).toEqual({ type: "systemEntity", object: content?.entities[0] });
+
+        const position = universe.getSystemGalacticPosition(id.systemCoordinates);
+        const price = await new EncyclopaediaGalacticaLocal(universe, processors.discovery).estimateDiscovery(id);
+        expect(price).toEqual({
+            success: true,
+            value: Math.ceil(Math.hypot(position.x, position.y, position.z) * 200),
+        });
+    });
+
+    it("skips generation for authored systems", () => {
+        universe.registerAuthoredSystem({ ...getVestaModel().starSystem, coordinates: OmicronDraconisCoordinates });
+        expect(universe.getSystemContentModelAt(OmicronDraconisCoordinates)?.entities).toEqual([]);
     });
 
     it.each([
         {
             generate: generateMandelbulbModel,
             create: (scene: Scene, depthRendererManager: DepthRendererManager) =>
-                new Mandelbulb(generateMandelbulbModel("fractal", 0, "Fractal", []), scene, depthRendererManager),
+                new Mandelbulb(generateMandelbulbModel(0), scene, depthRendererManager),
         },
         {
             generate: generateMandelboxModel,
             create: (scene: Scene, depthRendererManager: DepthRendererManager) =>
-                new Mandelbox(generateMandelboxModel("fractal", 0, "Fractal", []), scene, depthRendererManager),
+                new Mandelbox(generateMandelboxModel(0), scene, depthRendererManager),
         },
         {
             generate: generateJuliaSetModel,
             create: (scene: Scene, depthRendererManager: DepthRendererManager) =>
-                new JuliaSet(generateJuliaSetModel("fractal", 0, "Fractal", []), scene, depthRendererManager),
+                new JuliaSet(generateJuliaSetModel(0), scene, depthRendererManager),
         },
         {
             generate: generateMengerSpongeModel,
             create: (scene: Scene, depthRendererManager: DepthRendererManager) =>
-                new MengerSponge(generateMengerSpongeModel("fractal", 0, "Fractal", []), scene, depthRendererManager),
+                new MengerSponge(generateMengerSpongeModel(0), scene, depthRendererManager),
         },
         {
             generate: generateSierpinskiPyramidModel,
-            create: (scene: Scene) =>
-                new SierpinskiPyramid(generateSierpinskiPyramidModel("fractal", 0, "Fractal", []), scene),
+            create: (scene: Scene) => new SierpinskiPyramid(generateSierpinskiPyramidModel(0), scene),
         },
     ])("exposes targeting, discovery and surface depth for $generate", async ({ generate, create }) => {
         const engine = new NullEngine();
         const scene = new Scene(engine);
-        const model = toFractalEntity(generate("fractal", 0, "Fractal", []));
+        const model = {
+            id: "fractal",
+            name: "Fractal",
+            content: generate(0),
+            placement: generateFractalPlacement(getRngFromSeed(0), []),
+        };
         const camera = new FreeCamera("depth", Vector3.Zero(), scene);
         const depthManager = new DepthRendererManager(scene);
         const content = create(scene, depthManager);

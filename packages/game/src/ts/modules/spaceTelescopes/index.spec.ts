@@ -180,7 +180,6 @@ describe("space telescope module in Vesta", () => {
             ...starSystem.stellarObjects,
             ...starSystem.planets,
             ...starSystem.satellites,
-            ...starSystem.anomalies,
         ].map((entity) => entity.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(registerProcedural).not.toHaveBeenCalled();

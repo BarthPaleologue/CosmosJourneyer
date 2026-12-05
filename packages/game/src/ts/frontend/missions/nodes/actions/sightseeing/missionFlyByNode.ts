@@ -38,6 +38,8 @@ import type { SystemObject } from "@/frontend/universe/systemObject";
 
 import { parseDistance } from "@/utils/strings/parseToStrings";
 
+import { getFractalAnomalyPlacement } from "@/modules/fractalAnomalies/proceduralGeneration/fractalEntityGenerator";
+
 import { getGoToSystemInstructions } from "../../../common";
 import type { MissionContext } from "../../../missionContext";
 import type { MissionNode } from "../../missionNode";
@@ -128,11 +130,18 @@ export class MissionFlyByNode implements MissionNodeBase<MissionFlyByNodeSeriali
         );
         const objectModel = universeBackend.getObjectModel(this.objectId);
         const systemModel = universeBackend.getSystemContentModelAt(this.targetSystemCoordinates);
-        if (objectModel === null || systemModel === null || objectModel.type === "systemEntity") {
+        if (
+            objectModel === null ||
+            systemModel === null ||
+            (objectModel.type === "systemEntity" && getFractalAnomalyPlacement(objectModel.object) === null)
+        ) {
             return "ERROR: object or system model is null";
         }
         return t("missions:sightseeing:describeFlyBy", {
-            objectType: getOrbitalObjectTypeToI18nString(objectModel.object, t),
+            objectType:
+                objectModel.type === "orbitalObject"
+                    ? getOrbitalObjectTypeToI18nString(objectModel.object, t)
+                    : t("objectTypes:anomaly"),
             systemName: systemModel.system.name,
             distance: distanceLy > 0 ? parseDistance(lightYearsToMeters(distanceLy), t) : t("missions:common:here"),
         });

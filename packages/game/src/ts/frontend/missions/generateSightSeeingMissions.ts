@@ -32,6 +32,8 @@ import type { Player } from "@/frontend/player/player";
 
 import { hashString } from "@/utils/hash";
 
+import { getFractalAnomalyPlacement } from "@/modules/fractalAnomalies/proceduralGeneration/fractalEntityGenerator";
+
 import type { Mission } from "./mission";
 import { newSightSeeingMission } from "./sightSeeingMission";
 
@@ -160,7 +162,8 @@ function generateAnomalyFlyByMissionsInSystem(
     universeBackend: UniverseBackend,
 ): ReadonlyArray<Mission> {
     const missions: Array<Mission> = [];
-    for (const [anomalyIndex, anomaly] of systemContentModel.system.anomalies.entries()) {
+    const anomalies = systemContentModel.entities.filter((entity) => getFractalAnomalyPlacement(entity) !== null);
+    for (const [anomalyIndex, anomaly] of anomalies.entries()) {
         if (!uniformRandBool(1.0 / (1.0 + 1.5 * distance), rng, 38 + anomalyIndex + systemPosition.length())) {
             continue;
         }

@@ -32,6 +32,7 @@ import { alertModal } from "@/frontend/ui/dialogModal";
 
 import { parseDistance, parseSecondsPrecise } from "@/utils/strings/parseToStrings";
 
+import { getFractalAnomalyPlacement } from "@/modules/fractalAnomalies/proceduralGeneration/fractalEntityGenerator";
 import { Settings } from "@/settings";
 
 import type { INotificationManager } from "../notificationManager";
@@ -214,12 +215,20 @@ function getOrbitalDiscoveryDetails(
     model: DeepReadonly<UniverseObjectModel>,
     t: TFunction,
 ): DeepReadonly<{ orbit: Orbit; spin: SpinModel; category: string }> | null {
-    if (model.type !== "orbitalObject") {
+    if (model.type === "orbitalObject") {
+        return {
+            orbit: model.object.orbit,
+            spin: model.object.spin,
+            category: getOrbitalObjectTypeToI18nString(model.object, t),
+        };
+    }
+    const placement = getFractalAnomalyPlacement(model.object);
+    if (placement === null) {
         return null;
     }
     return {
-        orbit: model.object.orbit,
-        spin: model.object.spin,
-        category: getOrbitalObjectTypeToI18nString(model.object, t),
+        orbit: placement.orbit,
+        spin: placement.attitude.spin,
+        category: t("objectTypes:anomaly"),
     };
 }

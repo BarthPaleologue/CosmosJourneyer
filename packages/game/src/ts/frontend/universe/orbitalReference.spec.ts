@@ -21,18 +21,14 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { astronomicalUnitToMeters, kilograms, meters, radians, seconds, SolarMass } from "@cosmos-journeyer/physics";
 import type { Kilograms } from "@cosmos-journeyer/physics";
+import { getRngFromSeed } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
-import {
-    generateJuliaSetModel,
-    generateMandelboxModel,
-    generateMandelbulbModel,
-    generateMengerSpongeModel,
-    generateSierpinskiPyramidModel,
-} from "@cosmos-journeyer/universe-generation";
 import type { Orbit, SpinModel } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { getChronosModel } from "@/modules/chronos/chronos";
+import { fractalContentGenerators } from "@/modules/fractalAnomalies/proceduralGeneration/fractalContentGenerators";
+import { generateFractalPlacement } from "@/modules/fractalAnomalies/proceduralGeneration/fractalEntityGenerator";
 import { generateSpaceElevatorModel } from "@/modules/orbitalFacilities/proceduralGeneration/spaceElevatorModelGenerator";
 import { generateSpaceStationModel } from "@/modules/orbitalFacilities/proceduralGeneration/spaceStationModelGenerator";
 import { getVestaModel } from "@/modules/vesta/vesta";
@@ -232,26 +228,26 @@ describe("orbital reference selection", () => {
         }
     });
 
-    it.each([
-        generateJuliaSetModel,
-        generateMandelboxModel,
-        generateMandelbulbModel,
-        generateMengerSpongeModel,
-        generateSierpinskiPyramidModel,
-    ])("keeps generated anomalies selectable outside their surface (%s)", (generateModel) => {
-        const { starSystem } = getVestaModel();
-        const anomaly = generateModel("anomaly", 42, "Anomaly", [...starSystem.stellarObjects]);
-        const simulation = placeModels([...starSystem.stellarObjects, anomaly], 0);
-        const position = simulation.getTransform(anomaly.id)?.position;
-        expect(position).toBeDefined();
-        if (position === undefined) {
-            return;
-        }
-        expect(
-            getMostInfluentialObject(simulation.getObjects(), position.add(new Vector3(0, anomaly.radius * 1.5, 0)))
-                ?.id,
-        ).toBe(anomaly.id);
-    });
+    it.each([...fractalContentGenerators])(
+        "keeps generated %s anomalies selectable outside their surface",
+        (_, generateContent) => {
+            const { starSystem } = getVestaModel();
+            const seed = 42;
+            const content = generateContent(seed);
+            const placement = generateFractalPlacement(getRngFromSeed(seed), [starSystem.stellarObjects[0].id]);
+            const anomaly = { id: "anomaly", ...placement, spin: placement.attitude.spin };
+            const simulation = placeModels([...starSystem.stellarObjects, anomaly], 0);
+            const position = simulation.getTransform(anomaly.id)?.position;
+            expect(position).toBeDefined();
+            if (position === undefined) {
+                return;
+            }
+            expect(
+                getMostInfluentialObject(simulation.getObjects(), position.add(new Vector3(0, content.radius * 1.5, 0)))
+                    ?.id,
+            ).toBe(anomaly.id);
+        },
+    );
 
     it("selects Chronos Research Lab outside its habitat where a fourth-power score selects Chronos", () => {
         const { systemModel, systemEntityModels } = getChronosModel();

@@ -1,9 +1,4 @@
 export { SeedHalfRange } from "./constants";
-export * from "./proceduralGenerators/anomalies/juliaSetModelGenerator";
-export * from "./proceduralGenerators/anomalies/mandelboxModelGenerator";
-export * from "./proceduralGenerators/anomalies/mandelbulbModelGenerator";
-export * from "./proceduralGenerators/anomalies/mengerSpongeModelGenerator";
-export * from "./proceduralGenerators/anomalies/sierpinskiPyramidModelGenerator";
 export * from "./proceduralGenerators/gasPlanet/gasPlanetModelGenerator";
 export * from "./proceduralGenerators/starSystemModelGenerator";
 export * from "./proceduralGenerators/stellarObjects/blackHoleModelGenerator";
