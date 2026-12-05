@@ -17,11 +17,11 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import { generateSierpinskiPyramidModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 
 import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
+import { generateSierpinskiPyramidModel } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramidModel";
 
 import { enableShadows } from "../utils";
 
@@ -48,10 +48,7 @@ export async function createSierpinskiScene(
     const light = new DirectionalLight("anomalyLight", new Vector3(-1, -1, -1).normalize(), scene);
 
     const sierpinskiPyramidModel = generateSierpinskiPyramidModel(
-        "sierpinski",
         Number(urlParams.get("seed") ?? Math.random() * 100_000),
-        "Sierpinski Pyramid",
-        [],
     );
 
     const anomaly = new SierpinskiPyramid(sierpinskiPyramidModel, scene);

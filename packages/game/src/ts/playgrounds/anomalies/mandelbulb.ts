@@ -17,13 +17,13 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import { generateMandelbulbModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
+import { generateMandelbulbModel } from "@/modules/fractalAnomalies/mandelbulb/mandelbulbModel";
 
 /**
  * @param engine - Rendering engine.
@@ -49,12 +49,7 @@ export async function createMandelbulbScene(
 
     const depthRendererManager = new DepthRendererManager(scene);
 
-    const model = generateMandelbulbModel(
-        "mandelbulb",
-        Number(urlParams.get("seed") ?? Math.random() * 100_000),
-        "Mandelbulb",
-        [],
-    );
+    const model = generateMandelbulbModel(Number(urlParams.get("seed") ?? Math.random() * 100_000));
 
     const anomaly = new Mandelbulb(model, scene, depthRendererManager);
     scene.onBeforeRenderObservable.add(() => {

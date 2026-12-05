@@ -217,7 +217,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [body],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemEntityProcessors: processors,
             systemEntities: [entity, ignored],
         });
@@ -266,7 +265,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemTargets: [],
             systemEntityProcessors: processors,
             systemEntities: [entity],
@@ -292,7 +290,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemTargets: [],
             systemEntityProcessors: processors,
             systemEntities: [entity],

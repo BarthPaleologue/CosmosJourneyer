@@ -1,6 +1,6 @@
 //  This file is part of Cosmos Journeyer
 //
-//  Copyright (C) 2024 Barthélemy Paléologue <barth.paleologue@cosmosjourneyer.com>
+//  Copyright (C) 2026 Barthélemy Paléologue <barth.paleologue@cosmosjourneyer.com>
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU Affero General Public License as published by
@@ -15,24 +15,17 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { LinearSrgbColor, Meters } from "@cosmos-journeyer/physics";
+import type { LinearSrgbColor } from "@cosmos-journeyer/physics";
+import type { IndexedRng } from "@cosmos-journeyer/random";
 
-import type { OrbitalObjectModelBase } from "../orbitalObjectModelBase";
+import { hsvToRgb } from "@/utils/colors";
 
-export type MandelboxModel = OrbitalObjectModelBase<"mandelbox"> & {
-    radius: Meters;
-    /**
-     * The albedo color of the mandelbox
-     */
-    readonly color: LinearSrgbColor;
+const AccentColorStep = 400;
 
-    /**
-     * distance estimator parameter (range is [0-1])
-     */
-    readonly mr2: number;
-
-    /**
-     * distance estimator parameter (range is [1.0, 1.5])
-     */
-    readonly spread: number;
-};
+/**
+ * @param rng Random source seeded for this fractal.
+ * @returns The color shared by the variant generators for an equal seed.
+ */
+export function generateFractalAccentColor(rng: IndexedRng): LinearSrgbColor {
+    return hsvToRgb({ h: 360 * rng(AccentColorStep), s: rng(AccentColorStep + 123) * 0.5, v: 0.8 });
+}

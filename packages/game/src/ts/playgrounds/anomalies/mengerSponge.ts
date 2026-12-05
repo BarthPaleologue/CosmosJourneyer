@@ -17,13 +17,13 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import { generateMengerSpongeModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
+import { generateMengerSpongeModel } from "@/modules/fractalAnomalies/mengerSponge/mengerSpongeModel";
 
 /**
  * @param engine - Rendering engine.
@@ -49,12 +49,7 @@ export async function createMengerSpongeScene(
 
     const depthRendererManager = new DepthRendererManager(scene);
 
-    const model = generateMengerSpongeModel(
-        "mengerSponge",
-        Number(urlParams.get("seed") ?? Math.random() * 100_000),
-        "Menger Sponge",
-        [],
-    );
+    const model = generateMengerSpongeModel(Number(urlParams.get("seed") ?? Math.random() * 100_000));
 
     const anomaly = new MengerSponge(model, scene, depthRendererManager);
     scene.onBeforeRenderObservable.add(() => {

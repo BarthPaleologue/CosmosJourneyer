@@ -15,11 +15,6 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { JuliaSetModel } from "./anomalies/juliaSetModel";
-import type { MandelboxModel } from "./anomalies/mandelboxModel";
-import type { MandelbulbModel } from "./anomalies/mandelbulbModel";
-import type { MengerSpongeModel } from "./anomalies/mengerSpongeModel";
-import type { SierpinskiPyramidModel } from "./anomalies/sierpinskiPyramidModel";
 import type { GasPlanetModel } from "./gasPlanetModel";
 import type { OrbitalObjectModelBase } from "./orbitalObjectModelBase";
 import type { BlackHoleModel } from "./stellarObjects/blackHoleModel";
@@ -34,16 +29,7 @@ export type PlanetModel = TelluricPlanetModel | GasPlanetModel;
 
 export type PlanetaryMassObjectModel = PlanetModel | TelluricSatelliteModel;
 
-export type AnomalyModel =
-    | MandelbulbModel
-    | JuliaSetModel
-    | MandelboxModel
-    | SierpinskiPyramidModel
-    | MengerSpongeModel;
-
-export type AnomalyType = AnomalyModel["type"];
-
-export type CelestialBodyModel = StellarObjectModel | PlanetaryMassObjectModel | AnomalyModel;
+export type CelestialBodyModel = StellarObjectModel | PlanetaryMassObjectModel;
 
 export type CustomObjectModel = OrbitalObjectModelBase<"custom">;
 

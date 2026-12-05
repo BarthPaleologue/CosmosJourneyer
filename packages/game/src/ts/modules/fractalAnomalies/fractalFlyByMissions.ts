@@ -23,6 +23,7 @@ import type { Mission } from "@/frontend/missions/mission";
 import { newSightSeeingMission } from "@/frontend/missions/sightSeeingMission";
 
 import type { ProceduralMissionContext } from "../missions";
+import { fractalContentGenerators } from "./proceduralGeneration/fractalContentGenerators";
 
 /**
  * Samples nearby fractal fly-bys for the station's current rotation.
@@ -31,7 +32,9 @@ import type { ProceduralMissionContext } from "../missions";
  */
 export function generateFractalFlyByMissions(context: Readonly<ProceduralMissionContext>): ReadonlyArray<Mission> {
     const { stationId, targetSystem, targetPosition, distance, rng, universeBackend } = context;
-    const anomalies = targetSystem.system.anomalies;
+    const anomalies = targetSystem.entities.filter(
+        (entity) => entity.placement.type === "inOrbit" && fractalContentGenerators.has(entity.content.type),
+    );
     const missions: Array<Mission> = [];
     for (const [index, anomaly] of anomalies.entries()) {
         if (!uniformRandBool(1.0 / (1.0 + 1.5 * distance), rng, 38 + index + targetPosition.length())) {
