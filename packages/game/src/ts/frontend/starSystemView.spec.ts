@@ -327,7 +327,6 @@ const blackHoleSystemModel: StarSystemModel = {
     stellarObjects: [blackHoleModel],
     planets: [],
     satellites: [],
-    anomalies: [],
 };
 
 const stationType = makeSystemContentType<SystemContentModel<"test-station">, SystemContent>("test-station");

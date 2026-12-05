@@ -7,6 +7,7 @@ import { meters, seconds } from "@cosmos-journeyer/physics";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import type { SystemContentModel } from "@/backend/systemEntity/systemEntityModel";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
@@ -55,6 +56,8 @@ describe("module entity capabilities", () => {
     let scene: Scene;
     let processors: SystemEntityProcessors;
     let api: GameModuleApi;
+    let universeBackend: UniverseBackend;
+    let encyclopaedia: EncyclopaediaGalacticaLocal;
     let starMapSystemInfo: StarMapSystemInfoRegistry;
     let entity: SystemEntity<typeof type>;
     let ignored: SystemEntity;
@@ -66,8 +69,10 @@ describe("module entity capabilities", () => {
         scene = new Scene(engine);
         processors = new SystemEntityProcessors();
         starMapSystemInfo = new StarMapSystemInfoRegistry();
+        universeBackend = new UniverseBackend(new SystemEntityBackend());
+        encyclopaedia = new EncyclopaediaGalacticaLocal(universeBackend, processors.discovery);
         api = createGameModuleApi(
-            new UniverseBackend(new SystemEntityBackend()),
+            universeBackend,
             new SystemEntityLoader(),
             processors,
             new ModuleAssetRegistry(),
@@ -93,6 +98,49 @@ describe("module entity capabilities", () => {
         processors.dispose();
         scene.dispose();
         engine.dispose();
+    });
+
+    it("registers scanning and valuation together for a module entity type", async () => {
+        const { starSystem } = getVestaModel();
+        const coordinates = { ...starSystem.coordinates, starSectorX: 2 };
+        const discoveryEntity: SystemEntity<typeof type> = {
+            ...entity,
+            model: {
+                ...entity.model,
+                placement: { type: "inFrame", parentId: starSystem.stellarObjects[0].id },
+            },
+            placement: { type: "inFrame", getTransform: () => entity.content.getTransform() },
+        };
+        const { model } = discoveryEntity;
+        api.starSystems.registerAuthored({ ...starSystem, coordinates });
+        api.systemEntities.registerAuthored(coordinates, [model]);
+        const target = { systemCoordinates: coordinates, idInSystem: model.id };
+
+        expect(processors.discovery.getScannableObject(discoveryEntity)).toBeNull();
+        expect(await encyclopaedia.estimateDiscovery(target)).toEqual({
+            success: false,
+            error: "Object is not registered for discovery valuation",
+        });
+
+        const getScannableObject = vi.fn((item: SystemEntity<typeof type>) => ({
+            ...geometry,
+            id: item.model.id,
+            name: item.model.name,
+            scanRangeMultiplier: 1,
+        }));
+        api.discovery.systemEntities.register(type, { valueMultiplier: 3, getScannableObject });
+
+        const position = universeBackend.getSystemGalacticPosition(coordinates);
+        expect(await encyclopaedia.estimateDiscovery(target)).toEqual({
+            success: true,
+            value: Math.ceil(Math.hypot(position.x, position.y, position.z) * 100 * 3),
+        });
+        expect(getScannableObject).not.toHaveBeenCalled();
+        expect(processors.discovery.getScannableObject(discoveryEntity)).toMatchObject({
+            id: model.id,
+            name: model.name,
+        });
+        expect(processors.discovery.getScannableObject(ignored)).toBeNull();
     });
 
     it("registers geometry, lighting, landing pads and camera-aware updates for the matching entity type", () => {
@@ -142,7 +190,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [body],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemEntityProcessors: processors,
             systemEntities: [entity, ignored],
         });
@@ -191,7 +238,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemTargets: [],
             systemEntityProcessors: processors,
             systemEntities: [entity],
@@ -217,7 +263,6 @@ describe("module entity capabilities", () => {
             stellarObjects: [],
             planets: [],
             satellites: [],
-            anomalies: [],
             systemTargets: [],
             systemEntityProcessors: processors,
             systemEntities: [entity],

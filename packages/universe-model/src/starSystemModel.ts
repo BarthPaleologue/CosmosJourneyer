@@ -17,7 +17,7 @@
 
 import type { DeepReadonly, NonEmptyArray } from "@cosmos-journeyer/typescript";
 
-import type { AnomalyModel, OrbitalObjectModel, PlanetModel, StellarObjectModel } from "./orbitalObjects/index";
+import type { OrbitalObjectModel, PlanetModel, StellarObjectModel } from "./orbitalObjects/index";
 import type { OrbitalObjectId } from "./orbitalObjects/orbitalObjectId";
 import type { TelluricSatelliteModel } from "./orbitalObjects/telluricSatelliteModel";
 import type { StarSystemCoordinates } from "./starSystemCoordinates";
@@ -51,11 +51,6 @@ export type StarSystemModel = {
      * The natural satellites of the planets in the star system.
      */
     satellites: Array<TelluricSatelliteModel>;
-
-    /**
-     * The orbital anomalies in the star system.
-     */
-    anomalies: Array<AnomalyModel>;
 };
 
 /**
@@ -82,11 +77,6 @@ export function getObjectModelById(
     const satellite = starSystem.satellites.find((object) => object.id === id);
     if (satellite !== undefined) {
         return satellite;
-    }
-
-    const anomaly = starSystem.anomalies.find((object) => object.id === id);
-    if (anomaly !== undefined) {
-        return anomaly;
     }
 
     return null;

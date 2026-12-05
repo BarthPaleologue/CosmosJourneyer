@@ -92,13 +92,13 @@ describe("space telescope module in Vesta", () => {
         const api: GameModuleApi = {
             i18n: { registerLocales: vi.fn<GameModuleApi["i18n"]["registerLocales"]>() },
             starMapSystemInfo: { register: vi.fn() },
+            discovery: { systemEntities: { register: vi.fn() } },
             starSystems: { registerAuthored: registerAuthoredSystem },
             assets: {
                 registerContainer: vi.fn(),
             },
             systemEntities: {
                 registerGravitySource: vi.fn(),
-                registerDiscovery: vi.fn(),
                 registerAuthored: vi.fn(),
                 registerProcedural,
                 registerUpdate,
@@ -180,7 +180,6 @@ describe("space telescope module in Vesta", () => {
             ...starSystem.stellarObjects,
             ...starSystem.planets,
             ...starSystem.satellites,
-            ...starSystem.anomalies,
         ].map((entity) => entity.id);
         expect(new Set(ids).size).toBe(ids.length);
         expect(registerProcedural).not.toHaveBeenCalled();

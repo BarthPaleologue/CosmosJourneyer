@@ -77,7 +77,6 @@ export async function createSpaceStationScene(
         stellarObjects: [getSunModel()],
         planets: [],
         satellites: [],
-        anomalies: [],
     };
 
     const sunModel = systemModel.stellarObjects[0];

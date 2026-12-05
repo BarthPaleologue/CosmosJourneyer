@@ -1,9 +1,10 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { lightYears } from "@cosmos-journeyer/physics";
-import { generateMandelbulbModel } from "@cosmos-journeyer/universe-generation";
+import { getRngFromSeed } from "@cosmos-journeyer/random";
 import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MissionType } from "@/backend/missions/missionSerialized";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
@@ -11,6 +12,10 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { getNeighborStarSystemCoordinates } from "@/frontend/helpers/getNeighborStarSystems";
 import { Player } from "@/frontend/player/player";
+
+import { I18n } from "@/i18n";
+import { generateMandelbulbModel } from "@/modules/fractalAnomalies/mandelbulb/mandelbulbModel";
+import { generateFractalPlacement } from "@/modules/fractalAnomalies/proceduralGeneration/fractalEntityGenerator";
 
 import { generateSightseeingMissions } from "./generateSightSeeingMissions";
 
@@ -26,11 +31,19 @@ describe("station mission generation by universe ID", () => {
         const system = getSolSystemModel();
         const neighbor = getLoneStarSystem().system;
         neighbor.coordinates = { ...system.coordinates, localX: 0.05 };
-        neighbor.anomalies = Array.from({ length: 32 }, (_, index) =>
-            generateMandelbulbModel(`anomaly-${index}`, index, `Anomaly ${index}`, neighbor.stellarObjects),
-        );
         backend.registerAuthoredSystem(system);
         backend.registerAuthoredSystem(neighbor);
+        backend.registerAuthoredEntities(
+            neighbor.coordinates,
+            Array.from({ length: 32 }, (_, index) => {
+                return {
+                    id: `anomaly-${index}`,
+                    name: `Anomaly ${index}`,
+                    content: generateMandelbulbModel(index),
+                    placement: generateFractalPlacement(getRngFromSeed(index), [neighbor.stellarObjects[0].id]),
+                };
+            }),
+        );
         vi.mocked(getNeighborStarSystemCoordinates).mockReturnValue([
             { coordinates: neighbor.coordinates, position: new Vector3(1, 0, 0), distance: lightYears(1) },
         ]);
@@ -57,6 +70,17 @@ describe("station mission generation by universe ID", () => {
         expect(missions.length).toBeGreaterThan(0);
         for (const mission of missions) {
             expect(mission.serialize().missionGiver).toEqual(stationId);
+        }
+    });
+
+    it("describes fly-bys of fractal entities as anomalies", async () => {
+        const t = (await I18n.New()).getT();
+        const flyBys = generate(stationId, timestamp).filter(
+            (mission) => mission.missionType === MissionType.SIGHT_SEEING_FLY_BY,
+        );
+        expect(flyBys.length).toBeGreaterThan(0);
+        for (const mission of flyBys) {
+            expect(mission.describe(backend, t)).toContain(t("objectTypes:anomaly"));
         }
     });
 

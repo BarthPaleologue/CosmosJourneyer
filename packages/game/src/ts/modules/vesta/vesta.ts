@@ -535,7 +535,6 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             stellarObjects: [vesta],
             planets: [janus, aphrodite, melpomene],
             satellites: [adonis, phileas],
-            anomalies: [],
         },
         systemEntities: [monolith, spaceTelescope, russellTeapot, newJulesVerne],
     };

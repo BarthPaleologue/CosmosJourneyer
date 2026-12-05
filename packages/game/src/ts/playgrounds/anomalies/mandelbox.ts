@@ -17,13 +17,13 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import { generateMandelboxModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
+import { generateMandelboxModel } from "@/modules/fractalAnomalies/mandelbox/mandelboxModel";
 
 /**
  * @param engine - Rendering engine.
@@ -49,12 +49,7 @@ export async function createMandelboxScene(
 
     const depthRendererManager = new DepthRendererManager(scene);
 
-    const model = generateMandelboxModel(
-        "mandelbox",
-        Number(urlParams.get("seed") ?? Math.random() * 100_000),
-        "Mandelbox",
-        [],
-    );
+    const model = generateMandelboxModel(Number(urlParams.get("seed") ?? Math.random() * 100_000));
 
     const anomaly = new Mandelbox(model, scene, depthRendererManager);
     scene.onBeforeRenderObservable.add(() => {
