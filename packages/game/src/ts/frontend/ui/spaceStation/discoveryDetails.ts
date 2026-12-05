@@ -17,11 +17,13 @@
 
 import { Observable } from "@babylonjs/core/Misc/observable";
 import { getOrbitalPeriod, kilograms } from "@cosmos-journeyer/physics";
+import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { getObjectModelById } from "@cosmos-journeyer/universe-model";
+import type { Orbit, SpinModel } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
 import type { EncyclopaediaGalactica, SpaceDiscoveryData } from "@/backend/encyclopaedia/encyclopaediaGalactica";
-import type { UniverseBackend } from "@/backend/universe/universeBackend";
+import type { UniverseBackend, UniverseObjectModel } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { getOrbitalObjectTypeToI18nString } from "@/frontend/helpers/orbitalObject";
@@ -148,7 +150,8 @@ export class DiscoveryDetails {
         this.objectName.innerText = objectModel?.object.name ?? this.t("common:unknown");
         this.htmlRoot.appendChild(this.objectName);
 
-        if (objectModel === null || objectModel.type === "systemEntity") {
+        const details = objectModel === null ? null : getOrbitalDiscoveryDetails(objectModel, this.t);
+        if (details === null) {
             console.error(discovery);
             await alertModal(
                 "Object could not be found for the discovery. More information in the console.",
@@ -158,28 +161,27 @@ export class DiscoveryDetails {
             return;
         }
 
-        this.objectType.innerText = this.t("orbitalObject:type", {
-            value: getOrbitalObjectTypeToI18nString(objectModel.object, this.t),
-        });
+        const { orbit, spin, category } = details;
+        this.objectType.innerText = this.t("orbitalObject:type", { value: category });
         this.htmlRoot.appendChild(this.objectType);
 
         this.siderealDayDuration.innerText = this.t("orbitalObject:siderealDayDuration", {
-            value: parseSecondsPrecise(objectModel.object.spin.siderealPeriod, this.t),
+            value: parseSecondsPrecise(spin.siderealPeriod, this.t),
         });
         this.htmlRoot.appendChild(this.siderealDayDuration);
 
-        const parentIds = objectModel.object.orbit.parentIds;
+        const parentIds = orbit.parentIds;
         const parentModels = parentIds.map((id) => getObjectModelById(id, systemModel.system));
         const parentMass = kilograms(parentModels.reduce((acc, model) => acc + (model?.mass ?? 0), 0));
 
-        const orbitalPeriod = getOrbitalPeriod(objectModel.object.orbit.semiMajorAxis, parentMass);
+        const orbitalPeriod = getOrbitalPeriod(orbit.semiMajorAxis, parentMass);
         this.orbitDuration.innerText = this.t("orbit:period", {
             value: parseSecondsPrecise(orbitalPeriod, this.t),
         });
         this.htmlRoot.appendChild(this.orbitDuration);
 
         this.orbitRadius.innerText = this.t("orbit:radius", {
-            value: parseDistance(objectModel.object.orbit.semiMajorAxis, this.t),
+            value: parseDistance(orbit.semiMajorAxis, this.t),
         });
         this.htmlRoot.appendChild(this.orbitRadius);
 
@@ -201,4 +203,23 @@ export class DiscoveryDetails {
             }
         }
     }
+}
+
+/**
+ * @param model The discovered object.
+ * @param t Translation function for the object's category.
+ * @returns The object's orbital data and label when shown in discovery details.
+ */
+function getOrbitalDiscoveryDetails(
+    model: DeepReadonly<UniverseObjectModel>,
+    t: TFunction,
+): DeepReadonly<{ orbit: Orbit; spin: SpinModel; category: string }> | null {
+    if (model.type !== "orbitalObject") {
+        return null;
+    }
+    return {
+        orbit: model.object.orbit,
+        spin: model.object.spin,
+        category: getOrbitalObjectTypeToI18nString(model.object, t),
+    };
 }

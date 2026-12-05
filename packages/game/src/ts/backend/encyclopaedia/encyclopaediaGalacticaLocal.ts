@@ -3,6 +3,7 @@ import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { serializeUniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type {
     GasPlanetModel,
+    OrbitalObjectModel,
     TelluricPlanetModel,
     TelluricSatelliteModel,
     UniverseObjectId,
@@ -95,43 +96,35 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
         const valueFromDistance = distanceFromSolLy * 100;
 
-        const objectModel = model.object;
+        const multiplier = this.evaluateOrbitalObjectMultiplier(model.object);
+        return ok(Math.ceil(valueFromDistance * multiplier));
+    }
 
-        let objectTypeMultiplier: number;
-        switch (objectModel.type) {
+    private evaluateOrbitalObjectMultiplier(model: DeepReadonly<OrbitalObjectModel>): number {
+        switch (model.type) {
             case "star":
-                objectTypeMultiplier = 1;
-                break;
+                return 1;
             case "neutronStar":
-                objectTypeMultiplier = 8;
-                break;
+                return 8;
             case "blackHole":
-                objectTypeMultiplier = 10;
-                break;
+                return 10;
             case "telluricPlanet":
-                objectTypeMultiplier = this.evaluateTelluricPlanetMultiplier(objectModel);
-                break;
+                return this.evaluateTelluricPlanetMultiplier(model);
             case "telluricSatellite":
-                objectTypeMultiplier = this.evaluateTelluricSatelliteMultiplier(objectModel);
-                break;
+                return this.evaluateTelluricSatelliteMultiplier(model);
             case "gasPlanet":
-                objectTypeMultiplier = this.evaluateGasPlanetMultiplier(objectModel);
-                break;
+                return this.evaluateGasPlanetMultiplier(model);
             case "mandelbulb":
             case "juliaSet":
             case "mandelbox":
             case "sierpinskiPyramid":
             case "mengerSponge":
-                objectTypeMultiplier = 2;
-                break;
+                return 2;
             case "custom":
-                objectTypeMultiplier = 0;
-                break;
+                return 0;
             default:
-                return assertUnreachable(objectModel);
+                return assertUnreachable(model);
         }
-
-        return ok(Math.ceil(valueFromDistance * objectTypeMultiplier));
     }
 
     public reset(): void {
