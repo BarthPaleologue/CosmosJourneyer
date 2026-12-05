@@ -17,7 +17,7 @@ export default createRule({
         schema: [],
         messages: {
             noStringIn:
-                "String-literal `in` checks are not allowed. Validate untrusted data with a Zod schema at the boundary, narrow with a discriminant check or instanceof/typeof, or use Object.hasOwn for own-property feature detection.",
+                "String-literal `in` checks are not allowed. Validate untrusted data with a Zod schema at the boundary, narrow with a discriminant check or instanceof/typeof, or use Map.has or Set.has for keyed data.",
         },
     },
     create(context) {
