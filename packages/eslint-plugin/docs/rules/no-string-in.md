@@ -7,7 +7,7 @@ Using `in` with a literal string as a makeshift type guard hides a structural as
 - **Validation of external data** belongs to a Zod schema at the boundary; the parsed result is already typed.
 - **Discriminated unions**: give the union a proper discriminant property and check it (`obj.type === "..."` / `obj.type === undefined`) instead of probing for key presence.
 - **Runtime narrowing** of class instances uses `instanceof`; primitives use `typeof`.
-- **Own-property feature detection** can use `Object.hasOwn` (but note prototype methods, like `StorageManager.getDirectory`, are not own properties — prefer a Zod `z.function()` check there).
+- **Membership in keyed application data** uses a `Map` or `Set` and its `has` method.
 
 Dynamic keys (`key in obj`) and `for...in` loops are not affected.
 
@@ -53,4 +53,4 @@ for (const key in obj) {
 
 ## Limitations
 
-The rule is syntax-only: it checks the left operand of `in` expressions. It does not catch `Reflect.has(obj, "key")` or `Object.hasOwn(obj, "key")` — those are deliberate escape hatches for genuine own-property checks. There is no autofix because replacing the check requires choosing the right strategy per call site.
+The rule checks the left operand of `in` expressions. The separate [`no-object-has-own`](./no-object-has-own.md) rule covers access to `Object.hasOwn`. There is no autofix because replacing the check requires choosing the right strategy per call site.

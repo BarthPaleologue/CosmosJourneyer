@@ -15,7 +15,7 @@ test("The main menu renders after loading the game", async ({ page }, testInfo) 
     page.on("download", (download) => errors.push(`Unexpected download: ${download.suggestedFilename()}`));
 
     await page.goto("/?lang=en-US");
-    await page.waitForFunction(() => Object.hasOwn(window, "CosmosJourneyer"));
+    await page.waitForFunction(() => typeof window.CosmosJourneyer !== "undefined");
 
     await expect(page.locator("#babylonjsLoadingDiv")).toBeHidden({ timeout: 120_000 });
     await expect(page.locator(".mainMenu")).toBeVisible();

@@ -3,6 +3,7 @@ import type { TSESLint } from "@typescript-eslint/utils";
 import noBabylonTransformAssignment from "./rules/no-babylon-transform-assignment.mts";
 import noClassInheritance from "./rules/no-class-inheritance.mts";
 import noDefaultParameters from "./rules/no-default-parameters.mts";
+import noObjectHasOwn from "./rules/no-object-has-own.mts";
 import noOptionalParameters from "./rules/no-optional-parameters.mts";
 import noPickOmit from "./rules/no-pick-omit.mts";
 import noPromiseReject from "./rules/no-promise-reject.mts";
@@ -24,6 +25,7 @@ const rules = {
     "no-babylon-transform-assignment": noBabylonTransformAssignment,
     "no-class-inheritance": noClassInheritance,
     "no-default-parameters": noDefaultParameters,
+    "no-object-has-own": noObjectHasOwn,
     "no-optional-parameters": noOptionalParameters,
     "no-pick-omit": noPickOmit,
     "no-promise-reject": noPromiseReject,

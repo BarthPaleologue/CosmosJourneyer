@@ -10,7 +10,7 @@ ruleTester.run("no-string-in", rule, {
         "const has = 0 in arr;",
         "if (control instanceof Button) { control.press(); }",
         "const parsed = schema.safeParse(value);",
-        "const has = Object.hasOwn(obj, 'key');",
+        "const has = registry.has('key');",
         "const type = obj.type;",
         "for (const key in obj) { console.log(key); }",
     ],
