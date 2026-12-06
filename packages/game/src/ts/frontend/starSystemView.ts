@@ -89,6 +89,7 @@ import type { View } from "@/frontend/view";
 
 import { getGlobalKeyboardLayoutMap } from "@/utils/keyboardAPI";
 
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import { CollisionMask, Settings } from "@/settings";
 
 import type { Controls } from "./controls";
@@ -273,6 +274,7 @@ export class StarSystemView implements View {
      * @param universeBackend The universe backend
      * @param systemEntityLoader Loads runtime content for system entities.
      * @param systemEntityProcessors Handles render and gameplay behavior for entities.
+     * @param missionGenerators Procedural mission providers registered by modules.
      * @param soundPlayer The sound player
      * @param tts The text-to-speech system
      * @param notificationManager The notification manager
@@ -291,6 +293,7 @@ export class StarSystemView implements View {
         universeBackend: UniverseBackend,
         systemEntityLoader: SystemEntityLoader,
         systemEntityProcessors: SystemEntityProcessors,
+        missionGenerators: ReadonlyArray<ProceduralMissionGenerator>,
         soundPlayer: ISoundPlayer,
         tts: ITts,
         notificationManager: INotificationManager,
@@ -522,6 +525,7 @@ export class StarSystemView implements View {
             this.encyclopaedia,
             this.universeBackend,
             this.systemEntityProcessors.discovery,
+            missionGenerators,
             this.soundPlayer,
             this.notificationManager,
             this.t,

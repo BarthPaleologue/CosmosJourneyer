@@ -30,6 +30,7 @@ import type { Player } from "@/frontend/player/player";
 import type { SystemEntityDiscoveryCategories } from "@/frontend/systemEntity/systemEntityDiscovery";
 import { alertModal, promptModalString } from "@/frontend/ui/dialogModal";
 
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import { Settings } from "@/settings";
 
 import type { INotificationManager } from "../notificationManager";
@@ -80,16 +81,20 @@ export class SpaceStationLayer {
 
     private readonly t: TFunction;
 
+    private readonly missionGenerators: ReadonlyArray<ProceduralMissionGenerator>;
+
     constructor(
         player: Player,
         encyclopaedia: EncyclopaediaGalacticaManager,
         universeBackend: UniverseBackend,
         discoveryCategories: SystemEntityDiscoveryCategories,
+        missionGenerators: ReadonlyArray<ProceduralMissionGenerator>,
         soundPlayer: ISoundPlayer,
         notificationManager: INotificationManager,
         t: TFunction,
     ) {
         this.soundPlayer = soundPlayer;
+        this.missionGenerators = missionGenerators;
 
         this.t = t;
 
@@ -313,7 +318,14 @@ export class SpaceStationLayer {
         this.mainPanel.classList.remove("hidden");
         this.mainPanel.innerHTML = "";
 
-        const domResult = generateMissionsDom(stationId, player, universe, this.soundPlayer, this.t);
+        const domResult = generateMissionsDom(
+            stationId,
+            player,
+            universe,
+            this.missionGenerators,
+            this.soundPlayer,
+            this.t,
+        );
         if (!domResult.success) {
             void alertModal(this.t("spaceStation:missionGenerationFailed"), this.soundPlayer, this.t);
             return;

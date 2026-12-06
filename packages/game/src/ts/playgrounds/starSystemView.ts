@@ -45,6 +45,7 @@ import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadPr
 import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
 
 import { I18n } from "@/i18n";
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import { OrbitalFacilitiesModule } from "@/modules/orbitalFacilities";
 import { Settings } from "@/settings";
 
@@ -67,6 +68,7 @@ export async function createStarSystemViewScene(
 
     const systemEntityLoader = new SystemEntityLoader();
     const systemEntityProcessors = new SystemEntityProcessors();
+    const missionGenerators: Array<ProceduralMissionGenerator> = [];
     OrbitalFacilitiesModule.setup(
         createGameModuleApi(
             universeBackend,
@@ -74,6 +76,7 @@ export async function createStarSystemViewScene(
             systemEntityProcessors,
             new ModuleAssetRegistry(),
             new StarMapSystemInfoRegistry(),
+            missionGenerators,
             i18n,
         ),
     );
@@ -113,6 +116,7 @@ export async function createStarSystemViewScene(
         universeBackend,
         systemEntityLoader,
         systemEntityProcessors,
+        missionGenerators,
         soundPlayerMock,
         ttsMock,
         notificationManager,

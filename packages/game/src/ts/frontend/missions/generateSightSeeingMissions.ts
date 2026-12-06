@@ -15,10 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { lightYears } from "@cosmos-journeyer/physics";
-import type { LightYears } from "@cosmos-journeyer/physics";
-import { uniformRandBool, getRngFromSeed } from "@cosmos-journeyer/random";
+import { getRngFromSeed } from "@cosmos-journeyer/random";
 import { err, ok } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { serializeUniverseObjectId } from "@cosmos-journeyer/universe-model";
@@ -32,6 +30,8 @@ import type { Player } from "@/frontend/player/player";
 
 import { hashString } from "@/utils/hash";
 
+import type { ProceduralMissionGenerator } from "@/modules/missions";
+
 import type { Mission } from "./mission";
 import { newSightSeeingMission } from "./sightSeeingMission";
 
@@ -40,6 +40,7 @@ import { newSightSeeingMission } from "./sightSeeingMission";
  * @param stationId - Station offering the missions.
  * @param universeBackend - Universe lookup for target objects.
  * @param player - Player whose accepted and completed missions are excluded.
+ * @param missionGenerators Module providers for nearby-system offers.
  * @param timestampMillis - Timestamp in milliseconds used to select the hourly set.
  * @returns Available station and nearby-system missions not already accepted or completed.
  */
@@ -47,6 +48,7 @@ export function generateSightseeingMissions(
     stationId: DeepReadonly<UniverseObjectId>,
     universeBackend: UniverseBackend,
     player: Player,
+    missionGenerators: ReadonlyArray<ProceduralMissionGenerator>,
     timestampMillis: number,
 ): Result<ReadonlyArray<Mission>, Error> {
     const systemContentModel = universeBackend.getSystemContentModelAt(stationId.systemCoordinates);
@@ -77,16 +79,20 @@ export function generateSightseeingMissions(
             return;
         }
 
-        missions.push(
-            ...generateSightseeingMissionsInSystem(
-                neighborSystemModel,
-                systemPosition,
-                stationId,
-                distance,
-                rng,
-                universeBackend,
-            ),
-        );
+        for (const generate of missionGenerators) {
+            missions.push(
+                ...generate({
+                    stationId,
+                    targetSystem: neighborSystemModel,
+                    targetPosition: systemPosition,
+                    distance,
+                    rng,
+                    universeBackend,
+                }),
+            );
+        }
+        missions.push(...generateNeutronStarFlyByMissionsInSystem(neighborSystemModel, stationId, universeBackend));
+        missions.push(...generateBlackHoleFlyByMissionsInSystem(neighborSystemModel, stationId, universeBackend));
     });
 
     missions.push(...generateAsteroidFieldMissionsInSystem(systemContentModel, stationId, universeBackend));
@@ -101,90 +107,6 @@ export function generateSightseeingMissions(
                 .every((currentMission) => !mission.equals(currentMission)),
         ),
     );
-}
-
-/**
- * Collects eligible anomaly, neutron-star, and black-hole fly-by missions in a neighboring system.
- * @param systemModel - Target system content and orbital-object data.
- * @param systemPosition - Galactic position used in deterministic anomaly sampling.
- * @param spaceStationUniverseId - Universe identifier of the station offering the mission.
- * @param distance - Distance from the mission giver in light-years.
- * @param rng - Seeded source used to choose anomaly missions.
- * @param universeBackend - Universe lookup for target objects.
- * @returns Generated fly-by missions for valid targets.
- */
-function generateSightseeingMissionsInSystem(
-    systemModel: DeepReadonly<StarSystemContentModel>,
-    systemPosition: Vector3,
-    spaceStationUniverseId: UniverseObjectId,
-    distance: LightYears,
-    rng: (seed: number) => number,
-    universeBackend: UniverseBackend,
-): ReadonlyArray<Mission> {
-    const missions: Array<Mission> = [];
-
-    missions.push(
-        ...generateAnomalyFlyByMissionsInSystem(
-            systemModel,
-            systemPosition,
-            spaceStationUniverseId,
-            distance,
-            rng,
-            universeBackend,
-        ),
-    );
-
-    missions.push(...generateNeutronStarFlyByMissionsInSystem(systemModel, spaceStationUniverseId, universeBackend));
-
-    missions.push(...generateBlackHoleFlyByMissionsInSystem(systemModel, spaceStationUniverseId, universeBackend));
-
-    return missions;
-}
-
-/**
- * Samples anomaly fly-by missions with a probability that decreases with system distance.
- * @param systemContentModel - System content and orbital-object data.
- * @param systemPosition - Galactic position used in deterministic anomaly sampling.
- * @param spaceStationUniverseId - Universe identifier of the station offering the mission.
- * @param distance - Distance from the mission giver in light-years.
- * @param rng - Random source used to sample placements or missions.
- * @param universeBackend - Universe lookup for target objects.
- * @returns Sampled anomaly fly-by missions.
- */
-function generateAnomalyFlyByMissionsInSystem(
-    systemContentModel: DeepReadonly<StarSystemContentModel>,
-    systemPosition: Vector3,
-    spaceStationUniverseId: UniverseObjectId,
-    distance: LightYears,
-    rng: (seed: number) => number,
-    universeBackend: UniverseBackend,
-): ReadonlyArray<Mission> {
-    const missions: Array<Mission> = [];
-    for (const [anomalyIndex, anomaly] of systemContentModel.system.anomalies.entries()) {
-        if (!uniformRandBool(1.0 / (1.0 + 1.5 * distance), rng, 38 + anomalyIndex + systemPosition.length())) {
-            continue;
-        }
-
-        const mission = newSightSeeingMission(
-            spaceStationUniverseId,
-            {
-                type: MissionType.SIGHT_SEEING_FLY_BY,
-                objectId: {
-                    systemCoordinates: systemContentModel.system.coordinates,
-                    idInSystem: anomaly.id,
-                },
-            },
-            universeBackend,
-        );
-
-        if (mission === null) {
-            continue;
-        }
-
-        missions.push(mission);
-    }
-
-    return missions;
 }
 
 /**

@@ -1,18 +1,32 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { lightYears } from "@cosmos-journeyer/physics";
 import { generateMandelbulbModel } from "@cosmos-journeyer/universe-generation";
-import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
+import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MissionSerializedSchema, MissionType } from "@/backend/missions/missionSerialized";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
+import { ModuleAssetRegistry } from "@/frontend/assets/moduleAssetRegistry";
+import { createGameModuleApi } from "@/frontend/createGameModuleApi";
 import { getNeighborStarSystemCoordinates } from "@/frontend/helpers/getNeighborStarSystems";
 import { Player } from "@/frontend/player/player";
+import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
+import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
+import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
+
+import { I18n } from "@/i18n";
+import { FractalAnomalyModule } from "@/modules/fractalAnomalies";
+import type { GameModuleApi } from "@/modules/gameModuleApi";
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 
 import { generateSightseeingMissions } from "./generateSightSeeingMissions";
+import { Mission } from "./mission";
+import { MissionFlyByNode } from "./nodes/actions/sightseeing/missionFlyByNode";
+import { MissionSequenceNode } from "./nodes/logic/missionSequenceNode";
 
 vi.mock("@/frontend/helpers/getNeighborStarSystems", () => ({ getNeighborStarSystemCoordinates: vi.fn() }));
 
@@ -20,12 +34,29 @@ describe("station mission generation by universe ID", () => {
     let backend: UniverseBackend;
     let player: Player;
     let stationId: UniverseObjectId;
+    let neighborCoordinates: StarSystemCoordinates;
+    let generators: Array<ProceduralMissionGenerator>;
+    let api: GameModuleApi;
+    let i18n: I18n;
     const timestamp = Date.UTC(2026, 10, 12, 12);
-    beforeEach(() => {
+    beforeEach(async () => {
         backend = new UniverseBackend(new SystemEntityBackend());
+        i18n = await I18n.New();
+        generators = [];
+        api = createGameModuleApi(
+            backend,
+            new SystemEntityLoader(),
+            new SystemEntityProcessors(),
+            new ModuleAssetRegistry(),
+            new StarMapSystemInfoRegistry(),
+            generators,
+            i18n,
+        );
+        FractalAnomalyModule.setup(api);
         const system = getSolSystemModel();
         const neighbor = getLoneStarSystem().system;
         neighbor.coordinates = { ...system.coordinates, localX: 0.05 };
+        neighborCoordinates = neighbor.coordinates;
         neighbor.anomalies = Array.from({ length: 32 }, (_, index) =>
             generateMandelbulbModel(`anomaly-${index}`, index, `Anomaly ${index}`, neighbor.stellarObjects),
         );
@@ -45,7 +76,7 @@ describe("station mission generation by universe ID", () => {
      * @returns Missions generated without requiring an orbital facility model.
      */
     function generate(id: UniverseObjectId, time: number) {
-        const result = generateSightseeingMissions(id, backend, player, time);
+        const result = generateSightseeingMissions(id, backend, player, generators, time);
         if (!result.success) {
             throw result.error;
         }
@@ -58,6 +89,44 @@ describe("station mission generation by universe ID", () => {
         for (const mission of missions) {
             expect(mission.serialize().missionGiver).toEqual(stationId);
         }
+    });
+
+    it("describes fly-bys of orbital anomalies by category", () => {
+        const flyBys = generate(stationId, timestamp).filter(
+            (mission) => mission.missionType === MissionType.SIGHT_SEEING_FLY_BY,
+        );
+        expect(flyBys.length).toBeGreaterThan(0);
+        const t = i18n.getT();
+        for (const mission of flyBys) {
+            expect(mission.describe(backend, t)).toContain(t("objectTypes:anomaly"));
+        }
+    });
+
+    it("offers and reloads a module's sequence of fly-bys, including a non-fractal entity", () => {
+        api.systemEntities.registerAuthored(neighborCoordinates, [
+            {
+                id: "beacon",
+                name: "Test beacon",
+                content: { type: "test-beacon" },
+                placement: { type: "inFrame", parentId: getLoneStarSystem().system.stellarObjects[0].id },
+            },
+        ]);
+        api.missions.registerProcedural(({ stationId: giver, targetSystem }) => {
+            const systemCoordinates = targetSystem.system.coordinates;
+            const sequence = new MissionSequenceNode([
+                new MissionFlyByNode({ systemCoordinates, idInSystem: "beacon" }),
+                new MissionFlyByNode({ systemCoordinates, idInSystem: "anomaly-0" }),
+            ]);
+            return [new Mission(sequence, 5_000, giver, MissionType.SIGHT_SEEING_FLY_BY)];
+        });
+
+        const savedMission = generate(stationId, timestamp)
+            .map((mission) => mission.serialize())
+            .find((mission) => mission.tree.type === "sequence");
+        const loadedMission = Mission.Deserialize(MissionSerializedSchema.parse(savedMission), backend);
+        const description = loadedMission?.describe(backend, i18n.getT());
+        expect(description).toContain("Test beacon");
+        expect(description).toContain(i18n.getT()("objectTypes:anomaly"));
     });
 
     it("keeps the same hourly set for equal IDs and samples new sets for another station or hour", () => {
@@ -91,7 +160,7 @@ describe("station mission generation by universe ID", () => {
 
     it("returns an error when the station system cannot be resolved", () => {
         vi.spyOn(backend, "getSystemContentModelAt").mockReturnValue(null);
-        const result = generateSightseeingMissions(stationId, backend, player, timestamp);
+        const result = generateSightseeingMissions(stationId, backend, player, generators, timestamp);
         expect(result.success).toBe(false);
         if (!result.success) {
             expect(result.error.message).toContain(stationId.idInSystem);

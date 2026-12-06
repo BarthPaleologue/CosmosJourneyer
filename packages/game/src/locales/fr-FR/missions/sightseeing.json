@@ -1,5 +1,6 @@
 {
     "describeFlyBy": "Survoler {{objectType}} dans {{systemName}} ({{distance}})",
+    "describeNamedFlyBy": "Survoler {{objectName}} dans {{systemName}} ({{distance}})",
     "describeTerminatorLanding": "Attérir près du terminateur de {{objectName}} dans {{systemName}} ({{distance}})",
     "describeAsteroidFieldTrek": "Excursion au sein du champ d'astéroïdes de {{objectName}} dans {{systemName}} ({{distance}})",
     "flyBy": "Survol",

@@ -45,6 +45,7 @@ import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/ter
 
 import { I18n } from "@/i18n";
 import { getChronosModel } from "@/modules/chronos/chronos";
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import { getBuiltinModules, setupModules } from "@/modules/moduleLoader";
 import { getVestaModel } from "@/modules/vesta/vesta";
 import { Settings } from "@/settings";
@@ -82,12 +83,14 @@ export async function createCustomSystemScene(
 
     const moduleAssetRegistry = new ModuleAssetRegistry();
 
+    const missionGenerators: Array<ProceduralMissionGenerator> = [];
     const gameModuleApi = createGameModuleApi(
         backend.universe,
         systemEntityLoader,
         systemEntityProcessors,
         moduleAssetRegistry,
         new StarMapSystemInfoRegistry(),
+        missionGenerators,
         i18n,
     );
     const moduleSetupResult = setupModules(getBuiltinModules(), gameModuleApi);
@@ -151,6 +154,7 @@ export async function createCustomSystemScene(
         backend.universe,
         systemEntityLoader,
         systemEntityProcessors,
+        missionGenerators,
         soundPlayerMock,
         ttsMock,
         notificationManager,

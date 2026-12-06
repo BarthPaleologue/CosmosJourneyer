@@ -285,6 +285,7 @@ async function createTestView(options?: { useHighPrecisionMatrix?: boolean }): P
         universeBackend,
         entityLoader,
         entityProcessors,
+        [],
         soundPlayer,
         tts,
         notificationManager,

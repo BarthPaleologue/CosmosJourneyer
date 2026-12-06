@@ -57,6 +57,7 @@ describe("fractal anomaly module", () => {
                 processors,
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
+                [],
                 await I18n.New(),
             ),
         );

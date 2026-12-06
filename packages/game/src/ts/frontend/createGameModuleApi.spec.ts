@@ -82,6 +82,7 @@ describe("module entity capabilities", () => {
             processors,
             new ModuleAssetRegistry(),
             starMapSystemInfo,
+            [],
             i18n,
         );
         const model = getVestaModel().systemEntities[0];

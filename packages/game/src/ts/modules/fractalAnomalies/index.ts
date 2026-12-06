@@ -21,6 +21,7 @@ import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
 
 import type { GameModule } from "../gameModule";
+import { generateFractalFlyByMissions } from "./fractalFlyByMissions";
 import { JuliaSet } from "./juliaSet/juliaSet";
 import type { JuliaSetContentModel } from "./juliaSet/juliaSetModel";
 import { Mandelbox } from "./mandelbox/mandelbox";
@@ -35,7 +36,8 @@ import { toFractalEntity } from "./toFractalEntity";
 
 export const FractalAnomalyModule: GameModule = {
     id: "fractal-anomalies",
-    setup: ({ systemEntities, targeting, music, rendering, discovery }) => {
+    setup: ({ systemEntities, targeting, music, rendering, discovery, missions }) => {
+        missions.registerProcedural(generateFractalFlyByMissions);
         systemEntities.registerProcedural(({ system }) => system.anomalies.map(toFractalEntity));
         const mandelbulb = makeSystemContentType<MandelbulbContentModel, Mandelbulb>("mandelbulb");
         systemEntities.registerContentFactory(mandelbulb, (model, { scene, depthRendererManager }) =>

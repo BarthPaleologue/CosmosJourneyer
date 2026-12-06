@@ -92,6 +92,7 @@ describe("space telescope module in Vesta", () => {
         const api: GameModuleApi = {
             i18n: { registerLocales: vi.fn<GameModuleApi["i18n"]["registerLocales"]>() },
             starMapSystemInfo: { register: vi.fn() },
+            missions: { registerProcedural: vi.fn() },
             discovery: { systemEntities: { register: vi.fn() } },
             starSystems: { registerAuthored: registerAuthoredSystem },
             assets: {

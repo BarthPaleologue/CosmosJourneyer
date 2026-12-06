@@ -99,6 +99,7 @@ export async function createSpaceStationUIScene(
         encyclopaedia,
         systemDatabase,
         { getCategory: () => undefined },
+        [],
         soundPlayer,
         notificationManager,
         t,

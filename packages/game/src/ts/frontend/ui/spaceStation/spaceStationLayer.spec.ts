@@ -31,6 +31,7 @@ describe("station service identity", () => {
             new EncyclopaediaGalacticaManager(),
             backend,
             { getCategory: () => undefined },
+            [],
             new SoundPlayerMock(),
             new NotificationManagerMock(),
             i18n.t,
