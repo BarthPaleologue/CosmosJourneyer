@@ -19,8 +19,10 @@ import { Monolith } from "@/modules/monolith/entity";
 import { getVestaModel } from "@/modules/vesta/vesta";
 
 import { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
+import { SoundPlayerMock } from "./audio/soundPlayer";
 import { createGameModuleApi } from "./createGameModuleApi";
 import type { ClusteredLightingRegion } from "./helpers/clusteredLightingSystem";
+import { Player } from "./player/player";
 import { StarMapSystemInfoRegistry } from "./starmap/starMapSystemInfoRegistry";
 import { makeSystemContentType } from "./systemEntity/systemEntity";
 import type { SystemContent, SystemEntity } from "./systemEntity/systemEntity";
@@ -28,6 +30,8 @@ import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import { getSystemTargets } from "./targeting/createTargets";
 import { TargetType } from "./targeting/target";
+import { NotificationManagerMock } from "./ui/notificationManager";
+import { DiscoveryDetails } from "./ui/spaceStation/discoveryDetails";
 import type { ILandingPad } from "./universe/orbitalFacility/landingPadProvider";
 import { LandingPadProvider, LandingPadSize } from "./universe/orbitalFacility/landingPadProvider";
 import { StarSystemController } from "./universe/starSystemController";
@@ -56,6 +60,7 @@ describe("module entity capabilities", () => {
     let scene: Scene;
     let processors: SystemEntityProcessors;
     let api: GameModuleApi;
+    let i18n: I18n;
     let universeBackend: UniverseBackend;
     let encyclopaedia: EncyclopaediaGalacticaLocal;
     let starMapSystemInfo: StarMapSystemInfoRegistry;
@@ -64,7 +69,7 @@ describe("module entity capabilities", () => {
     let geometry: SpatialGeometry;
     let disposeContent: Mock<() => void>;
     beforeEach(async () => {
-        const i18n = await I18n.New();
+        i18n = await I18n.New();
         engine = new NullEngine();
         scene = new Scene(engine);
         processors = new SystemEntityProcessors();
@@ -100,7 +105,7 @@ describe("module entity capabilities", () => {
         engine.dispose();
     });
 
-    it("registers scanning and valuation together for a module entity type", async () => {
+    it("registers scanning, valuation and presentation for a module entity in a frame", async () => {
         const { starSystem } = getVestaModel();
         const coordinates = { ...starSystem.coordinates, starSectorX: 2 };
         const discoveryEntity: SystemEntity<typeof type> = {
@@ -128,7 +133,11 @@ describe("module entity capabilities", () => {
             name: item.model.name,
             scanRangeMultiplier: 1,
         }));
-        api.discovery.systemEntities.register(type, { valueMultiplier: 3, getScannableObject });
+        api.discovery.systemEntities.register(type, {
+            valueMultiplier: 3,
+            getCategory: () => "Test entity",
+            getScannableObject,
+        });
 
         const position = universeBackend.getSystemGalacticPosition(coordinates);
         expect(await encyclopaedia.estimateDiscovery(target)).toEqual({
@@ -141,6 +150,23 @@ describe("module entity capabilities", () => {
             name: model.name,
         });
         expect(processors.discovery.getScannableObject(ignored)).toBeNull();
+
+        const player = Player.Default(universeBackend);
+        const discovery = { objectId: target, discoveryTimestamp: 0, explorerName: "Explorer" };
+        player.discoveries.local.push(discovery);
+        const details = new DiscoveryDetails(
+            player,
+            encyclopaedia,
+            universeBackend,
+            processors.discovery,
+            new SoundPlayerMock(),
+            new NotificationManagerMock(),
+            i18n.getT(),
+        );
+        await details.setDiscovery(discovery, universeBackend);
+        expect(details.objectType.innerText).toContain("Test entity");
+        expect(details.htmlRoot.contains(details.sellDiscoveryButton)).toBe(true);
+        expect(details.htmlRoot.contains(details.orbitDuration)).toBe(false);
     });
 
     it("registers geometry, lighting, landing pads and camera-aware updates for the matching entity type", () => {

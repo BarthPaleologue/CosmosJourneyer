@@ -81,6 +81,7 @@ export const FractalAnomalyModule: GameModule = {
             });
             discovery.systemEntities.register(type, {
                 valueMultiplier: 2,
+                getCategory: (t) => t("objectTypes:anomaly"),
                 getScannableObject: (entity) => ({
                     id: entity.model.id,
                     name: entity.model.name,

@@ -15,6 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import type { TFunction } from "i18next";
+
 import type { ScannableObject } from "../universe/systemObject";
 import type { AnySystemContentType, SystemEntity } from "./systemEntity";
 import { eraseProcessor } from "./systemEntityProcessor";
@@ -23,10 +25,15 @@ import type { SystemEntityProcessor } from "./systemEntityProcessor";
 export type SystemEntityDiscovery<T extends AnySystemContentType> = {
     /** Factor applied to the distance-based value of a new discovery. */
     valueMultiplier: number;
+    getCategory: (t: TFunction) => string;
     getScannableObject: SystemEntityProcessor<T, void, ScannableObject>;
 };
 
-export class SystemEntityDiscoveryRegistry {
+export interface SystemEntityDiscoveryCategories {
+    getCategory(type: string, t: TFunction): string | undefined;
+}
+
+export class SystemEntityDiscoveryRegistry implements SystemEntityDiscoveryCategories {
     private readonly discoveries = new Map<string, SystemEntityDiscovery<AnySystemContentType>>();
 
     register<T extends AnySystemContentType>(type: T, discovery: Readonly<SystemEntityDiscovery<T>>): void {
@@ -36,6 +43,7 @@ export class SystemEntityDiscoveryRegistry {
 
         this.discoveries.set(type, {
             valueMultiplier: discovery.valueMultiplier,
+            getCategory: discovery.getCategory,
             getScannableObject: eraseProcessor(type, discovery.getScannableObject),
         });
     }
@@ -46,6 +54,10 @@ export class SystemEntityDiscoveryRegistry {
 
     getMultiplier(type: string): number | undefined {
         return this.discoveries.get(type)?.valueMultiplier;
+    }
+
+    getCategory(type: string, t: TFunction): string | undefined {
+        return this.discoveries.get(type)?.getCategory(t);
     }
 
     dispose(): void {

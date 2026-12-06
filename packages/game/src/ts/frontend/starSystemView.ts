@@ -521,6 +521,7 @@ export class StarSystemView implements View {
             this.player,
             this.encyclopaedia,
             this.universeBackend,
+            this.systemEntityProcessors.discovery,
             this.soundPlayer,
             this.notificationManager,
             this.t,
