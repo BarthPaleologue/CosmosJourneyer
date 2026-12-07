@@ -19,9 +19,15 @@ export class BuildData {
      * @param {TerrainSettings} terrain_settings
      */
     constructor(chunk_depth, chunk_tree_direction, chunk_cube_position_x, chunk_cube_position_y, chunk_cube_position_z, resolution, terrain_settings) {
+        const val2 = +chunk_depth;
+        const val3 = +chunk_tree_direction;
+        const val4 = +chunk_cube_position_x;
+        const val5 = +chunk_cube_position_y;
+        const val6 = +chunk_cube_position_z;
+        const val7 = +resolution;
         _assertClass(terrain_settings, TerrainSettings);
         var ptr0 = terrain_settings.__destroy_into_raw();
-        const ret = wasm.builddata_new(chunk_depth, chunk_tree_direction, chunk_cube_position_x, chunk_cube_position_y, chunk_cube_position_z, resolution, ptr0);
+        const ret = wasm.builddata_new(val2, val3, val4, val5, val6, val7, ptr0);
         this.__wbg_ptr = ret;
         BuildDataFinalization.register(this, this.__wbg_ptr, this);
         return this;
@@ -341,15 +347,25 @@ if (Symbol.dispose) TerrainSettings.prototype[Symbol.dispose] = TerrainSettings.
  */
 export function build_chunk_vertex_data(data, positions, indices, normals, scattered_points_buffer, scatter_per_square_meter) {
     _assertClass(data, BuildData);
-    var ptr0 = passArrayF32ToWasm0(positions, wasm.__wbindgen_malloc);
-    var len0 = WASM_VECTOR_LEN;
-    var ptr1 = passArray16ToWasm0(indices, wasm.__wbindgen_malloc);
-    var len1 = WASM_VECTOR_LEN;
-    var ptr2 = passArrayF32ToWasm0(normals, wasm.__wbindgen_malloc);
-    var len2 = WASM_VECTOR_LEN;
-    var ptr3 = passArrayF32ToWasm0(scattered_points_buffer, wasm.__wbindgen_malloc);
-    var len3 = WASM_VECTOR_LEN;
-    const ret = wasm.build_chunk_vertex_data(data.__wbg_ptr, ptr0, len0, positions, ptr1, len1, indices, ptr2, len2, normals, ptr3, len3, scattered_points_buffer, scatter_per_square_meter);
+    const val5 = +scatter_per_square_meter;
+    let ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3;
+    try {
+        ptr0 = passArrayF32ToWasm0(positions, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArray16ToWasm0(indices, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+        ptr2 = passArrayF32ToWasm0(normals, wasm.__wbindgen_malloc);
+        len2 = WASM_VECTOR_LEN;
+        ptr3 = passArrayF32ToWasm0(scattered_points_buffer, wasm.__wbindgen_malloc);
+        len3 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr3) { wasm.__wbindgen_free(ptr3, len3 * 4, 4); }
+        if (ptr2) { wasm.__wbindgen_free(ptr2, len2 * 4, 4); }
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 2, 2); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 4, 4); }
+        throw e;
+    }
+    const ret = wasm.build_chunk_vertex_data(data.__wbg_ptr, ptr0, len0, positions, ptr1, len1, indices, ptr2, len2, normals, ptr3, len3, scattered_points_buffer, val5);
     return ReturnData.__wrap(ret);
 }
 
@@ -371,15 +387,22 @@ export function clamp(x, min, max) {
  * * `heights` - A mutable reference to the buffer that will be filled with coordinate heights
  * * `scattered_points_buffer` - A mutable reference to the buffer that will be filled with scattered point positions and normals
  * @param {TerrainSettings} terrain_settings
- * @param {Float64Array} coordinates
+ * @param {Float64Array | number[]} coordinates
  * @param {Float32Array} heights
  */
 export function compute_heights(terrain_settings, coordinates, heights) {
     _assertClass(terrain_settings, TerrainSettings);
-    const ptr0 = passArrayF64ToWasm0(coordinates, wasm.__wbindgen_malloc);
-    const len0 = WASM_VECTOR_LEN;
-    var ptr1 = passArrayF32ToWasm0(heights, wasm.__wbindgen_malloc);
-    var len1 = WASM_VECTOR_LEN;
+    let ptr0, len0, ptr1, len1;
+    try {
+        ptr0 = passArrayF64ToWasm0(coordinates, wasm.__wbindgen_malloc);
+        len0 = WASM_VECTOR_LEN;
+        ptr1 = passArrayF32ToWasm0(heights, wasm.__wbindgen_malloc);
+        len1 = WASM_VECTOR_LEN;
+    } catch (e) {
+        if (ptr1) { wasm.__wbindgen_free(ptr1, len1 * 4, 4); }
+        if (ptr0) { wasm.__wbindgen_free(ptr0, len0 * 8, 8); }
+        throw e;
+    }
     wasm.compute_heights(terrain_settings.__wbg_ptr, ptr0, len0, ptr1, len1, heights);
 }
 
@@ -428,20 +451,19 @@ export function s_min(a, b, k) {
     const ret = wasm.s_min(a, b, k);
     return ret;
 }
-export function __wbg___wbindgen_copy_to_typed_array_c7f28e53671b41e8(arg0, arg1, arg2) {
+export function __wbg___wbindgen_copy_to_typed_array_680b191e71920dc1(arg0, arg1, arg2) {
     new Uint8Array(arg2.buffer, arg2.byteOffset, arg2.byteLength).set(getArrayU8FromWasm0(arg0, arg1));
 }
-export function __wbg___wbindgen_throw_bb96b2010945f0bc(arg0, arg1) {
+export function __wbg___wbindgen_throw_4c88d8bf264fd984(arg0, arg1) {
     throw new Error(getStringFromWasm0(arg0, arg1));
 }
 export function __wbindgen_init_externref_table() {
     const table = wasm.__wbindgen_externrefs;
-    const offset = table.grow(4);
     table.set(0, undefined);
-    table.set(offset + 0, undefined);
-    table.set(offset + 1, null);
-    table.set(offset + 2, true);
-    table.set(offset + 3, false);
+    table.set(1024, undefined);
+    table.set(1025, null);
+    table.set(1026, true);
+    table.set(1027, false);
 }
 const BuildDataFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
@@ -481,7 +503,8 @@ function getFloat64ArrayMemory0() {
 }
 
 function getStringFromWasm0(ptr, len) {
-    return decodeText(ptr >>> 0, len);
+    ptr = ptr >>> 0;
+    return decodeText(getUint8ArrayMemory0().subarray(ptr, ptr + len));
 }
 
 let cachedUint16ArrayMemory0 = null;
@@ -521,18 +544,18 @@ function passArrayF64ToWasm0(arg, malloc) {
     return ptr;
 }
 
-let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true });
+let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
 cachedTextDecoder.decode();
 const MAX_SAFARI_DECODE_BYTES = 2146435072;
 let numBytesDecoded = 0;
-function decodeText(ptr, len) {
-    numBytesDecoded += len;
+function decodeText(bytes) {
+    numBytesDecoded += bytes.length;
     if (numBytesDecoded >= MAX_SAFARI_DECODE_BYTES) {
-        cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true, fatal: true });
+        cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });
         cachedTextDecoder.decode();
-        numBytesDecoded = len;
+        numBytesDecoded = bytes.length;
     }
-    return cachedTextDecoder.decode(getUint8ArrayMemory0().subarray(ptr, ptr + len));
+    return cachedTextDecoder.decode(bytes);
 }
 
 let WASM_VECTOR_LEN = 0;

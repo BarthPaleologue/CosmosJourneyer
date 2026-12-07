@@ -39,7 +39,7 @@ jobs:
                   python-version: "3.13"
 
             - name: Install pinned Ansible tooling
-              run: python -m pip install ansible-core==2.19.12
+              run: python -m pip install ansible-core==2.22.1
 
             - name: Install pinned Ansible collections
               run: ansible-galaxy collection install --requirements-file requirements.yml
