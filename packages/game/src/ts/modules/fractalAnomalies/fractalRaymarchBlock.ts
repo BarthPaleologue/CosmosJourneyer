@@ -41,7 +41,7 @@ import raymarch from "./shaders/raymarch.glsl";
 export type FractalAnimation = { elapsedSeconds: number };
 
 /** Shares a distance-estimator intersection between color and depth graphs. */
-// eslint-disable-next-line cosmos/no-class-inheritance -- Babylon drives custom blocks through NodeMaterialBlock lifecycle and protected build hooks.
+// eslint-disable-next-line cosmos/composition-over-inheritance -- Babylon drives custom blocks through NodeMaterialBlock lifecycle and protected build hooks.
 export class FractalRaymarchBlock extends NodeMaterialBlock {
     readonly worldPosition = new NodeMaterialConnectionPoint("worldPosition", this, Direction.Input);
     readonly viewProjection = new NodeMaterialConnectionPoint("viewProjection", this, Direction.Input);
@@ -77,7 +77,7 @@ export class FractalRaymarchBlock extends NodeMaterialBlock {
         defines.setValue("IS_NDC_HALF_ZRANGE", material.getScene().getEngine().isNDCHalfZRange, true);
     }
 
-    // eslint-disable-next-line cosmos/no-undefined-required-parameters -- Babylon also calls bind without a mesh; the override must preserve that lifecycle contract.
+    // eslint-disable-next-line cosmos/explicit-function-contracts -- Babylon also calls bind without a mesh; the override must preserve that lifecycle contract.
     override bind(effect: Effect, material: NodeMaterial, mesh: Mesh | undefined): void {
         const scene = material.getScene();
         const camera = scene.activeCamera;

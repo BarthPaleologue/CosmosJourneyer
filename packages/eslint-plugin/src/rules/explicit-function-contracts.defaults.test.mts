@@ -1,15 +1,20 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-default-parameters.mts";
+import rule from "./explicit-function-contracts.mts";
 
-const ruleTester = new RuleTester();
+const ruleTester = new RuleTester({
+    languageOptions: {
+        parserOptions: {
+            projectService: { allowDefaultProject: ["*.ts"] },
+            tsconfigRootDir: import.meta.dirname,
+        },
+    },
+});
 
-ruleTester.run("no-default-parameters", rule, {
+ruleTester.run("explicit-function-contracts (defaults)", rule, {
     valid: [
         "function foo(x: number) {}",
-        "function foo(x?: number) {}",
         "const foo = (x: number) => x;",
-        "const foo = (x?: number) => x;",
         "function foo({ a, b }: Options) {}",
         "function foo([a, b]: Array<number>) {}",
         "function foo(...rest: Array<number>) {}",
@@ -32,81 +37,89 @@ ruleTester.run("no-default-parameters", rule, {
     ],
     invalid: [
         {
+            code: "const foo = (x?: number) => x;",
+            errors: [{ messageId: "optionalParameter", data: { paramName: "x" } }],
+        },
+        {
+            code: "function foo(x?: number) {}",
+            errors: [{ messageId: "optionalParameter", data: { paramName: "x" } }],
+        },
+        {
             code: "function foo(x = 1) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "function foo(x: number = 1) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "const foo = (x = 1) => x;",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "function foo(a: string, b = 2) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "function foo(a = 1, b = 2) {}",
-            errors: [{ messageId: "noDefaultParameter" }, { messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }, { messageId: "parameterDefault" }],
         },
         {
             code: "function foo({ a = 1 }: Options) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "function foo({ a } = {}) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "function foo([a = 1]: Array<number>) {}",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "const foo = ({ a = 1 }: Options) => a;",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "class Foo { constructor(private x = 5) {} }",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "class Foo { method(x = 1) {} }",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "class Foo { set value(x = 1) {} }",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "const obj = { method(x = 1) {} };",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "array.map((item = 0) => item);",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             // The default of the outer parameter and the default of the nested callback are both reported.
             code: "function foo(cb = (x = 1) => x) {}",
-            errors: [{ messageId: "noDefaultParameter" }, { messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }, { messageId: "parameterDefault" }],
         },
         {
             code: "type F = (x = 1) => void;",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "interface I { m(x = 1): void }",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "type C = new (x = 1) => Foo;",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
         {
             code: "declare function foo(x = 1): void;",
-            errors: [{ messageId: "noDefaultParameter" }],
+            errors: [{ messageId: "parameterDefault" }],
         },
     ],
 });

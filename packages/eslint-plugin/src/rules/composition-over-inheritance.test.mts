@@ -1,10 +1,10 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-class-inheritance.mts";
+import rule from "./composition-over-inheritance.mts";
 
 const ruleTester = new RuleTester();
 
-ruleTester.run("no-class-inheritance", rule, {
+ruleTester.run("composition-over-inheritance", rule, {
     valid: [
         "class Foo {}",
         "const Foo = class {};",
@@ -16,27 +16,27 @@ ruleTester.run("no-class-inheritance", rule, {
     invalid: [
         {
             code: "class Foo extends Bar {}",
-            errors: [{ messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }],
         },
         {
             code: "const Foo = class extends Bar {};",
-            errors: [{ messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }],
         },
         {
             code: "class Foo extends ns.Bar {}",
-            errors: [{ messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }],
         },
         {
             code: "class Foo extends getBase() {}",
-            errors: [{ messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }],
         },
         {
             code: "class Foo extends Bar implements Baz {}",
-            errors: [{ messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }],
         },
         {
             code: "class Foo extends Bar {}\nclass Baz extends Qux {}",
-            errors: [{ messageId: "noClassInheritance" }, { messageId: "noClassInheritance" }],
+            errors: [{ messageId: "implementationInheritance" }, { messageId: "implementationInheritance" }],
         },
     ],
 });

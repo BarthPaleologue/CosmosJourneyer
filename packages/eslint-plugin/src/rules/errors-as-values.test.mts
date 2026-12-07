@@ -1,10 +1,10 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-promise-reject.mts";
+import rule from "./errors-as-values.mts";
 
 const ruleTester = new RuleTester();
 
-ruleTester.run("no-promise-reject", rule, {
+ruleTester.run("errors-as-values", rule, {
     valid: [
         "Promise.resolve(1);",
         "const promise = { reject: () => undefined }; promise.reject();",
@@ -20,31 +20,31 @@ ruleTester.run("no-promise-reject", rule, {
     invalid: [
         {
             code: "Promise.reject();",
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: 'Promise.reject(new Error("nope"));',
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: "Promise?.reject();",
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: "Promise.reject?.();",
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: "Promise?.reject?.(new Error('nope'));",
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: "(Promise).reject();",
-            errors: [{ messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }],
         },
         {
             code: "Promise.reject(); Promise.reject();",
-            errors: [{ messageId: "noPromiseReject" }, { messageId: "noPromiseReject" }],
+            errors: [{ messageId: "promiseRejection" }, { messageId: "promiseRejection" }],
         },
     ],
 });

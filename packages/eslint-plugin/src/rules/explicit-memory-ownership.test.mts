@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-babylon-transform-assignment.mts";
+import rule from "./explicit-memory-ownership.mts";
 
 const gameRoot = fileURLToPath(new URL("../../../game/", import.meta.url));
 const filename = fileURLToPath(new URL("../../../game/babylon-eslint-probe.ts", import.meta.url));
@@ -23,7 +23,7 @@ const imports = `
     declare const other: Mesh;
 `;
 
-ruleTester.run("no-babylon-transform-assignment", rule, {
+ruleTester.run("explicit-memory-ownership", rule, {
     valid: [
         {
             filename,

@@ -32,7 +32,7 @@ export function createDevelopmentAutoUpdater(app: App, isDevelopment: boolean): 
     );
 }
 
-// eslint-disable-next-line cosmos/no-class-inheritance -- dev mock must satisfy the EventEmitter-based AutoUpdaterClient contract
+// eslint-disable-next-line cosmos/composition-over-inheritance -- dev mock must satisfy the EventEmitter-based AutoUpdaterClient contract
 export class MockAutoUpdaterClient extends EventEmitter implements AutoUpdaterClient {
     public autoDownload = false;
     public autoInstallOnAppQuit = false;
