@@ -85,7 +85,7 @@ export function clamp(x: number, min: number, max: number): number;
  * * `heights` - A mutable reference to the buffer that will be filled with coordinate heights
  * * `scattered_points_buffer` - A mutable reference to the buffer that will be filled with scattered point positions and normals
  */
-export function compute_heights(terrain_settings: TerrainSettings, coordinates: Float64Array, heights: Float32Array): void;
+export function compute_heights(terrain_settings: TerrainSettings, coordinates: Float64Array | number[], heights: Float32Array): void;
 
 export function gcd(a: number, b: number): number;
 

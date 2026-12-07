@@ -32,7 +32,7 @@
     ],
     "type": "module",
     "scripts": {
-        "build": "pnpm -r build",
+        "build": "pnpm -r --filter \"!@cosmos-journeyer/desktop-electron\" build && pnpm build:desktop",
         "build:channel-packer": "pnpm --filter @cosmos-journeyer/channel-packer build",
         "build:desktop": "pnpm --filter @cosmos-journeyer/desktop-electron build",
         "build:game": "pnpm --filter @cosmos-journeyer/game build",
@@ -62,7 +62,7 @@
         "eslint-plugin-jsdoc": "catalog:",
         "husky": "9.1.7",
         "jiti": "catalog:",
-        "lint-staged": "17.6.3",
+        "lint-staged": "17.7.0",
         "oxfmt": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:"

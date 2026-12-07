@@ -30,7 +30,7 @@ jobs:
                   python-version: "3.13"
 
             - name: Install pinned Ansible tooling
-              run: python -m pip install ansible-core==2.19.12 ansible-lint==26.8.0
+              run: python -m pip install ansible-core==2.22.1 ansible-lint==26.11.1
 
             - name: Install pinned Ansible collections
               working-directory: infra/production-vps
