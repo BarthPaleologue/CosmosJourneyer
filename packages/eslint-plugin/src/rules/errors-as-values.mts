@@ -4,18 +4,19 @@ import type { TSESTree } from "@typescript-eslint/utils";
 import { createRule } from "../utils/create-rule.mts";
 
 /**
- * Creates the rule that forbids calling `Promise.reject()`.
+ * Keeps recoverable failures visible in function contracts.
  */
 export default createRule({
-    name: "no-promise-reject",
+    name: "errors-as-values",
     meta: {
         type: "problem",
         docs: {
-            description: "Disallow calls to Promise.reject().",
+            description: "Represent recoverable failures explicitly in function contracts.",
         },
         schema: [],
         messages: {
-            noPromiseReject: "Using Promise.reject() is not allowed. Consider using Promise<Result> instead.",
+            promiseRejection:
+                "Promise.reject() sends failure through exceptional control flow. If callers can recover, express the failure in the return contract with Promise<Result<T, E>> or Promise<T | undefined>.",
         },
     },
     create(context) {
@@ -25,7 +26,7 @@ export default createRule({
                     return;
                 }
 
-                context.report({ node, messageId: "noPromiseReject" });
+                context.report({ node, messageId: "promiseRejection" });
             },
         };
     },

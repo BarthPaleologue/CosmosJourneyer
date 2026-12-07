@@ -20,7 +20,9 @@ Make sure you read and understand the root level `.md` files. Other `.md` files 
 
 ## Engineering Principles
 
-The principles below cover rules that cannot be checked automatically by the linter. They complement the rules already enforced by the linter.
+Engineering principles express the project's architectural intent. The compiler and linter enforce the aspects they can check automatically. Human and AI contributors exercise judgment for the rest and must respect each principle even when the tools report no violation.
+
+Address the cause of architectural lint diagnostics. Avoid equivalent syntax, unnecessary wrappers, weakened types, and unjustified suppressions as ways to silence them. Use the ESLint plugin README and its linked principle documentation as the authoritative references for its enforcement philosophy. [ESLint plugin README](packages/eslint-plugin/README.md)
 
 - **Composition over inheritance**: prefer interface-based composition (see `Transformable`) or discriminated unions. Inheritance hierarchies are discouraged (Rationale: inheritance is a trap that makes code harder to refactor when requirements inevitably change).
 
@@ -40,7 +42,7 @@ The principles below cover rules that cannot be checked automatically by the lin
 
 - **Git LFS for large assets**: use Git LFS for large binary assets (e.g., textures, models). (Rationale: Git LFS helps keep the repo size manageable and improves performance.)
 
-- **Treat error as values**: prefer returning `Result<T, E>` or `T | undefined` instead of throwing exceptions. (Rationale: treating errors as values makes error handling more explicit and avoids crashing the game.)
+- **Treat errors as values**: express recoverable failures with `Result<T, E>`, `Promise<Result<T, E>>`, or `T | undefined` where appropriate. (Rationale: treating errors as values makes error handling more explicit and avoids crashing the game.)
 
 ## Development Workflow
 

@@ -1,10 +1,10 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-string-in.mts";
+import rule from "./trust-domain-types.mts";
 
 const ruleTester = new RuleTester();
 
-ruleTester.run("no-string-in", rule, {
+ruleTester.run("trust-domain-types (property probing)", rule, {
     valid: [
         "const has = key in obj;",
         "const has = 0 in arr;",
@@ -17,19 +17,19 @@ ruleTester.run("no-string-in", rule, {
     invalid: [
         {
             code: 'if ("name" in target) { console.log(target.name); }',
-            errors: [{ messageId: "noStringIn" }],
+            errors: [{ messageId: "stringKeyProbe" }],
         },
         {
             code: 'const has = "connectTo" in value;',
-            errors: [{ messageId: "noStringIn" }],
+            errors: [{ messageId: "stringKeyProbe" }],
         },
         {
             code: 'return "storage" in navigator && "getDirectory" in navigator.storage;',
-            errors: [{ messageId: "noStringIn" }, { messageId: "noStringIn" }],
+            errors: [{ messageId: "stringKeyProbe" }, { messageId: "stringKeyProbe" }],
         },
         {
             code: 'const segments = mirror !== null && "thinInstanceCount" in mirror ? mirror.thinInstanceCount : 0;',
-            errors: [{ messageId: "noStringIn" }],
+            errors: [{ messageId: "stringKeyProbe" }],
         },
     ],
 });

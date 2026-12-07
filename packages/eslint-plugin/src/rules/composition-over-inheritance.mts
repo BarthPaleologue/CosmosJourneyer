@@ -2,22 +2,20 @@ import type { TSESTree } from "@typescript-eslint/utils";
 
 import { createRule } from "../utils/create-rule.mts";
 
-type NoClassInheritanceMessageIds = "noClassInheritance";
-
 /**
- * Creates the rule that forbids class inheritance via `extends`.
+ * Keeps implementation dependencies explicit through composition.
  */
-export default createRule<[], NoClassInheritanceMessageIds>({
-    name: "no-class-inheritance",
+export default createRule({
+    name: "composition-over-inheritance",
     meta: {
         type: "problem",
         docs: {
-            description: "Disallow class inheritance via `extends`. Prefer composition over inheritance.",
+            description: "Prefer composition over implementation inheritance.",
         },
         schema: [],
         messages: {
-            noClassInheritance:
-                "Class inheritance via 'extends' is not allowed. Compose instead: hold an instance of the wrapped class in a private field and expose it through a getter (e.g. `get()`), or return it directly from a factory function.",
+            implementationInheritance:
+                "Class inheritance via extends couples implementations. Consider an interface with composition or delegation, or use a factory when setup is the only shared responsibility.",
         },
     },
     create(context) {
@@ -35,7 +33,7 @@ export default createRule<[], NoClassInheritanceMessageIds>({
                 return;
             }
 
-            context.report({ node: node.superClass, messageId: "noClassInheritance" });
+            context.report({ node: node.superClass, messageId: "implementationInheritance" });
         }
     },
 });

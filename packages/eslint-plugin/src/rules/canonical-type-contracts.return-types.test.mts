@@ -1,10 +1,10 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-return-type.mts";
+import rule from "./canonical-type-contracts.mts";
 
 const ruleTester = new RuleTester();
 
-ruleTester.run("no-return-type", rule, {
+ruleTester.run("canonical-type-contracts (return types)", rule, {
     valid: [
         "type Reading = { value: number }; declare function read(): Reading;",
         "type Reading = External.ReturnType;",
@@ -14,23 +14,23 @@ ruleTester.run("no-return-type", rule, {
     invalid: [
         {
             code: "type Reading = ReturnType<typeof read>;",
-            errors: [{ messageId: "noReturnType" }],
+            errors: [{ messageId: "derivedReturnType" }],
         },
         {
             code: "class Sensor { reading: Readonly<ReturnType<typeof read>>; }",
-            errors: [{ messageId: "noReturnType" }],
+            errors: [{ messageId: "derivedReturnType" }],
         },
         {
             code: "type Reading = globalThis.ReturnType<typeof read>;",
-            errors: [{ messageId: "noReturnType" }],
+            errors: [{ messageId: "derivedReturnType" }],
         },
         {
             code: "interface Reading extends ReturnType<typeof read> {}",
-            errors: [{ messageId: "noReturnType" }],
+            errors: [{ messageId: "derivedReturnType" }],
         },
         {
             code: "class Reading implements globalThis.ReturnType<typeof read> {}",
-            errors: [{ messageId: "noReturnType" }],
+            errors: [{ messageId: "derivedReturnType" }],
         },
     ],
 });

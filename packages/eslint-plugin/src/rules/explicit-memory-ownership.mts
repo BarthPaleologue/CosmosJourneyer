@@ -6,17 +6,18 @@ import { createRule } from "../utils/create-rule.mts";
 
 /** Reports replacements of the mutable position and quaternion owned by Babylon transforms. */
 export default createRule({
-    name: "no-babylon-transform-assignment",
+    name: "explicit-memory-ownership",
     meta: {
         type: "problem",
         docs: {
-            description: "Preserve the position and rotation quaternion owned by a Babylon.js TransformNode.",
+            description: "Preserve explicit ownership of mutable objects and resources.",
         },
         schema: [],
         messages: {
-            position: "Update the node's position in place with copyFrom(), set(), or a ToRef operation.",
+            position:
+                "Assigning Babylon TransformNode.position can share a mutable vector between owners. Preserve the node's ownership by updating its existing position in place.",
             rotationQuaternion:
-                "Initialize with rotationQuaternion ??= Quaternion.Identity(), then update the quaternion in place.",
+                "Assigning Babylon TransformNode.rotationQuaternion can share a mutable quaternion between owners. Initialize an absent quaternion with ??= Quaternion.Identity(), then update the node's value in place.",
         },
     },
     create(context) {

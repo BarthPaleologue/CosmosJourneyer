@@ -1,10 +1,10 @@
 import { RuleTester } from "@typescript-eslint/rule-tester";
 
-import rule from "./no-type-guards.mts";
+import rule from "./trust-domain-types.mts";
 
 const ruleTester = new RuleTester();
 
-ruleTester.run("no-type-guards", rule, {
+ruleTester.run("trust-domain-types (type predicates)", rule, {
     valid: [
         'function isString(value: unknown): boolean { return typeof value === "string"; }',
         'const isString = (value: unknown): boolean => typeof value === "string";',
@@ -19,32 +19,39 @@ ruleTester.run("no-type-guards", rule, {
     ],
     invalid: [
         {
+            code: 'function isNamed(value: object): value is Named { return "name" in value; }',
+            errors: [
+                { messageId: "handwrittenPredicate", data: { paramName: "value" } },
+                { messageId: "stringKeyProbe" },
+            ],
+        },
+        {
             code: 'function isString(value: unknown): value is string { return typeof value === "string"; }',
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "value" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "value" } }],
         },
         {
             code: "const isNonEmpty = (arr: ReadonlyArray<number>): arr is [number, ...number[]] => arr.length > 0;",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "arr" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "arr" } }],
         },
         {
             code: "rows.filter((star): star is Star => star !== undefined);",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "star" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "star" } }],
         },
         {
             code: "class Foo { isBar(value: unknown): value is Bar { return value instanceof Bar; } }",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "value" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "value" } }],
         },
         {
             code: "interface Service { isReady(state: unknown): state is Ready; }",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "state" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "state" } }],
         },
         {
             code: "type Guard = (value: unknown) => value is string;",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "value" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "value" } }],
         },
         {
             code: "function overloaded(value: unknown): value is string; function overloaded(value: unknown): boolean { return true; }",
-            errors: [{ messageId: "noTypeGuard", data: { paramName: "value" } }],
+            errors: [{ messageId: "handwrittenPredicate", data: { paramName: "value" } }],
         },
     ],
 });

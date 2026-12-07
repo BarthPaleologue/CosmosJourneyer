@@ -1,7 +1,7 @@
 import { expect } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-// eslint-disable-next-line cosmos/no-return-type -- Playwright declares the locator screenshot options inline in the matcher signature.
+// eslint-disable-next-line cosmos/canonical-type-contracts -- Playwright declares the locator screenshot options inline in the matcher signature.
 type ScreenshotOptions = Parameters<ReturnType<typeof expect<Locator>>["toHaveScreenshot"]>[0];
 
 /**
