@@ -73,7 +73,6 @@ import { createTelluricPlanetScene } from "./telluricPlanet";
 import { createThrusterExhaustScene } from "./thrusterExhaust";
 import { createTriPlanarNormalScene } from "./triPlanarNormal";
 import { createTutorialScene } from "./tutorial";
-import { createXrScene } from "./xr";
 
 export class PlaygroundRegistry {
     private readonly map = new Map<
@@ -87,7 +86,6 @@ export class PlaygroundRegistry {
         ["spaceStation", createSpaceStationScene],
         ["spaceTelescope", createSpaceTelescopeScene],
         ["spaceStationUI", createSpaceStationUIScene],
-        ["xr", createXrScene],
         ["flightDemo", createFlightDemoScene],
         ["neutronStar", createNeutronStarScene],
         ["character", createCharacterDemoScene],
