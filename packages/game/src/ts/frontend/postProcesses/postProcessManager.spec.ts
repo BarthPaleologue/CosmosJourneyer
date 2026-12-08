@@ -17,16 +17,20 @@
 
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
+import { seconds } from "@cosmos-journeyer/physics";
+import { generateBlackHoleModel } from "@cosmos-journeyer/universe-generation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DepthRendererManager } from "../helpers/depthRendererManager";
+import { BlackHole } from "../universe/stellarObjects/blackHole/blackHole";
 import { PostProcessManager } from "./postProcessManager";
 
-describe("PostProcessManager lens flare lifecycle", () => {
+describe("PostProcessManager", () => {
     let engine: NullEngine;
     let scene: Scene;
     let pilot: FreeCamera;
@@ -50,7 +54,7 @@ describe("PostProcessManager lens flare lifecycle", () => {
         engine.dispose();
     });
 
-    it("keeps one shared pass across empty and loaded star systems", async () => {
+    it("keeps one shared lens flare pass across empty and loaded star systems", async () => {
         const flarePasses = (camera: FreeCamera) => camera._postProcesses.filter((pass) => pass?.name === "lensFlare");
         const [flare] = flarePasses(pilot);
         if (flare === undefined || flare === null) {
@@ -99,5 +103,42 @@ describe("PostProcessManager lens flare lifecycle", () => {
         expect(flare.getEffect()).toBe(effect);
         flare.onApplyObservable.notifyObservers(effect);
         expect(setInt).toHaveBeenLastCalledWith("visibleSourceCount", 1);
+    });
+
+    it("keeps image processing after the celestial passes when the camera changes their order", () => {
+        const background = new CubeTexture("", scene);
+        const left = new BlackHole(generateBlackHoleModel("left", 42, "left", []), background, scene);
+        const right = new BlackHole(generateBlackHoleModel("right", 42, "right", []), background, scene);
+        const offset = left.getBoundingRadius() * 20;
+        left.getTransform().position.set(-offset, 0, offset * 2);
+        right.getTransform().position.set(offset, 0, offset * 2);
+
+        scene.activeCamera = pilot;
+        pilot.position.x = -offset;
+        pilot.getViewMatrix(true);
+        manager.addCelestialBodies([left, right], { getLights: () => [], getLensFlareSources: () => [] }, []);
+
+        const imageProcessingPasses = [
+            "highlights",
+            "horizontal blur",
+            "vertical blur",
+            "bloomMerge",
+            "lensFlare",
+            "colorCorrection",
+            "fxaa",
+        ];
+        const passNames = (camera: FreeCamera) =>
+            camera._postProcesses.filter((pass) => pass !== null).map((pass) => pass.name);
+        for (const camera of [pilot, observer]) {
+            expect(passNames(camera)).toEqual(["SphereShadowsPostProcess", "right", "left", ...imageProcessingPasses]);
+        }
+
+        pilot.position.x = offset;
+        pilot.getViewMatrix(true);
+        manager.update(seconds(0));
+
+        for (const camera of [pilot, observer]) {
+            expect(passNames(camera)).toEqual(["SphereShadowsPostProcess", "left", "right", ...imageProcessingPasses]);
+        }
     });
 });

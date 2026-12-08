@@ -29,6 +29,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { FoilMaterial } from "@/frontend/assets/materials/foil";
 import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment";
 import { loadFoilTextures } from "@/frontend/assets/textures/materials/foil";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 import { SpaceTelescope } from "@/modules/spaceTelescopes/spaceTelescope";
 import { createSpaceTelescopeModel } from "@/modules/spaceTelescopes/spaceTelescopeModel";
@@ -86,5 +87,7 @@ export async function createSpaceTelescopeScene(
             texture.dispose();
         }
     });
+    attachImageProcessingPipeline(scene, [camera]);
+
     return scene;
 }

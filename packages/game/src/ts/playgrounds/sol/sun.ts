@@ -26,7 +26,7 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
-import { LensFlarePostProcess } from "@/frontend/postProcesses/lensFlarePostProcess";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { VolumetricLight } from "@/frontend/postProcesses/volumetricLight/volumetricLight";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
 import { Star } from "@/frontend/universe/stellarObjects/star/star";
@@ -77,12 +77,12 @@ export async function createSunScene(engine: AbstractEngine, progressMonitor: IL
     const volumetricLight = new VolumetricLight(sun.mesh, sun.volumetricLightUniforms, [starField.mesh], scene);
     camera.attachPostProcess(volumetricLight);
 
-    const lensFlare = new LensFlarePostProcess(
-        [{ transform: sun.getTransform(), boundingRadius: sun.getBoundingRadius(), color: sun.getEmissiveColor() }],
+    attachImageProcessingPipeline(scene, [camera], {
         depthRendererManager,
-        scene,
-    );
-    camera.attachPostProcess(lensFlare.get());
+        lensFlareSources: [
+            { transform: sun.getTransform(), boundingRadius: sun.getBoundingRadius(), color: sun.getEmissiveColor() },
+        ],
+    });
 
     scene.onBeforeRenderObservable.add(() => {
         const deltaSeconds = getDeltaSeconds(scene.getEngine());

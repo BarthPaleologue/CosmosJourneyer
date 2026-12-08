@@ -27,6 +27,7 @@ import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 import { GasPlanet } from "@/frontend/universe/planets/gasPlanet/gasPlanet";
@@ -111,6 +112,8 @@ export async function createSaturnScene(
 
         asteroidField?.update(camera.globalPosition, assets.objects.asteroids, deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     return scene;
 }

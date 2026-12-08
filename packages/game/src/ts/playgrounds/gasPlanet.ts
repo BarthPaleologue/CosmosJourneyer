@@ -27,6 +27,7 @@ import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { GasPlanet } from "@/frontend/universe/planets/gasPlanet/gasPlanet";
 
@@ -115,6 +116,8 @@ export async function createGasPlanetScene(
         controls.update(deltaSeconds);
         planet.updateMaterial([light], deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     return scene;
 }

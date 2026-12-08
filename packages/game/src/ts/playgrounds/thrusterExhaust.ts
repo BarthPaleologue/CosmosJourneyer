@@ -30,6 +30,7 @@ import { Scene } from "@babylonjs/core/scene";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { ThrusterExhaust } from "@/frontend/spaceship/thrusterExhaust";
 
 /**
@@ -196,6 +197,8 @@ export async function createThrusterExhaustScene(
     scene.onBeforeRenderObservable.add(() => {
         exhaust.update(getDeltaSeconds(engine));
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return Promise.resolve(scene);
 }

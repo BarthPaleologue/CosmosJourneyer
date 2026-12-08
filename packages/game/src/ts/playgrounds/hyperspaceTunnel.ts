@@ -26,7 +26,7 @@ import { HyperSpaceTunnel } from "@/frontend/assets/procedural/hyperSpaceTunnel"
 import { loadNoiseTextures } from "@/frontend/assets/textures/noises";
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
-import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 /**
  * @param engine - Rendering engine.
@@ -52,8 +52,7 @@ export async function createHyperspaceTunnelDemo(
 
     const hyperSpaceTunnel = new HyperSpaceTunnel(Axis.Z, scene, textures);
 
-    const colorCorrection = new ColorCorrection("colorCorrection", scene);
-    camera.attachPostProcess(colorCorrection.get());
+    attachImageProcessingPipeline(scene, [camera]);
 
     scene.onBeforeRenderObservable.add(() => {
         defaultControls.update(getDeltaSeconds(engine));
