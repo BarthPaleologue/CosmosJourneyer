@@ -160,7 +160,9 @@ describe("SpaceTelescope", () => {
         });
 
         it.each(["departure", "unloading"])("releases each native shape once on %s", (trigger) => {
+            // eslint-disable-next-line cosmos/test-observable-behavior -- Havok exposes no public shape inventory. Capture real allocations to cover container children whose lifetime is separate from the body.
             const allocate = vi.spyOn(plugin, "initShape");
+            // eslint-disable-next-line cosmos/test-observable-behavior -- Body disposal leaves native child shapes unobservable. Compare releases against real allocations to detect missing or repeated cleanup.
             const release = vi.spyOn(plugin, "disposeShape");
             telescope.update(Vector3.Zero());
 

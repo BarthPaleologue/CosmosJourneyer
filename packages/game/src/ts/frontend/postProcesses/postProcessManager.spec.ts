@@ -82,6 +82,7 @@ describe("PostProcessManager lens flare lifecycle", () => {
         await vi.waitFor(() => {
             expect(effect.isReady()).toBe(true);
         });
+        // eslint-disable-next-line cosmos/test-observable-behavior -- NullEngine has no GPU uniform readback. Observe the shader contract so a stale source count after reset cannot render ghost flares.
         const setInt = vi.spyOn(effect, "setInt");
         flare.onApplyObservable.notifyObservers(effect);
         expect(setInt).toHaveBeenLastCalledWith("visibleSourceCount", 2);

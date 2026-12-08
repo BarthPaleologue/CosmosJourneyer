@@ -26,6 +26,7 @@ Automated checks approximate principles. A violation is a reason to investigate 
 | [`cosmos/composition-over-inheritance`](./docs/rules/composition-over-inheritance.md) | Compose implementations through explicit interfaces and delegation.                 |
 | [`cosmos/errors-as-values`](./docs/rules/errors-as-values.md)                         | Represent recoverable failures in function contracts.                               |
 | [`cosmos/explicit-memory-ownership`](./docs/rules/explicit-memory-ownership.md)       | Keep ownership of mutable objects and resources explicit.                           |
+| [`cosmos/test-observable-behavior`](./docs/rules/test-observable-behavior.md)         | Test observable behavior through explicit contracts and valid construction.         |
 
 ## Configuration
 

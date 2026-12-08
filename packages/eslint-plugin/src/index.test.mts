@@ -17,6 +17,7 @@ void test("all preset enables every registered rule", () => {
             "errors-as-values",
             "explicit-function-contracts",
             "explicit-memory-ownership",
+            "test-observable-behavior",
             "trust-domain-types",
         ]),
     );

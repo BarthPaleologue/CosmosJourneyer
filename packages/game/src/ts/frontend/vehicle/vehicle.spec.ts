@@ -94,6 +94,7 @@ function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial
     const scene = new Scene(engine);
     const physics = new HavokPlugin(true, havok);
     scene.enablePhysics(Vector3.Zero(), physics);
+    // eslint-disable-next-line cosmos/test-observable-behavior -- Babylon's Havok target getter passes the entire handle array to WASM and throws. Observe submitted steering and drive targets while letting Havok apply them.
     const setMotorTarget = vi.spyOn(physics, "setAxisMotorTarget");
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
     frameMesh.position.set(30, 5, -20);

@@ -7,6 +7,7 @@ import { onTestFinished, vi } from "vitest";
  * @param engine Null renderer used by the scene.
  */
 export function enableTestDepthTextures(engine: NullEngine): void {
+    // eslint-disable-next-line cosmos/test-observable-behavior -- NullEngine provides no depth-stencil attachments. The real render-target lifecycle needs distinct handles to detect stale attachments during resize.
     const createDepthTexture = vi
         .spyOn(engine, "createDepthStencilTexture")
         .mockImplementation(() => new InternalTexture(engine, InternalTextureSource.DepthStencil));

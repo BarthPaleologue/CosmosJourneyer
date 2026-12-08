@@ -20,6 +20,7 @@ it("displays the camera's depth across camera changes and resizes, bypassing cam
     const applyExistingEffect = vi.fn();
     existingPostProcess.onApplyObservable.add(applyExistingEffect);
     const depthTextures: Array<InternalTexture | null> = [];
+    // eslint-disable-next-line cosmos/test-observable-behavior -- NullEngine cannot read back GPU bindings. Record the texture bound to the depth sampler to detect stale bindings after a camera switch or resize.
     vi.spyOn(engine, "setDepthStencilTexture").mockImplementation((_channel, _uniform, target) => {
         depthTextures.push(target?.depthStencilTexture ?? null);
     });

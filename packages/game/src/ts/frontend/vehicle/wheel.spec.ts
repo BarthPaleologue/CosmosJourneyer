@@ -110,6 +110,7 @@ describe("wheel geometry", () => {
 
 describe("wheel suspension constraints", () => {
     it("locks support pitch while retaining suspension travel, steering and independent wheel spin", () => {
+        // eslint-disable-next-line cosmos/test-observable-behavior -- Havok exposes no joint lookup by body. Observe the actual native registration to verify that both axles retain suspension and the unsteered axle cannot yaw.
         const addConstraint = vi.spyOn(HavokPlugin.prototype, "addConstraint");
         fixture = createWheels([
             { z: 2, steerable: true, powered: true },

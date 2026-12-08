@@ -5,6 +5,7 @@ import compositionOverInheritance from "./rules/composition-over-inheritance.mts
 import errorsAsValues from "./rules/errors-as-values.mts";
 import explicitFunctionContracts from "./rules/explicit-function-contracts.mts";
 import explicitMemoryOwnership from "./rules/explicit-memory-ownership.mts";
+import testObservableBehavior from "./rules/test-observable-behavior.mts";
 import trustDomainTypes from "./rules/trust-domain-types.mts";
 
 type RuleDefinitions = NonNullable<TSESLint.FlatConfig.Plugin["rules"]>;
@@ -22,6 +23,7 @@ const rules = {
     "errors-as-values": errorsAsValues,
     "explicit-function-contracts": explicitFunctionContracts,
     "explicit-memory-ownership": explicitMemoryOwnership,
+    "test-observable-behavior": testObservableBehavior,
     "trust-domain-types": trustDomainTypes,
 } satisfies RuleDefinitions;
 
