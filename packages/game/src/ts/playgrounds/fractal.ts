@@ -27,6 +27,7 @@ import {
 
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
@@ -123,6 +124,7 @@ export async function createFractalScene(engine: AbstractEngine): Promise<Scene>
 
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0.05, 0.05, 0.08, 1);
 
     const camera = new ArcRotateCamera("ArcRotateCamera", 0, 3.14 / 3, preview.cameraRadius, Vector3.Zero(), scene);
     camera.attachControl();
@@ -152,5 +154,6 @@ export async function createFractalScene(engine: AbstractEngine): Promise<Scene>
         anomaly.dispose();
     });
 
+    attachImageProcessingPipeline(scene, [camera]);
     return Promise.resolve(scene);
 }
