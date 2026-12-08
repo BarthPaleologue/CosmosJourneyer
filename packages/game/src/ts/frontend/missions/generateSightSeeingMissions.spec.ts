@@ -1,20 +1,15 @@
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { lightYears } from "@cosmos-journeyer/physics";
 import { generateMandelbulbModel } from "@cosmos-journeyer/universe-generation";
 import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
-import { getNeighborStarSystemCoordinates } from "@/frontend/helpers/getNeighborStarSystems";
 import { Player } from "@/frontend/player/player";
 
 import { generateSightseeingMissions } from "./generateSightSeeingMissions";
-
-vi.mock("@/frontend/helpers/getNeighborStarSystems", () => ({ getNeighborStarSystemCoordinates: vi.fn() }));
 
 describe("station mission generation by universe ID", () => {
     let backend: UniverseBackend;
@@ -31,13 +26,9 @@ describe("station mission generation by universe ID", () => {
         );
         backend.registerAuthoredSystem(system);
         backend.registerAuthoredSystem(neighbor);
-        vi.mocked(getNeighborStarSystemCoordinates).mockReturnValue([
-            { coordinates: neighbor.coordinates, position: new Vector3(1, 0, 0), distance: lightYears(1) },
-        ]);
         player = Player.Default(backend);
         stationId = { systemCoordinates: system.coordinates, idInSystem: "module-station" };
     });
-    afterEach(() => vi.restoreAllMocks());
 
     /**
      * @param id Station offering the missions.
@@ -90,8 +81,12 @@ describe("station mission generation by universe ID", () => {
     });
 
     it("returns an error when the station system cannot be resolved", () => {
-        vi.spyOn(backend, "getSystemContentModelAt").mockReturnValue(null);
-        const result = generateSightseeingMissions(stationId, backend, player, timestamp);
+        const unknownStation = {
+            ...stationId,
+            systemCoordinates: { ...stationId.systemCoordinates, starSectorX: 12345 },
+        };
+        expect(backend.getSystemContentModelAt(unknownStation.systemCoordinates)).toBeNull();
+        const result = generateSightseeingMissions(unknownStation, backend, player, timestamp);
         expect(result.success).toBe(false);
         if (!result.success) {
             expect(result.error.message).toContain(stationId.idInSystem);

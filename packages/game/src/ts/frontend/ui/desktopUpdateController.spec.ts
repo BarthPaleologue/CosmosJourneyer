@@ -1,9 +1,9 @@
-// @vitest-environment jsdom
-
 import type { TFunction } from "i18next";
+// @vitest-environment jsdom
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
+import { installTestDialogSupport } from "@/frontend/test/dialog";
 
 import type { DesktopUpdateApi, DesktopUpdateState } from "@/utils/desktopUpdateApi";
 
@@ -48,14 +48,7 @@ describe("DesktopUpdateController", () => {
         t = (await I18n.New()).getT();
     });
 
-    beforeEach(() => {
-        HTMLDialogElement.prototype.showModal = function showModal(): void {
-            this.setAttribute("open", "");
-        };
-        HTMLDialogElement.prototype.close = function close(): void {
-            this.removeAttribute("open");
-        };
-    });
+    beforeEach(installTestDialogSupport);
 
     afterEach(() => {
         document.body.replaceChildren();

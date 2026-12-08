@@ -32,11 +32,13 @@ import { generateSpaceStationModel } from "./proceduralGeneration/spaceStationMo
 
 describe("orbital facilities module", () => {
     let backend: UniverseBackend;
+    let entities: SystemEntityBackend;
     let processors: SystemEntityProcessors;
     let info: StarMapSystemInfoRegistry;
     let i18n: I18n;
     beforeEach(async () => {
-        backend = new UniverseBackend(new SystemEntityBackend());
+        entities = new SystemEntityBackend();
+        backend = new UniverseBackend(entities);
         processors = new SystemEntityProcessors();
         info = new StarMapSystemInfoRegistry();
         i18n = await I18n.New();
@@ -104,14 +106,9 @@ describe("orbital facilities module", () => {
         { galacticPosition: { x: Settings.HUMAN_BUBBLE_RADIUS_LY, y: 0, z: 0 }, populated: false },
         { galacticPosition: { x: 10_000, y: 0, z: 0 }, populated: false },
     ])("uses the resolved position $galacticPosition for the human bubble", ({ galacticPosition, populated }) => {
-        const coordinates = backend.getSystemCoordinatesInStarSector(0, 0, 0)[0];
-        if (coordinates === undefined) {
-            throw new Error("Expected a generated system");
-        }
-        vi.spyOn(backend, "getSystemGalacticPosition").mockReturnValue(galacticPosition);
-        const content = backend.getSystemContentModelAt(coordinates);
-        expect(content).not.toBeNull();
-        expect((content?.entities.length ?? 0) > 0).toBe(populated);
+        const system = getVestaModel().starSystem;
+        const facilities = entities.getModels({ system, galacticPosition, origin: "procedural" });
+        expect(facilities.length > 0).toBe(populated);
     });
     it("keeps authored facilities without adding procedural installations", () => {
         const { starSystem, systemEntities } = getVestaModel();
