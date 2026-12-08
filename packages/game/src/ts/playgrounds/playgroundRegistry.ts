@@ -19,11 +19,6 @@ import type { AbstractEngine, Scene } from "@babylonjs/core";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 
-import { createJuliaSetScene } from "./anomalies/juliaSet";
-import { createMandelboxScene } from "./anomalies/mandelbox";
-import { createMandelbulbScene } from "./anomalies/mandelbulb";
-import { createMengerSpongeScene } from "./anomalies/mengerSponge";
-import { createSierpinskiScene } from "./anomalies/sierpinski";
 import { createAsteroidFieldScene } from "./asteroidField";
 import { createAtmosphericScatteringScene } from "./atmosphericScattering";
 import { createAuroraScene } from "./aurora";
@@ -37,6 +32,7 @@ import { createDebugAssetsScene } from "./debugAssets";
 import { createDefaultScene } from "./default";
 import { createFlightDemoScene } from "./flightDemo";
 import { createForestScene } from "./forest";
+import { createFractalScene } from "./fractal";
 import { createGasPlanetScene } from "./gasPlanet";
 import { createGrassScene } from "./grass";
 import { createGravitySystemScene } from "./gravitySystem";
@@ -95,11 +91,7 @@ export class PlaygroundRegistry {
         ["asteroidField", createAsteroidFieldScene],
         ["starSystemView", createStarSystemViewScene],
         ["rings", createRingsScene],
-        ["sierpinski", createSierpinskiScene],
-        ["mandelbox", createMandelboxScene],
-        ["mandelbulb", createMandelbulbScene],
-        ["juliaSet", createJuliaSetScene],
-        ["mengerSponge", createMengerSpongeScene],
+        ["fractal", createFractalScene],
         ["atmosphericScattering", createAtmosphericScatteringScene],
         ["darkKnight", createDarkKnightScene],
         ["blackHole", createBlackHoleScene],
