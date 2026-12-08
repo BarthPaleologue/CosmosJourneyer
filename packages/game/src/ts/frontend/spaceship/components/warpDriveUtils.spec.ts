@@ -5,7 +5,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { meters, metersPerSecond } from "@cosmos-journeyer/physics";
 import type { StarModel } from "@cosmos-journeyer/universe-model";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { getSunModel } from "@/backend/universe/customSystems/sol/sun";
 
@@ -90,8 +90,8 @@ describe("warp clearance near entity geometry", () => {
     });
     it.each([
         { height: 0, speed: 0, allowed: false },
-        { height: 30, speed: 200, allowed: false },
-        { height: 30, speed: 0, allowed: true },
+        { height: 1200, speed: 5000, allowed: false },
+        { height: 1200, speed: 0, allowed: true },
     ])("preserves orbital ring clearance at height $height and speed $speed", ({ height, speed, allowed }) => {
         const engine = new NullEngine();
         const scene = new Scene(engine);
@@ -108,17 +108,6 @@ describe("warp clearance near entity geometry", () => {
             createStarTextures(scene),
             scene,
         );
-        const asteroidField = planet.asteroidField;
-        if (asteroidField === null) {
-            throw new Error("Expected the ringed star to have an asteroid field");
-        }
-        vi.spyOn(asteroidField, "getRingVolume").mockReturnValue({
-            center: Vector3.Zero(),
-            normal: Vector3.Up(),
-            innerRadius: meters(200),
-            outerRadius: meters(300),
-            halfThickness: meters(10),
-        });
         const object: SpaceObject = {
             kind: "orbitalObject",
             object: planet,

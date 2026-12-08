@@ -21,18 +21,20 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Axis } from "@babylonjs/core/Maths/math.axis";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { Observable } from "@babylonjs/core/Misc/observable";
 import { PhysicsMotionType, PhysicsPrestepType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
-import { PhysicsBody } from "@babylonjs/core/Physics/v2/physicsBody";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
+import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { meters, seconds } from "@cosmos-journeyer/physics";
 import { createInstance } from "i18next";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { createTestRenderingAssets } from "@/frontend/test/renderingAssets";
+
+import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
 import { Settings } from "@/settings";
 
-import type { SpaceDots } from "../assets/procedural/spaceDots";
 import { SoundPlayerMock } from "../audio/soundPlayer";
 import { TtsMock } from "../audio/tts";
 import { FloatingOriginSystem } from "../helpers/floatingOriginSystem";
@@ -44,63 +46,35 @@ import type { ILandingPad } from "../universe/orbitalFacility/landingPadProvider
 import type { LandableFacility } from "../universe/systemObject";
 import { ShipControls } from "./shipControls";
 import { Spaceship } from "./spaceship";
-import type { SpaceshipInternals } from "./spaceshipInternals";
 
 const i18n = createInstance();
 void i18n.init({ lng: "en-US", resources: {} });
 const t = i18n.getFixedT("en-US");
 
-/**
- * The part of the Spaceship surface that ShipControls drives in these tests.
- * Class-typed members are narrowed to the members the controls actually call.
- */
-type SpaceshipStandIn = {
-    getTransform: Spaceship["getTransform"];
-    boundingExtent: Spaceship["boundingExtent"];
-    onFuelScoopStart: Spaceship["onFuelScoopStart"];
-    onFuelScoopEnd: Spaceship["onFuelScoopEnd"];
-    onLowFuelWarning: Spaceship["onLowFuelWarning"];
-    onLandingObservable: Spaceship["onLandingObservable"];
-    onPlanetaryLandingEngaged: Spaceship["onPlanetaryLandingEngaged"];
-    onLandingCancelled: Spaceship["onLandingCancelled"];
-    onTakeOff: Spaceship["onTakeOff"];
-    onAutoPilotEngaged: Spaceship["onAutoPilotEngaged"];
-    onWarpDriveDisabled: Spaceship["onWarpDriveDisabled"];
-    onWarpDriveEnabled: Spaceship["onWarpDriveEnabled"];
-    getInternals: () => { getWarpDrive: SpaceshipInternals["getWarpDrive"] };
-    isAutoPiloted: Spaceship["isAutoPiloted"];
-    isLanded: Spaceship["isLanded"];
-    isLanding: Spaceship["isLanding"];
-    getTargetLandingPad: Spaceship["getTargetLandingPad"];
-    engageLandingOnPad: Spaceship["engageLandingOnPad"];
-    spawnOnPad: Spaceship["spawnOnPad"];
-    cancelLanding: Spaceship["cancelLanding"];
-    takeOff: Spaceship["takeOff"];
-    spaceDots: { setSteering: SpaceDots["setSteering"] };
-    update: Spaceship["update"];
-    increaseMainEngineThrottle: Spaceship["increaseMainEngineThrottle"];
-    getThrottle: Spaceship["getThrottle"];
-    dispose: Spaceship["dispose"];
-};
-
-/**
- * Hands a stand-in to ShipControls' nominal Spaceship parameter: the prototype is aligned
- * with Spaceship first, so the instanceof guard below is a genuine runtime check.
- * @param standIn The typed stand-in to present as a Spaceship.
- * @returns The stand-in, narrowed to Spaceship by the runtime instanceof check.
- */
-function toSpaceship(standIn: SpaceshipStandIn): Spaceship {
-    Object.setPrototypeOf(standIn, Spaceship.prototype);
-    if (standIn instanceof Spaceship) {
-        return standIn;
-    }
-    throw new Error("Spaceship stand-in failed its instanceof check");
-}
-
 describe("ShipControls camera transforms", () => {
     const engine = new NullEngine();
     let scene: Scene;
     let controls: ShipControls;
+    let plugin: HavokPlugin;
+    let havok: HavokPhysicsWithBindings;
+
+    beforeAll(async () => {
+        havok = await createHavokForTests();
+    });
+
+    beforeEach(async () => {
+        scene = new Scene(engine);
+        plugin = new HavokPlugin(true, havok);
+        scene.enablePhysics(Vector3.Zero(), plugin);
+        const soundPlayer = new SoundPlayerMock();
+        const ship = await Spaceship.CreateDefault(
+            scene,
+            createTestRenderingAssets(scene),
+            soundPlayer,
+            getPhysicsEngineV2(scene),
+        );
+        controls = new ShipControls(ship, scene, soundPlayer, new TtsMock(), new NotificationManagerMock(), t);
+    });
 
     afterAll(() => {
         engine.dispose();
@@ -109,67 +83,11 @@ describe("ShipControls camera transforms", () => {
     afterEach(() => {
         controls.dispose(new SoundPlayerMock());
         scene.dispose();
-        vi.restoreAllMocks();
     });
-
-    /** @returns The ship transform controlled by the test fixture. */
-    function createControls(): TransformNode {
-        scene = new Scene(engine);
-        const ship = new TransformNode("ship", scene);
-        ensureRotationQuaternion(ship);
-        let targetLandingPad: ILandingPad | null = null;
-        const onLandingCancelled = new Observable<void>();
-        const spaceship: SpaceshipStandIn = {
-            getTransform: () => ship,
-            boundingExtent: Vector3.One(),
-            onFuelScoopStart: new Observable<void>(),
-            onFuelScoopEnd: new Observable<void>(),
-            onLowFuelWarning: new Observable<void>(),
-            onLandingObservable: new Observable<void>(),
-            onPlanetaryLandingEngaged: new Observable<void>(),
-            onLandingCancelled,
-            onTakeOff: new Observable<void>(),
-            onAutoPilotEngaged: new Observable<void>(),
-            onWarpDriveDisabled: new Observable<boolean>(),
-            onWarpDriveEnabled: new Observable<void>(),
-            getInternals: () => ({ getWarpDrive: () => null }),
-            isAutoPiloted: () => true,
-            isLanded: () => true,
-            isLanding: () => false,
-            getTargetLandingPad: () => targetLandingPad,
-            engageLandingOnPad: (pad: ILandingPad) => {
-                targetLandingPad = pad;
-            },
-            spawnOnPad: (pad: ILandingPad) => {
-                targetLandingPad = pad;
-            },
-            cancelLanding: () => {
-                targetLandingPad = null;
-                onLandingCancelled.notifyObservers();
-            },
-            takeOff: () => {
-                targetLandingPad = null;
-            },
-            spaceDots: { setSteering: vi.fn<SpaceDots["setSteering"]>() },
-            update: vi.fn<Spaceship["update"]>(),
-            increaseMainEngineThrottle: vi.fn<Spaceship["increaseMainEngineThrottle"]>(),
-            getThrottle: () => 0,
-            dispose: vi.fn<Spaceship["dispose"]>(),
-        };
-        controls = new ShipControls(
-            toSpaceship(spaceship),
-            scene,
-            new SoundPlayerMock(),
-            new TtsMock(),
-            new NotificationManagerMock(),
-            t,
-        );
-        return ship;
-    }
 
     for (const synchronize of ["update", "syncCameraTransform"] as const) {
         it.each([false, true])(`${synchronize} copies the world position (parented: %s)`, (parented) => {
-            const ship = createControls();
+            const ship = controls.getSpaceship().getTransform();
             if (parented) {
                 const parent = new TransformNode("parent", scene);
                 parent.position.set(1000, 2000, 3000);
@@ -180,6 +98,7 @@ describe("ShipControls camera transforms", () => {
             ship.position.set(200000, 20, 30);
             const rig = controls.thirdPersonCameraTransform;
             const ownedPosition = rig.position;
+            ship.computeWorldMatrix(true);
             const expectedPosition = ship.getAbsolutePosition().clone();
 
             controls[synchronize](seconds(0));
@@ -191,7 +110,7 @@ describe("ShipControls camera transforms", () => {
         });
 
         it(`${synchronize} prevents camera movement from modifying the ship position`, () => {
-            const ship = createControls();
+            const ship = controls.getSpaceship().getTransform();
             ship.position.set(200000, 20, 30);
             ship.computeWorldMatrix(true);
             controls[synchronize](seconds(0));
@@ -203,7 +122,7 @@ describe("ShipControls camera transforms", () => {
         });
 
         it(`${synchronize} keeps ship matrices valid when the camera rig is refreshed`, () => {
-            const ship = createControls();
+            const ship = controls.getSpaceship().getTransform();
             controls[synchronize](seconds(0));
             ship.computeWorldMatrix(true);
             ship.position.set(200000, 20, 30);
@@ -215,12 +134,9 @@ describe("ShipControls camera transforms", () => {
             expect(ship.getWorldMatrix().getTranslation().asArray()).toEqual([200000, 20, 30]);
         });
 
-        it(`${synchronize} follows Havok teleports and rebases across motion type changes`, async () => {
-            const ship = createControls();
-            const havok = await createHavokForTests();
-            const plugin = new HavokPlugin(true, havok);
-            scene.enablePhysics(Vector3.Zero(), plugin);
-            const body = new PhysicsBody(ship, PhysicsMotionType.ANIMATED, false, scene);
+        it(`${synchronize} follows Havok teleports and rebases across motion type changes`, () => {
+            const ship = controls.getSpaceship().getTransform();
+            const body = controls.getSpaceship().aggregate.body;
             body.disablePreStep = false;
             const nativeTransform = new TransformNode("nativeBodyProbe", scene);
             const origin = new FloatingOriginSystem(scene, 100000);
@@ -252,12 +168,12 @@ describe("ShipControls camera transforms", () => {
                     expect(body.disableSync).toBe(false);
                 }
             } finally {
-                body.dispose();
+                nativeTransform.dispose();
             }
         });
 
         it(`${synchronize} preserves ship and camera separation through successive rebases`, () => {
-            const ship = createControls();
+            const ship = controls.getSpaceship().getTransform();
             const origin = new FloatingOriginSystem(scene, 100000);
             const rig = controls.thirdPersonCameraTransform;
             for (const destination of [new Vector3(200000, 30, 40), new Vector3(-400000, 50, 60)]) {
@@ -281,7 +197,7 @@ describe("ShipControls camera transforms", () => {
     }
 
     it("synchronizes the third-person rig after a landing pad advances", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         const station = new TransformNode("station", scene);
         ensureRotationQuaternion(station);
         const bay = new TransformNode("bay", scene);
@@ -316,7 +232,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("preserves world-space rotation smoothing in the early camera update", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         controls.syncCameraTransform();
         const previousRigRotation = controls.thirdPersonCameraTransform.rotationQuaternion?.clone();
         if (previousRigRotation === undefined) {
@@ -345,7 +261,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("does not advance rotation smoothing during late position synchronization", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
         ensureRotationQuaternion(pad);
@@ -376,7 +292,6 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("does not advance FOV or camera preset animations during late position synchronization", () => {
-        createControls();
         controls.thirdPersonCamera.alpha = 0;
         controls.thirdPersonCamera.beta = 0.1;
         controls.thirdPersonCamera.radius = 10;
@@ -402,7 +317,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("keeps a parented ship coherent with its camera through floating-origin rebasing", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
         ensureRotationQuaternion(pad);
@@ -431,7 +346,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("synchronizes after a large single-frame displacement triggers a floating-origin rebase", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         const floatingOrigin = new FloatingOriginSystem(scene, Settings.FLOATING_ORIGIN_THRESHOLD);
         controls.syncCameraTransform();
         controls.update(seconds(1 / 60));
@@ -455,7 +370,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("synchronizes the camera across landing and take-off reparenting", () => {
-        const ship = createControls();
+        const ship = controls.getSpaceship().getTransform();
         const pad = new TransformNode("pad", scene);
         pad.position.set(500, 0, 0);
         ensureRotationQuaternion(pad);
@@ -502,9 +417,7 @@ describe("ShipControls camera transforms", () => {
     }
 
     it("reserves a module pad once and releases it at its owning facility after the closest facility changes", () => {
-        createControls();
         const ship = controls.getSpaceship();
-        vi.spyOn(ship, "isLanded").mockReturnValue(false);
         const facility = createFacility("module-station");
         const other = createFacility("other-station");
         controls.setClosestLandableFacility(facility);
@@ -528,8 +441,6 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("keeps a rejected landing request free of reservation state", () => {
-        createControls();
-        vi.spyOn(controls.getSpaceship(), "isLanded").mockReturnValue(false);
         const facility = createFacility("full-station");
         facility.getLandingPadProvider().handleLandingRequest({ minimumPadSize: LandingPadSize.SMALL });
         controls.setClosestLandableFacility(facility);
@@ -541,7 +452,6 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("releases a restored module reservation when the controls are reset", () => {
-        createControls();
         const facility = createFacility("module-station");
         const provider = facility.getLandingPadProvider();
         const pad = provider.handleLandingRequest({ minimumPadSize: LandingPadSize.SMALL });
@@ -559,9 +469,7 @@ describe("ShipControls camera transforms", () => {
     });
 
     it("releases the reserved pad when the ship cancels landing internally", () => {
-        createControls();
         const ship = controls.getSpaceship();
-        vi.spyOn(ship, "isLanded").mockReturnValue(false);
         const facility = createFacility("module-station");
         controls.setClosestLandableFacility(facility);
         controls.requestLanding();
