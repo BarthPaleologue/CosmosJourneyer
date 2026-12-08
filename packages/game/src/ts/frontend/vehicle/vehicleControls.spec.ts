@@ -26,7 +26,7 @@ import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
@@ -53,22 +53,21 @@ describe("VehicleControls", () => {
     it("releases input subscriptions with the scene while preserving live controls", () => {
         const disposedScene = new Scene(engine);
         const disposedControls = new VehicleControls(disposedScene);
-        const disposedSwitch = vi.spyOn(disposedControls, "switchToFirstPersonCamera");
+        expect(disposedControls.getActiveCamera().uniqueId).toBe(disposedControls.thirdPersonCamera.uniqueId);
         disposedScene.dispose();
 
         const liveScene = new Scene(engine);
         const liveControls = new VehicleControls(liveScene);
-        const liveSwitch = vi.spyOn(liveControls, "switchToFirstPersonCamera");
+        expect(liveControls.getActiveCamera().uniqueId).toBe(liveControls.thirdPersonCamera.uniqueId);
         VehicleInputs.setEnabled(true);
         try {
             window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyB" }));
             window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyB" }));
-            expect(disposedSwitch).not.toHaveBeenCalled();
-            expect(liveSwitch).toHaveBeenCalledOnce();
+            expect(disposedControls.getActiveCamera().uniqueId).toBe(disposedControls.thirdPersonCamera.uniqueId);
+            expect(liveControls.getActiveCamera().uniqueId).toBe(liveControls.firstPersonCamera.uniqueId);
         } finally {
             VehicleInputs.setEnabled(false);
             liveScene.dispose();
-            vi.restoreAllMocks();
         }
     });
 
