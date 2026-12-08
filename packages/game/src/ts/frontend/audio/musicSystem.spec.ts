@@ -1,181 +1,109 @@
-import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
-import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { Scene } from "@babylonjs/core/scene";
+import { SoundState } from "@babylonjs/core/AudioV2/soundState";
 import { seconds } from "@cosmos-journeyer/physics";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import type { Musics } from "@/frontend/assets/audio/musics";
-import { StarSystemView } from "@/frontend/starSystemView";
+import { MusicSystem, selectSoundtrack } from "./musicSystem";
+import type { SoundtrackSituation } from "./musicSystem";
 
-import { MusicSystem } from "./musicSystem";
+const inFlight: SoundtrackSituation = {
+    nearestBody: "star",
+    onFoot: false,
+    landed: false,
+    landingRequested: false,
+    warp: "disabled",
+    getNearbyMusic: () => [],
+};
 
-/**
- * Builds a fresh per-test object inheriting the class prototype, narrowed by a runtime
- * instanceof check so no type assertion is needed and the shared class prototype stays untouched.
- * @param fields State and method overrides placed on the fresh object.
- * @returns A per-test instance of the class, narrowed by a runtime instanceof check.
- */
-function createStarSystemView(fields: Record<string, unknown>): StarSystemView {
-    const candidate: unknown = Object.setPrototypeOf(fields, StarSystemView.prototype);
-    if (!(candidate instanceof StarSystemView)) {
-        throw new Error("unreachable: candidate inherits StarSystemView.prototype");
-    }
-
-    return candidate;
-}
-
-/**
- * @param fields State and method overrides placed on the fresh object.
- * @returns A per-test instance of the class, narrowed by a runtime instanceof check.
- * @see createStarSystemView
- */
-function createMusicSystem(fields: Record<string, unknown>): MusicSystem {
-    const candidate: unknown = Object.setPrototypeOf(fields, MusicSystem.prototype);
-    if (!(candidate instanceof MusicSystem)) {
-        throw new Error("unreachable: candidate inherits MusicSystem.prototype");
-    }
-
-    return candidate;
-}
-
-/** @returns Music selection inputs and spies without an audio device. */
-function createFixture() {
-    const engine = new NullEngine();
-    const scene = new Scene(engine);
-    onTestFinished(() => {
-        scene.dispose();
-        engine.dispose();
-    });
-    const transform = new TransformNode("transform", scene);
-    const musics = {
-        wandering: { name: "wandering" },
-        straussBlueDanube: { name: "straussBlueDanube" },
-        deepRelaxation: { name: "deepRelaxation" },
-        atlanteanTwilight: { name: "atlanteanTwilight" },
-        infinitePerspective: { name: "infinitePerspective" },
-        thatZenMoment: { name: "thatZenMoment" },
-        echoesOfTime: { name: "echoesOfTime" },
-        peaceOfMind: { name: "peaceOfMind" },
-        spacialWinds: { name: "spacialWinds" },
-        mesmerize: { name: "mesmerize" },
-        reawakening: { name: "reawakening" },
-        equatorialComplex: { name: "equatorialComplex" },
-        soaring: { name: "soaring" },
-    } satisfies Record<keyof Musics, { name: string }>;
-    const isLanded = vi.fn(() => false);
-    const isWarpEnabled = vi.fn(() => false);
-    const getTargetLandingPad = vi.fn<() => object | null>(() => null);
-    const nearestObject = {
-        model: { type: "star" },
-        getTransform: () => transform,
-        getBoundingRadius: () => 1,
-    };
-    const shipControls = { getTransform: () => transform };
-    const characterControls = { getTransform: () => transform };
-    const view = {
-        isLoadingSystem: () => false,
-        getSpaceshipControls: () => ({
-            getSpaceship: () => ({
-                isLanded,
-                getTargetLandingPad,
-                getInternals: () => ({
-                    getWarpDrive: () => ({ isEnabled: isWarpEnabled, isDisabled: () => !isWarpEnabled() }),
-                }),
+describe("soundtrack selection", () => {
+    it.each(["star", "blackHole"] as const)("prefers warp music near a %s", (nearestBody) => {
+        expect(
+            selectSoundtrack({
+                ...inFlight,
+                nearestBody,
+                warp: "enabled",
+                getNearbyMusic: () => ["equatorialComplex"],
             }),
-        }),
-        getActiveControls: vi.fn(() => shipControls),
-        getCharacterControls: () => characterControls,
-        getStarSystem: () => ({
-            getNearestOrbitalObject: () => nearestObject,
-            getSystemEntities: () => [{ placement: { getTransform: () => transform } }],
-        }),
-    };
-    const starSystemView = createStarSystemView(view);
-    const entityMusic = vi.fn<() => Array<keyof Musics>>(() => []);
-    const music = createMusicSystem({
-        currentMusic: null,
-        silenceSeconds: 0,
-        musics,
-        starSystemView,
-        systemEntityProcessor: entityMusic,
+        ).toEqual(["atlanteanTwilight", "infinitePerspective", "mesmerize"]);
     });
-    const selection = vi.spyOn(music, "setMusicFromSelection").mockImplementation(() => {});
-    const singleTrack = vi.spyOn(music, "setMusic").mockImplementation(() => {});
-    return {
-        music,
-        musics,
-        view,
-        characterControls,
-        isLanded,
-        isWarpEnabled,
-        getTargetLandingPad,
-        nearestObject,
-        entityMusic,
-        selection,
-        singleTrack,
-    };
+
+    it.each([{ onFoot: true }, { landed: true }])("uses the grounded playlist with %j", (mode) => {
+        expect(selectSoundtrack({ ...inFlight, ...mode })).toEqual([
+            "thatZenMoment",
+            "deepRelaxation",
+            "peaceOfMind",
+            "mesmerize",
+            "reawakening",
+        ]);
+    });
+
+    it("uses the ordinary flight playlist outside warp", () => {
+        expect(selectSoundtrack(inFlight)).toEqual(["thatZenMoment", "deepRelaxation", "peaceOfMind"]);
+    });
+
+    it("prioritizes docking over warp and local music", () => {
+        expect(
+            selectSoundtrack({
+                ...inFlight,
+                landingRequested: true,
+                warp: "enabled",
+                getNearbyMusic: () => ["equatorialComplex"],
+            }),
+        ).toEqual(["straussBlueDanube"]);
+    });
+
+    it("allows local music to take precedence over a black hole", () => {
+        const nearBlackHole = { ...inFlight, nearestBody: "blackHole" } as const;
+        expect(selectSoundtrack(nearBlackHole)).toEqual(["soaring"]);
+        expect(selectSoundtrack({ ...nearBlackHole, getNearbyMusic: () => ["equatorialComplex"] })).toEqual([
+            "equatorialComplex",
+        ]);
+    });
+});
+
+/**
+ * @param name Label for the audio command.
+ * @returns An audio track that records commands at the playback boundary.
+ */
+function createTrack(name: string) {
+    return { name, state: SoundState.Started, play: vi.fn(), stop: vi.fn(), setVolume: vi.fn() };
 }
 
-describe("music selection priority", () => {
-    afterEach(() => {
-        vi.restoreAllMocks();
-    });
+describe("soundtrack playback", () => {
+    it("retains the active track, fades it before starting another, and applies the player's volume", () => {
+        const wandering = createTrack("menu");
+        const docking = createTrack("docking");
+        const music = new MusicSystem(
+            {
+                wandering,
+                straussBlueDanube: docking,
+                deepRelaxation: createTrack("deep relaxation"),
+                atlanteanTwilight: createTrack("atlantean twilight"),
+                infinitePerspective: createTrack("infinite perspective"),
+                thatZenMoment: createTrack("that zen moment"),
+                echoesOfTime: createTrack("echoes of time"),
+                peaceOfMind: createTrack("peace of mind"),
+                spacialWinds: createTrack("spacial winds"),
+                mesmerize: createTrack("mesmerize"),
+                reawakening: createTrack("reawakening"),
+                equatorialComplex: createTrack("equatorial complex"),
+                soaring: createTrack("soaring"),
+            },
+            Promise.resolve(),
+            () => ({ ...inFlight, landingRequested: true }),
+        );
+        music.update(false, true, true, seconds(0));
+        music.update(false, true, true, seconds(0));
+        expect(wandering.play).toHaveBeenCalledOnce();
+        music.setSoundtrackVolume(0.35);
+        expect(wandering.setVolume).toHaveBeenLastCalledWith(0.35);
 
-    it.each(["star", "blackHole", "spaceStation"])("prefers warp music near a %s", (type) => {
-        const fixture = createFixture();
-        fixture.isWarpEnabled.mockReturnValue(true);
-        fixture.nearestObject.model.type = type;
-        fixture.entityMusic.mockReturnValue(type === "star" ? ["equatorialComplex"] : []);
-
-        fixture.music.update(false, true, false, seconds(1));
-
-        expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
-            fixture.musics.atlanteanTwilight,
-            fixture.musics.infinitePerspective,
-            fixture.musics.mesmerize,
-        ]);
-        expect(fixture.singleTrack).not.toHaveBeenCalled();
-    });
-
-    it.each(["on foot", "landed"])("selects grounded music when %s", (mode) => {
-        const fixture = createFixture();
-        if (mode === "on foot") {
-            fixture.view.getActiveControls.mockReturnValue(fixture.characterControls);
-        } else {
-            fixture.isLanded.mockReturnValue(true);
-        }
-
-        fixture.music.update(false, true, false, seconds(1));
-
-        expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
-            fixture.musics.thatZenMoment,
-            fixture.musics.deepRelaxation,
-            fixture.musics.peaceOfMind,
-            fixture.musics.mesmerize,
-            fixture.musics.reawakening,
-        ]);
-    });
-
-    it("keeps the ordinary flight selection while flying without warp", () => {
-        const fixture = createFixture();
-
-        fixture.music.update(false, true, false, seconds(1));
-
-        expect(fixture.selection).toHaveBeenCalledExactlyOnceWith([
-            fixture.musics.thatZenMoment,
-            fixture.musics.deepRelaxation,
-            fixture.musics.peaceOfMind,
-        ]);
-    });
-
-    it("keeps docking music ahead of the warp selection", () => {
-        const fixture = createFixture();
-        fixture.isWarpEnabled.mockReturnValue(true);
-        fixture.getTargetLandingPad.mockReturnValue({});
-
-        fixture.music.update(false, true, false, seconds(1));
-
-        expect(fixture.singleTrack).toHaveBeenCalledExactlyOnceWith(fixture.musics.straussBlueDanube);
-        expect(fixture.selection).not.toHaveBeenCalled();
+        music.update(false, true, false, seconds(0));
+        expect(wandering.setVolume).toHaveBeenLastCalledWith(0, { duration: 3 });
+        music.update(false, true, false, seconds(2));
+        expect(docking.play).not.toHaveBeenCalled();
+        music.update(false, true, false, seconds(1));
+        music.update(false, true, false, seconds(0));
+        expect(docking.play).toHaveBeenCalledOnce();
+        expect(docking.setVolume).toHaveBeenLastCalledWith(0.35, { duration: 3 });
     });
 });

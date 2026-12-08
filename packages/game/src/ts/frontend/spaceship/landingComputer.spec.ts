@@ -4,14 +4,13 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import type { PhysicsEngineV2 } from "@babylonjs/core/Physics/v2";
 import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { meters, seconds } from "@cosmos-journeyer/physics";
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
@@ -20,14 +19,15 @@ import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPad
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
-import { AttitudePDController } from "./attitudePdController";
+import { CollisionMask } from "@/settings";
+
 import { LandingComputer, LandingComputerStatusBit } from "./landingComputer";
 
 describe("LandingComputer", () => {
     let havok: HavokPhysicsWithBindings;
     let engine: NullEngine;
     let scene: Scene;
-    let physicsEngine: PhysicsEngineV2;
+    let plugin: HavokPlugin;
     let shipTransform: TransformNode;
     let aggregate: PhysicsAggregate;
     let landingComputer: LandingComputer;
@@ -40,8 +40,8 @@ describe("LandingComputer", () => {
         // Setup a real scene with the Havok physics engine
         engine = new NullEngine();
         scene = new Scene(engine);
-        scene.enablePhysics(Vector3.Zero(), new HavokPlugin(true, havok));
-        physicsEngine = getPhysicsEngineV2(scene);
+        plugin = new HavokPlugin(true, havok);
+        scene.enablePhysics(Vector3.Zero(), plugin);
 
         shipTransform = new TransformNode("ship", scene);
         ensureRotationQuaternion(shipTransform);
@@ -50,18 +50,12 @@ describe("LandingComputer", () => {
         hull.parent = shipTransform;
 
         aggregate = new PhysicsAggregate(shipTransform, PhysicsShapeType.BOX, { mass: 1 }, scene);
+        aggregate.shape.filterMembershipMask = CollisionMask.DYNAMIC_OBJECTS;
 
-        vi.spyOn(physicsEngine, "raycastToRef").mockImplementation((from, to, result) => {
-            if (!Array.isArray(result)) {
-                result.setHitData(Vector3.Up(), Vector3.Zero(), 0);
-            }
-        });
-
-        landingComputer = new LandingComputer(aggregate, physicsEngine);
+        landingComputer = new LandingComputer(aggregate, getPhysicsEngineV2(scene));
     });
 
     afterEach(() => {
-        vi.restoreAllMocks();
         scene.dispose();
         engine.dispose();
     });
@@ -156,27 +150,29 @@ describe("LandingComputer", () => {
         Quaternion.RotationAxisToRef(Vector3.RightReadOnly, Math.PI, ensureRotationQuaternion(shipTransform));
         shipTransform.position.set(0, 100, 0);
         shipTransform.computeWorldMatrix(true);
-        const computeTorque = vi.spyOn(AttitudePDController.prototype, "computeTorqueToRef");
+        aggregate.body.disablePreStep = false;
+        plugin.executeStep(0.016, [aggregate.body]);
+        aggregate.body.disablePreStep = true;
 
-        try {
-            const celestialBody = new TransformNode("celestialBody", scene);
-            celestialBody.position.set(0, -100, 0);
-            landingComputer.setTarget({
-                kind: "celestial_body",
-                celestialBody,
-            });
-            const status = landingComputer.update(seconds(0.016));
-            const targetRotation = computeTorque.mock.lastCall?.[1].orientation;
-            if (targetRotation === undefined) {
-                throw new Error("Expected a target rotation for the surface landing");
-            }
+        const floor = CreateBox("surface", { width: 100, height: 2, depth: 100 }, scene);
+        floor.position.y = -1;
+        floor.computeWorldMatrix(true);
+        const ground = new PhysicsAggregate(floor, PhysicsShapeType.BOX, { mass: 0 }, scene);
+        ground.shape.filterMembershipMask = CollisionMask.ENVIRONMENT;
 
-            expect(status).toBe(LandingComputerStatusBit.PROGRESS);
-            expect(targetRotation.asArray().every(Number.isFinite)).toBe(true);
-            expect(Vector3.Up().applyRotationQuaternion(targetRotation).y).toBeCloseTo(1);
-        } finally {
-            computeTorque.mockRestore();
+        const celestialBody = new TransformNode("celestialBody", scene);
+        celestialBody.position.set(0, -100, 0);
+        landingComputer.setTarget({ kind: "celestial_body", celestialBody });
+
+        for (let step = 0; step < 60; step++) {
+            expect(landingComputer.update(seconds(0.016))).toBe(LandingComputerStatusBit.PROGRESS);
+            plugin.executeStep(0.016, [aggregate.body]);
         }
+        shipTransform.computeWorldMatrix(true);
+        expect(aggregate.body.getAngularVelocity().length()).toBeGreaterThan(0.001);
+        expect(shipTransform.up.y).toBeGreaterThan(-1);
+        expect(shipTransform.absoluteRotationQuaternion.asArray().every(Number.isFinite)).toBe(true);
+        expect(aggregate.body.getLinearVelocity().y).toBeLessThan(0);
     });
 
     it("should timeout liftoff without a landing target", () => {

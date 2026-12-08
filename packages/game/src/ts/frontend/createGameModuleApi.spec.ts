@@ -1,14 +1,21 @@
+import "@babylonjs/core/Physics/physicsEngineComponent";
+
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
+import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { meters, seconds } from "@cosmos-journeyer/physics";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ok } from "@cosmos-journeyer/typescript";
+import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
 
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import type { SystemContentModel } from "@/backend/systemEntity/systemEntityModel";
+import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { I18n } from "@/i18n";
@@ -17,9 +24,13 @@ import { MonolithModule } from "@/modules/monolith";
 import { Monolith } from "@/modules/monolith/entity";
 import { getVestaModel } from "@/modules/vesta/vesta";
 
+import { LoadingProgressMonitor } from "./assets/loadingProgressMonitor";
 import { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
+import { ModuleAssets } from "./assets/moduleAssets";
 import { createGameModuleApi } from "./createGameModuleApi";
 import type { ClusteredLightingRegion } from "./helpers/clusteredLightingSystem";
+import { DepthRendererManager } from "./helpers/depthRendererManager";
+import { createHavokForTests } from "./helpers/havokTest";
 import { StarMapSystemInfoRegistry } from "./starmap/starMapSystemInfoRegistry";
 import { makeSystemContentType } from "./systemEntity/systemEntity";
 import type { SystemContent, SystemEntity } from "./systemEntity/systemEntity";
@@ -27,48 +38,46 @@ import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import { getSystemTargets } from "./targeting/createTargets";
 import { TargetType } from "./targeting/target";
+import { enableTestDepthTextures } from "./test/depthTextures";
+import { createTestRenderingAssets } from "./test/renderingAssets";
+import { createTestTerrainSystem } from "./test/terrainSystem";
 import type { ILandingPad } from "./universe/orbitalFacility/landingPadProvider";
 import { LandingPadProvider, LandingPadSize } from "./universe/orbitalFacility/landingPadProvider";
 import { StarSystemController } from "./universe/starSystemController";
+import { StarSystemLoader } from "./universe/starSystemLoader";
 import type { SpatialGeometry } from "./universe/systemObject";
 import { createSystemView } from "./universe/systemView";
 
 const type = makeSystemContentType<SystemContentModel<"capabilities-test">, SystemContent>("capabilities-test");
 
-/**
- * Builds a fresh per-test object inheriting the class prototype, narrowed by a runtime
- * instanceof check so no type assertion is needed and the shared class prototype stays untouched.
- * @param fields State and method overrides placed on the fresh object.
- * @returns A per-test instance of the class, narrowed by a runtime instanceof check.
- */
-function createStarSystemController(fields: Record<string, unknown>): StarSystemController {
-    const candidate: unknown = Object.setPrototypeOf(fields, StarSystemController.prototype);
-    if (!(candidate instanceof StarSystemController)) {
-        throw new Error("unreachable: candidate inherits StarSystemController.prototype");
-    }
-
-    return candidate;
-}
+const ignoredType = makeSystemContentType<SystemContentModel<"no-capabilities">, SystemContent>("no-capabilities");
 
 describe("module entity capabilities", () => {
     let engine: NullEngine;
     let scene: Scene;
     let processors: SystemEntityProcessors;
     let api: GameModuleApi;
+    let loader: SystemEntityLoader;
+    let havok: HavokPhysicsWithBindings;
     let starMapSystemInfo: StarMapSystemInfoRegistry;
     let entity: SystemEntity<typeof type>;
     let ignored: SystemEntity;
     let geometry: SpatialGeometry;
     let disposeContent: Mock<() => void>;
+    beforeAll(async () => {
+        havok = await createHavokForTests();
+    });
+
     beforeEach(async () => {
         const i18n = await I18n.New();
         engine = new NullEngine();
         scene = new Scene(engine);
         processors = new SystemEntityProcessors();
+        loader = new SystemEntityLoader();
         starMapSystemInfo = new StarMapSystemInfoRegistry();
         api = createGameModuleApi(
             new UniverseBackend(new SystemEntityBackend()),
-            new SystemEntityLoader(),
+            loader,
             processors,
             new ModuleAssetRegistry(),
             starMapSystemInfo,
@@ -94,6 +103,59 @@ describe("module entity capabilities", () => {
         scene.dispose();
         engine.dispose();
     });
+
+    /** @returns A constructed system with both fixture entities orbiting a single star. */
+    async function createController() {
+        scene.enablePhysics(Vector3.Zero(), new HavokPlugin(true, havok));
+        scene.activeCamera = new FreeCamera("camera", Vector3.Zero(), scene);
+        engine._features.supportCSM = true;
+        enableTestDepthTextures(engine);
+        loader.registerFactory(type, () => ok(entity.content));
+        loader.registerFactory(ignoredType, () => {
+            const transform = new TransformNode("ignored", scene);
+            return ok({
+                getTransform: () => transform,
+                dispose: () => {
+                    transform.dispose();
+                },
+            });
+        });
+
+        const loneStar = getLoneStarSystem().system;
+        const stellarBody = loneStar.stellarObjects[0];
+        if (stellarBody.type !== "star") {
+            throw new Error("The controller fixture requires a star");
+        }
+        const system: StarSystemModel = { ...loneStar, stellarObjects: [{ ...stellarBody, radius: meters(990) }] };
+        const placement = { type: "inFrame", parentId: stellarBody.id } as const;
+        vi.useFakeTimers({ toFake: ["setTimeout"] });
+        try {
+            const loading = StarSystemController.CreateAsync(
+                system,
+                new StarSystemLoader(),
+                [
+                    { ...entity.model, placement },
+                    { ...ignored.model, placement },
+                ],
+                loader,
+                createTestTerrainSystem(),
+                createTestRenderingAssets(scene),
+                new ModuleAssets([]),
+                new DepthRendererManager(scene),
+                scene,
+                new LoadingProgressMonitor(),
+                processors,
+            );
+            await vi.runAllTimersAsync();
+            const result = await loading;
+            if (!result.success) {
+                throw result.error;
+            }
+            return result.value;
+        } finally {
+            vi.useRealTimers();
+        }
+    }
 
     it("registers geometry, lighting, landing pads and camera-aware updates for the matching entity type", () => {
         const region: ClusteredLightingRegion = { ...geometry, getLights: () => [] };
@@ -129,30 +191,21 @@ describe("module entity capabilities", () => {
         expect(disposeContent).not.toHaveBeenCalled();
     });
 
-    it("uses registered entity geometry for ID lookup and nearest bounding surfaces", () => {
+    it("uses registered entity geometry for ID lookup and nearest bounding surfaces", async () => {
         api.systemEntities.registerSpatialGeometry(type, () => geometry);
-        const bodyTransform = new TransformNode("body", scene);
-        bodyTransform.position.z = 1000;
-        const body = {
-            model: { id: "body", name: "Body" },
-            getTransform: () => bodyTransform,
-            getBoundingRadius: () => 990,
-        };
-        const controller = createStarSystemController({
-            stellarObjects: [body],
-            planets: [],
-            satellites: [],
-            anomalies: [],
-            systemEntityProcessors: processors,
-            systemEntities: [entity, ignored],
-        });
+        const controller = await createController();
+        const [star] = controller.getStellarObjects();
+        star.getTransform().position.set(0, 0, 1000);
+        star.getTransform().computeWorldMatrix(true);
+        geometry.getTransform().setAbsolutePosition(new Vector3(0, 0, -30));
+        geometry.getTransform().computeWorldMatrix(true);
 
-        expect(controller.getSystemObjects().map((object) => object.id)).toEqual(["body", entity.model.id]);
+        expect(controller.getSystemObjects().map((object) => object.id)).toEqual([star.model.id, entity.model.id]);
         const found = controller.getSystemObjectById(entity.model.id);
         expect(found?.getTransform()).toBe(geometry.getTransform());
         expect(found?.getBoundingRadius()).toBe(10);
         expect(controller.getSystemObjectById("missing")).toBeUndefined();
-        expect(controller.getNearestSystemObject(Vector3.Zero()).id).toBe("body");
+        expect(controller.getNearestSystemObject(Vector3.Zero()).id).toBe(star.model.id);
         expect(controller.getNearestSystemObject(new Vector3(0, 0, -30)).id).toBe(entity.model.id);
     });
 
@@ -175,7 +228,7 @@ describe("module entity capabilities", () => {
             content.dispose();
         }
     });
-    it("exposes registered pads for facility selection, lookup and targeting", () => {
+    it("exposes registered pads for facility selection, lookup and targeting", async () => {
         const padTransform = new TransformNode("pad", scene);
         const pad: ILandingPad = {
             getTransform: () => padTransform,
@@ -187,15 +240,7 @@ describe("module entity capabilities", () => {
         const provider = new LandingPadProvider([pad]);
         api.systemEntities.registerSpatialGeometry(type, () => geometry);
         api.landingPad.systemEntities.register(type, () => provider);
-        const controller = createStarSystemController({
-            stellarObjects: [],
-            planets: [],
-            satellites: [],
-            anomalies: [],
-            systemTargets: [],
-            systemEntityProcessors: processors,
-            systemEntities: [entity],
-        });
+        const controller = await createController();
         const facilities = controller.getLandableFacilities();
         expect(facilities.map((facility) => facility.id)).toEqual([entity.model.id]);
         const facility = facilities.find((candidate) => candidate.id === entity.model.id);
@@ -203,25 +248,20 @@ describe("module entity capabilities", () => {
         expect(facility?.getTransform()).toBe(geometry.getTransform());
         expect(controller.getLandableFacilityById(entity.model.id)?.getLandingPadProvider()).toBe(provider);
         expect(controller.getLandableFacilityById("missing")).toBeUndefined();
-        const targets = getSystemTargets(controller, () => []);
-        expect(targets).toHaveLength(1);
-        expect(targets[0]?.type).toBe(TargetType.LANDING_PAD);
-        expect(targets[0]?.getTransform()).toBe(padTransform);
-        const factory = () => targets;
-        expect(getSystemTargets(controller, factory)).toHaveLength(1);
+        const padTargets = getSystemTargets(controller, () => []).filter(
+            (target) => target.type === TargetType.LANDING_PAD,
+        );
+        expect(padTargets).toHaveLength(1);
+        expect(padTargets[0]?.getTransform()).toBe(padTransform);
+        const factory = (candidate: SystemEntity) => (candidate.model.id === entity.model.id ? padTargets : []);
+        expect(
+            getSystemTargets(controller, factory).filter((target) => target.type === TargetType.LANDING_PAD),
+        ).toEqual(padTargets);
     });
 
-    it("requires spatial geometry for a landing provider and handles a system without landable facilities", () => {
+    it("requires spatial geometry for a landing provider and handles a system without landable facilities", async () => {
         api.landingPad.systemEntities.register(type, () => new LandingPadProvider([]));
-        const controller = createStarSystemController({
-            stellarObjects: [],
-            planets: [],
-            satellites: [],
-            anomalies: [],
-            systemTargets: [],
-            systemEntityProcessors: processors,
-            systemEntities: [entity],
-        });
+        const controller = await createController();
         expect(controller.getLandableFacilities()).toEqual([]);
         expect(controller.getLandableFacilityById(entity.model.id)).toBeUndefined();
     });

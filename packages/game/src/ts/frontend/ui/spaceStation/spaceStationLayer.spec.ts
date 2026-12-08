@@ -1,5 +1,5 @@
 import { createInstance } from "i18next";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
@@ -8,7 +8,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { Player } from "@/frontend/player/player";
-import * as dialogModal from "@/frontend/ui/dialogModal";
+import { installTestDialogSupport } from "@/frontend/test/dialog";
 import { NotificationManagerMock } from "@/frontend/ui/notificationManager";
 
 import enUS from "../../../../locales/en-US/spaceStation.json";
@@ -45,7 +45,6 @@ describe("station service identity", () => {
     });
     afterEach(() => {
         layer.rootHtml.remove();
-        vi.restoreAllMocks();
     });
 
     it("keeps the open service for equal universe IDs", () => {
@@ -86,18 +85,24 @@ describe("station service identity", () => {
         expect(panel.classList.contains("hidden")).toBe(false);
     });
     it("shows a localized error when station missions cannot be loaded", () => {
-        vi.spyOn(backend, "getSystemContentModelAt").mockReturnValue(null);
-        const alert = vi.spyOn(dialogModal, "alertModal").mockResolvedValue(undefined);
+        installTestDialogSupport();
+        const unknownStation = {
+            ...stationId,
+            systemCoordinates: { ...stationId.systemCoordinates, starSectorX: 12345 },
+        };
+        expect(backend.getSystemContentModelAt(unknownStation.systemCoordinates)).toBeNull();
+        layer.setStation(unknownStation, "Unknown station", player);
         const missions = layer.rootHtml.querySelector<HTMLElement>(".missionsButton");
         if (missions === null) {
             throw new Error("Expected the missions button");
         }
         missions.click();
-        expect(alert).toHaveBeenCalledExactlyOnceWith(
-            enUS.missionGenerationFailed,
-            expect.anything(),
-            expect.any(Function),
-        );
-        expect(panel.childNodes).toHaveLength(0);
+        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+        try {
+            expect(dialog?.querySelector("p")?.textContent).toBe(enUS.missionGenerationFailed);
+            expect(panel.childNodes).toHaveLength(0);
+        } finally {
+            dialog?.close();
+        }
     });
 });

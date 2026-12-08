@@ -15,15 +15,15 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { TransformNode } from "@babylonjs/core";
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Meters } from "@cosmos-journeyer/physics";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished } from "vitest";
 
 import { LandingPadProvider, LandingPadSize } from "./landingPadProvider";
 import type { ILandingPad, LandingRequest } from "./landingPadProvider";
-
-vi.mock("@babylonjs/core");
 
 // Mock LandingPad implementation for testing
 class MockLandingPad implements ILandingPad {
@@ -35,9 +35,10 @@ class MockLandingPad implements ILandingPad {
 
     private static PAD_NUMBER = 0;
 
-    private readonly transform = new TransformNode("mockLandingPadTransform");
+    private readonly transform: TransformNode;
 
-    constructor(padSize: LandingPadSize) {
+    constructor(padSize: LandingPadSize, scene: Scene) {
+        this.transform = new TransformNode("landing pad", scene);
         this.padSize = padSize;
         this.padNumber = MockLandingPad.PAD_NUMBER++;
     }
@@ -74,10 +75,15 @@ describe("LandingPadProvider", () => {
     let landingPadProvider: LandingPadProvider;
 
     beforeEach(() => {
-        // Create fresh instances for each test
-        smallPad = new MockLandingPad(LandingPadSize.SMALL);
-        mediumPad = new MockLandingPad(LandingPadSize.MEDIUM);
-        largePad = new MockLandingPad(LandingPadSize.LARGE);
+        const engine = new NullEngine();
+        const scene = new Scene(engine);
+        onTestFinished(() => {
+            scene.dispose();
+            engine.dispose();
+        });
+        smallPad = new MockLandingPad(LandingPadSize.SMALL, scene);
+        mediumPad = new MockLandingPad(LandingPadSize.MEDIUM, scene);
+        largePad = new MockLandingPad(LandingPadSize.LARGE, scene);
         allPads = [smallPad, mediumPad, largePad];
 
         // Pass the array directly instead of a lambda

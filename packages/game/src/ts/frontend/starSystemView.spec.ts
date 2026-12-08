@@ -18,18 +18,10 @@
 import "@babylonjs/core/Culling/ray";
 import "@babylonjs/core/Physics/physicsEngineComponent";
 
-import { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";
-import { Bone } from "@babylonjs/core/Bones/bone";
-import { Skeleton } from "@babylonjs/core/Bones/skeleton";
 import { NullEngine, NullEngineOptions } from "@babylonjs/core/Engines/nullEngine";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
-import { CubeTexture } from "@babylonjs/core/Materials/Textures/cubeTexture";
-import { InternalTexture, InternalTextureSource } from "@babylonjs/core/Materials/Textures/internalTexture";
-import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { PhysicsShapeConvexHull } from "@babylonjs/core/Physics/v2/physicsShape";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
@@ -37,7 +29,7 @@ import { kelvin, kilograms, meters, radians, seconds } from "@cosmos-journeyer/p
 import { ok } from "@cosmos-journeyer/typescript";
 import type { BlackHoleModel, StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { createInstance } from "i18next";
-import { afterEach, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
 import type { AtStationCoordinates, RelativeCoordinates } from "@/backend/save/universeCoordinates";
@@ -47,20 +39,14 @@ import type { StarSystemContentModel } from "@/backend/universe/universeBackend"
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { LoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
-import type { Materials } from "@/frontend/assets/materials";
 import { ModuleAssets } from "@/frontend/assets/moduleAssets";
-import type { Objects } from "@/frontend/assets/objects";
-import type { HumanoidAnimations, HumanoidInstance } from "@/frontend/assets/objects/humanoids";
-import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
-import type { Textures } from "@/frontend/assets/textures";
-import { createTexturePools } from "@/frontend/assets/textures/texturePools";
+import { SoundInstanceMock } from "@/frontend/audio/soundInstance";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import type { ITts } from "@/frontend/audio/tts";
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
 import { ensureRotationQuaternion, resetRotationQuaternion } from "@/frontend/helpers/transform";
 import { Player } from "@/frontend/player/player";
-import { Spaceship } from "@/frontend/spaceship/spaceship";
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
@@ -69,149 +55,21 @@ import type { Target } from "@/frontend/targeting/target";
 import type { INotificationManager } from "@/frontend/ui/notificationManager";
 import { LandingPadProvider, LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
-import type { ITerrainSystem } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystem";
-import { makeTaskId } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystem";
 import type { StarSystemController } from "@/frontend/universe/starSystemController";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
 import { StarSystemView } from "./starSystemView";
-import * as dialogModal from "./ui/dialogModal";
-
-// Star system loading waits between batches to let the loading screen breathe; skip that in tests.
-vi.mock("@/utils/wait", () => ({ wait: async () => {} }));
+import { enableTestDepthTextures } from "./test/depthTextures";
+import { installTestDialogSupport } from "./test/dialog";
+import { createTestRenderingAssets } from "./test/renderingAssets";
+import { createTestTerrainSystem } from "./test/terrainSystem";
 
 let havok: HavokPhysicsWithBindings;
 
 beforeAll(async () => {
     havok = await createHavokForTests();
 });
-
-afterEach(() => {
-    vi.restoreAllMocks();
-});
-
-/**
- * Builds a fully typed rendering-assets stand-in backed by real Babylon.js objects.
- * Members that the tests never touch throw when accessed, like in `systemEntityLoader.spec.ts`.
- * @param scene Scene that owns the created meshes and textures.
- * @returns A complete `RenderingAssets` value.
- */
-function createTestAssets(scene: Scene): RenderingAssets {
-    const wanderer = MeshBuilder.CreateBox("wanderer", { size: 2 }, scene);
-    const frame = MeshBuilder.CreateBox("frame", { size: 1 }, scene);
-    frame.parent = wanderer;
-    const thruster = MeshBuilder.CreateBox("mainThruster", { size: 0.2 }, scene);
-    thruster.parent = frame;
-    const objects: Objects = {
-        crate: MeshBuilder.CreateBox("crate", { size: 1 }, scene),
-        grassBlades: [
-            MeshBuilder.CreateBox("grassBlade0", { size: 1 }, scene),
-            MeshBuilder.CreateBox("grassBlade1", { size: 1 }, scene),
-        ],
-        wanderer,
-        butterfly: MeshBuilder.CreateBox("butterfly", { size: 1 }, scene),
-        banana: MeshBuilder.CreateBox("banana", { size: 1 }, scene),
-        humanoids: {
-            placeholder: { spawn: () => ok(createTestHumanoid(scene)) },
-            astronaut: { spawn: () => ok(createTestHumanoid(scene)) },
-        },
-        rock: { mesh: MeshBuilder.CreateBox("rock", { size: 1 }, scene), sizeToShape: new Map() },
-        asteroids: [],
-        tree: MeshBuilder.CreateBox("tree", { size: 1 }, scene),
-        stationEngine: {
-            mesh: MeshBuilder.CreateBox("stationEngine", { size: 1 }, scene),
-            shape: new PhysicsShapeConvexHull(MeshBuilder.CreateBox("stationEngineShape", { size: 1 }, scene), scene),
-        },
-    };
-    const textures: Textures = {
-        get terrains(): Textures["terrains"] {
-            throw new Error("Terrain textures are not used in tests");
-        },
-        get water(): Textures["water"] {
-            throw new Error("Water textures are not used in tests");
-        },
-        get particles(): Textures["particles"] {
-            throw new Error("Particle textures are not used in tests");
-        },
-        get materials(): Textures["materials"] {
-            throw new Error("Material textures are not used in tests");
-        },
-        get gasPlanet(): Textures["gasPlanet"] {
-            throw new Error("Gas planet textures are not used in tests");
-        },
-        get rings(): Textures["rings"] {
-            throw new Error("Ring textures are not used in tests");
-        },
-        environment: { milkyWay: new CubeTexture("", scene) },
-        noises: { seamlessPerlin: new Texture(null, scene) },
-        get ui(): Textures["ui"] {
-            throw new Error("UI textures are not used in tests");
-        },
-        get empty(): Textures["empty"] {
-            throw new Error("The empty texture is not used in tests");
-        },
-        pools: createTexturePools(scene),
-    };
-    return {
-        textures,
-        get materials(): Materials {
-            throw new Error("Materials are not used in tests");
-        },
-        objects,
-    };
-}
-
-/**
- * @param scene Scene that owns the mesh, skeleton and animations.
- * @returns An astronaut model that can be spawned without loading assets.
- */
-function createTestHumanoid(scene: Scene): HumanoidInstance {
-    const transform = MeshBuilder.CreateBox("character", { size: 1 }, scene);
-    const skeleton = new Skeleton("characterSkeleton", "characterSkeletonId", scene);
-    transform.skeleton = skeleton;
-    const headBone = new Bone("head", skeleton);
-    const headAttachment = MeshBuilder.CreateBox("headAttachment", { size: 0.1 }, scene);
-    const animations: HumanoidAnimations = {
-        idle: new AnimationGroup("idle", scene),
-        walk: new AnimationGroup("walk", scene),
-        walkBackward: new AnimationGroup("walkBackward", scene),
-        dance: new AnimationGroup("dance", scene),
-        run: new AnimationGroup("run", scene),
-        swim: {
-            idle: new AnimationGroup("swimIdle", scene),
-            forward: new AnimationGroup("swimForward", scene),
-        },
-        jump: new AnimationGroup("jump", scene),
-        fall: new AnimationGroup("fall", scene),
-        skyDive: new AnimationGroup("skyDive", scene),
-        sittingOnGroundIdle: new AnimationGroup("sittingOnGroundIdle", scene),
-        sittingOnSeatIdle: new AnimationGroup("sittingOnSeatIdle", scene),
-        sittingOnSeatToStandingIdle: new AnimationGroup("sittingOnSeatToStandingIdle", scene),
-        standingIdleToSittingOnSeat: new AnimationGroup("standingIdleToSittingOnSeat", scene),
-    };
-    return {
-        root: transform,
-        head: { bone: headBone, attachmentMesh: headAttachment },
-        skeleton,
-        animations,
-    };
-}
-
-/**
- * Creates a fully typed terrain system stand-in whose methods are spies.
- * @returns A complete `ITerrainSystem` implementation.
- */
-function createTestTerrainSystem(): ITerrainSystem {
-    return {
-        requestChunk: vi.fn(),
-        getChunkOutput: vi.fn(),
-        requestHeights: vi.fn(() => makeTaskId("test")),
-        getHeightsOutput: vi.fn(),
-        update: vi.fn(),
-        reset: vi.fn(),
-    };
-}
 
 type TestViewContext = {
     view: StarSystemView;
@@ -228,9 +86,13 @@ type TestViewContext = {
  * dependencies (real Babylon.js scene/engine/physics, interface literals for the services).
  * @param options Options forwarded to the null engine.
  * @param options.useHighPrecisionMatrix Whether the null engine should use high precision matrices.
+ * @param options.soundPlayer Optional audio boundary to exercise during ship construction.
  * @returns The view plus every dependency the tests need to arrange and assert.
  */
-async function createTestView(options?: { useHighPrecisionMatrix?: boolean }): Promise<TestViewContext> {
+async function createTestView(options?: {
+    useHighPrecisionMatrix?: boolean;
+    soundPlayer?: ISoundPlayer;
+}): Promise<TestViewContext> {
     const engineOptions = new NullEngineOptions();
     engineOptions.useHighPrecisionMatrix = options?.useHighPrecisionMatrix ?? false;
     const engine = new NullEngine(engineOptions);
@@ -265,7 +127,7 @@ async function createTestView(options?: { useHighPrecisionMatrix?: boolean }): P
     const i18n = createInstance();
     await i18n.init({ lng: "en-US", resources: {} });
     const t = i18n.getFixedT("en-US");
-    const soundPlayer: ISoundPlayer = new SoundPlayerMock();
+    const soundPlayer = options?.soundPlayer ?? new SoundPlayerMock();
     const tts: ITts = { sayNow: vi.fn(), enqueueSay: vi.fn(), update: vi.fn() };
     const notificationManager: INotificationManager = {
         update: vi.fn(),
@@ -273,7 +135,7 @@ async function createTestView(options?: { useHighPrecisionMatrix?: boolean }): P
         setVisible: vi.fn(),
     };
     const terrainSystem = createTestTerrainSystem();
-    const assets = createTestAssets(scene);
+    const assets = createTestRenderingAssets(scene);
     const entityLoader = new SystemEntityLoader();
     const entityProcessors = new SystemEntityProcessors();
     const view = new StarSystemView(
@@ -374,12 +236,19 @@ function registerStation(context: TestViewContext): TransformNode {
  * @returns The initialized system.
  */
 async function enterSystem(view: StarSystemView, content: StarSystemContentModel): Promise<StarSystemController> {
-    const result = await view.loadStarSystem(content);
-    if (!result.success) {
-        throw result.error;
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+        const loading = view.loadStarSystem(content);
+        await vi.runAllTimersAsync();
+        const result = await loading;
+        if (!result.success) {
+            throw result.error;
+        }
+        view.initStarSystem(seconds(0));
+        return result.value;
+    } finally {
+        vi.useRealTimers();
     }
-    view.initStarSystem(seconds(0));
-    return result.value;
 }
 
 const emptySystem: StarSystemContentModel = { system: blackHoleSystemModel, entities: [] };
@@ -399,9 +268,7 @@ it("uses the outer accretion disk radius for the black hole lens flare", async (
     const { view, engine, player } = await createTestView();
     const accretionDiskRadius = meters(12_000);
     engine._features.supportCSM = true;
-    vi.spyOn(engine, "createDepthStencilTexture").mockImplementation(
-        () => new InternalTexture(engine, InternalTextureSource.Depth),
-    );
+    enableTestDepthTextures(engine);
     await view.resetPlayer(player);
     const system = await enterSystem(view, {
         system: { ...blackHoleSystemModel, stellarObjects: [{ ...blackHoleModel, accretionDiskRadius }] },
@@ -420,18 +287,28 @@ describe("player replacement", () => {
     it.each(["success", "failure"] as const)(
         "keeps the current player until loading completes (%s)",
         async (outcome) => {
-            const { view, scene, player, universeBackend } = await createTestView();
+            const audioReady = Promise.withResolvers<undefined>();
+            const initializeSound = vi.fn<ISoundPlayer["createInstance"]>(async () =>
+                Promise.resolve(new SoundInstanceMock()),
+            );
+            const soundPlayer: ISoundPlayer = {
+                createInstance: initializeSound,
+                playNow: vi.fn(),
+                enqueuePlay: vi.fn(),
+                freeInstance: vi.fn(),
+                setInstanceMask: vi.fn(),
+                update: vi.fn(),
+            };
+            const { view, scene, player, universeBackend } = await createTestView({ soundPlayer });
             await view.resetPlayer(player);
             const currentUuid = player.uuid;
             const oldShip = view.getSpaceshipControls().getSpaceship();
             const nextPlayer = Player.Default(universeBackend);
             const nextSave = [...nextPlayer.serializedSpaceships];
 
-            const deserialize = Spaceship.Deserialize.bind(Spaceship);
-            const load = Promise.withResolvers<undefined>();
-            vi.spyOn(Spaceship, "Deserialize").mockImplementationOnce(async (...args) => {
-                await load.promise;
-                return deserialize(...args);
+            initializeSound.mockImplementationOnce(async () => {
+                await audioReady.promise;
+                return new SoundInstanceMock();
             });
 
             const reset = view.resetPlayer(nextPlayer);
@@ -441,7 +318,7 @@ describe("player replacement", () => {
             expect(oldShip.getTransform().isDisposed()).toBe(false);
 
             if (outcome === "success") {
-                load.resolve(undefined);
+                audioReady.resolve(undefined);
                 await reset;
 
                 const newShip = view.getSpaceshipControls().getSpaceship();
@@ -452,8 +329,8 @@ describe("player replacement", () => {
                 expect(oldShip.getTransform().isDisposed()).toBe(true);
                 expect(scene.activeCamera).toBe(view.getSpaceshipControls().getActiveCamera());
             } else {
-                const error = new Error("Spaceship deserialization failed");
-                load.reject(error);
+                const error = new Error("Could not initialize ship audio");
+                audioReady.reject(error);
                 await expect(reset).rejects.toBe(error);
 
                 expect(player.uuid).toBe(currentUuid);
@@ -548,8 +425,19 @@ it.each([
     Quaternion.RotationAxisToRef(Vector3.Up(), 0.7, ensureRotationQuaternion(transform));
     transform.computeWorldMatrix(true);
     const previousForward = transform.forward.clone();
-    const previousGravity = gravity?.clone();
-    vi.spyOn(system.gravitySystem, "getLastComputedForce").mockReturnValue(gravity);
+    if (gravity !== null) {
+        const sources =
+            gravity.lengthSquared() === 0
+                ? []
+                : [
+                      {
+                          position: transform.getAbsolutePosition().add(gravity),
+                          mass: kilograms(1e20),
+                          radius: meters(1),
+                      },
+                  ];
+        system.gravitySystem.update(sources);
+    }
 
     view.render();
 
@@ -557,7 +445,6 @@ it.each([
     const camera = character.getActiveCamera();
     expect(scene.activeCamera).toBe(camera);
     expect(camera.globalPosition.asArray().every(Number.isFinite)).toBe(true);
-    expect(gravity).toEqual(previousGravity ?? null);
     if (gravity === null || gravity.lengthSquared() === 0) {
         expect(transform.forward.equalsWithEpsilon(previousForward, 1e-6)).toBe(true);
     }
@@ -653,14 +540,19 @@ describe("station save loading", () => {
         const starTransform = blackHole.getTransform();
         starTransform.position.set(1000, 2000, 3000);
         starTransform.computeWorldMatrix(true);
-        const alert = vi.spyOn(dialogModal, "alertModal").mockResolvedValue(undefined);
-
-        await view.loadLocation(location);
+        installTestDialogSupport();
+        const loading = view.loadLocation(location);
+        const dialog = document.querySelector<HTMLDialogElement>("dialog[open]");
+        try {
+            expect(dialog?.textContent).toContain("first stellar object of the system");
+        } finally {
+            dialog?.close();
+        }
+        await loading;
 
         const playerPosition = view.getSpaceshipControls().getTransform().getAbsolutePosition();
         const distance = Vector3.Distance(playerPosition, starTransform.getAbsolutePosition());
         expect(distance / blackHole.getBoundingRadius()).toBeCloseTo(4, 4);
-        expect(alert).toHaveBeenCalledOnce();
     });
 
     it("restores a landed ship on a reserved pad and keeps the camera with the ship", async () => {

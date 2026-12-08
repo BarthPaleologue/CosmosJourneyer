@@ -15,6 +15,8 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import "@babylonjs/core/Physics/physicsEngineComponent";
+
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -26,38 +28,17 @@ import {
 } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { Physics6DoFConstraint } from "@babylonjs/core/Physics/v2/physicsConstraint";
+import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
+import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { meters } from "@cosmos-journeyer/physics";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { createHavokForTests } from "@/frontend/helpers/havokTest";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 
 import { Wheel } from "./wheel";
 import type { WheelModel } from "./wheel";
-
-vi.mock("@babylonjs/core/Physics/v2/physicsAggregate", () => ({
-    PhysicsAggregate: class {
-        readonly shape = {};
-        readonly body;
-        readonly transformNode: TransformNode;
-        constructor(transformNode: TransformNode) {
-            this.transformNode = transformNode;
-            this.body = {
-                transformNode,
-                addConstraint: vi.fn(),
-            };
-        }
-    },
-}));
-vi.mock("@babylonjs/core/Physics/v2/physicsConstraint", () => ({
-    Physics6DoFConstraint: vi.fn(
-        class {
-            setAxisMotorType = vi.fn();
-            setAxisMotorMaxForce = vi.fn();
-            setAxisMotorTarget = vi.fn();
-        },
-    ),
-}));
 
 type TestWheelLayout = {
     readonly z: number;
@@ -72,6 +53,11 @@ type WheelFixture = {
     engine: NullEngine;
 };
 
+let havok: HavokPhysicsWithBindings;
+beforeAll(async () => {
+    havok = await createHavokForTests();
+});
+
 const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [{ z: 2.6, steerable: true }];
 
 /**
@@ -82,6 +68,7 @@ const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [{ z: 2.6, steerable:
 function createWheels(layout: ReadonlyArray<TestWheelLayout>): WheelFixture {
     const engine = new NullEngine();
     const scene = new Scene(engine);
+    scene.enablePhysics(Vector3.Zero(), new HavokPlugin(true, havok));
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
     frameMesh.position.set(30, 5, -20);
     Quaternion.RotationYawPitchRollToRef(1, 0.3, -0.2, ensureRotationQuaternion(frameMesh));
@@ -123,12 +110,15 @@ describe("wheel geometry", () => {
 
 describe("wheel suspension constraints", () => {
     it("locks support pitch while retaining suspension travel, steering and independent wheel spin", () => {
-        vi.mocked(Physics6DoFConstraint).mockClear();
+        // eslint-disable-next-line cosmos/test-observable-behavior -- Havok exposes no joint lookup by body. Observe the actual native registration to verify that both axles retain suspension and the unsteered axle cannot yaw.
+        const addConstraint = vi.spyOn(HavokPlugin.prototype, "addConstraint");
         fixture = createWheels([
             { z: 2, steerable: true, powered: true },
             { z: -2, steerable: false, powered: false },
         ]);
-        const joints = vi.mocked(Physics6DoFConstraint).mock.calls.map(([, limits]) => limits);
+        const joints = addConstraint.mock.calls.flatMap(([, , constraint]) =>
+            constraint instanceof Physics6DoFConstraint ? [constraint.limits] : [],
+        );
         const frameJoints = joints.filter((limits) =>
             limits.some((limit) => limit.axis === PhysicsConstraintAxis.LINEAR_Y),
         );
@@ -160,8 +150,7 @@ describe("wheel suspension constraints", () => {
         if (powered === undefined) {
             throw new Error("Expected a powered wheel");
         }
-        expect(vi.spyOn(powered.wheelAxleConstraint, "setAxisMotorType")).toHaveBeenCalledWith(
-            PhysicsConstraintAxis.ANGULAR_X,
+        expect(powered.wheelAxleConstraint.getAxisMotorType(PhysicsConstraintAxis.ANGULAR_X)).toBe(
             PhysicsConstraintMotorType.VELOCITY,
         );
     });

@@ -36,16 +36,19 @@ import { InputMaps } from "@/frontend/inputs/inputMaps";
 
 import { getGlobalKeyboardLayoutMap } from "@/utils/keyboardAPI";
 
-import type { MusicSystem } from "../../audio/musicSystem";
+interface MusicVolumeControl {
+    getVolume(): number;
+    setSoundtrackVolume(volume: number): void;
+}
 
 export class SettingsPanel {
     readonly htmlRoot: HTMLElement;
 
-    constructor(musicConductor: MusicSystem, t: TFunction) {
+    constructor(musicConductor: MusicVolumeControl, t: TFunction) {
         this.htmlRoot = this.createPanelHTML(musicConductor, t);
     }
 
-    private createPanelHTML(musicConductor: MusicSystem, t: TFunction): HTMLElement {
+    private createPanelHTML(musicConductor: MusicVolumeControl, t: TFunction): HTMLElement {
         const panel = document.createElement("div");
         panel.className = "sidePanel";
 

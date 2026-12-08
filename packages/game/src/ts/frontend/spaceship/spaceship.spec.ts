@@ -9,12 +9,14 @@ import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
+import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
 import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import { meters, metersPerSecond } from "@cosmos-journeyer/physics";
 import type { StarModel } from "@cosmos-journeyer/universe-model";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import type { SerializedComponent } from "@/backend/spaceship/serializedComponents/component";
 import { getDefaultSerializedSpaceship } from "@/backend/spaceship/serializedSpaceship";
@@ -35,6 +37,8 @@ import type { SpaceObject } from "@/frontend/universe/systemObject";
 import { TireMaterial } from "@/frontend/vehicle/tireMaterial";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
+
+import { CollisionMask } from "@/settings";
 
 import { canEngageWarpDrive } from "./components/warpDriveUtils";
 import { Spaceship } from "./spaceship";
@@ -156,11 +160,11 @@ async function createTestSpaceship(scene: Scene): Promise<Spaceship> {
 }
 
 /**
- * Builds a ringed star whose asteroid field reports the fixture's ring volume.
+ * Builds a ringed star with a real asteroid field.
  * @param scene Scene that owns the star.
  * @param textures Texture bundle shared with the spaceship assets.
  * @param radius Bounding radius of the star in meters.
- * @returns A real star with a real asteroid field whose ring volume is pinned to the fixture geometry.
+ * @returns A star with a ring whose radii are defined by the model.
  */
 function createRingedStar(scene: Scene, textures: Textures, radius: number): Star {
     const model: StarModel = {
@@ -168,19 +172,7 @@ function createRingedStar(scene: Scene, textures: Textures, radius: number): Sta
         radius: meters(radius),
         rings: { type: "textured", textureId: "saturn", innerRadius: meters(200), outerRadius: meters(300) },
     };
-    const star = new Star(model, textures, scene);
-    const asteroidField = star.asteroidField;
-    if (asteroidField === null) {
-        throw new Error("Expected the ringed star to have an asteroid field");
-    }
-    vi.spyOn(asteroidField, "getRingVolume").mockReturnValue({
-        center: Vector3.Zero(),
-        normal: Vector3.Up(),
-        innerRadius: meters(200),
-        outerRadius: meters(300),
-        halfThickness: meters(10),
-    });
-    return star;
+    return new Star(model, textures, scene);
 }
 
 let havok: HavokPhysicsWithBindings;
@@ -192,9 +184,9 @@ describe("spaceship warp clearance with entity geometry and celestial rings", ()
 
     it.each([
         { height: 0, speed: 0, entityDistance: 50, allowed: false },
-        { height: 30, speed: 200, entityDistance: 50, allowed: false },
-        { height: 30, speed: 0, entityDistance: 50, allowed: true },
-        { height: 30, speed: 0, entityDistance: 0, allowed: false },
+        { height: 1200, speed: 5000, entityDistance: 50, allowed: false },
+        { height: 1200, speed: 0, entityDistance: 50, allowed: true },
+        { height: 1200, speed: 0, entityDistance: 0, allowed: false },
     ])(
         "at height $height, speed $speed and entity distance $entityDistance allows warp=$allowed",
         async ({ height, speed, entityDistance, allowed }) => {
@@ -218,7 +210,6 @@ describe("spaceship warp clearance with entity geometry and celestial rings", ()
             };
             const textures = createTestTextures(scene);
             const ringedStar = createRingedStar(scene, textures, 100);
-            vi.spyOn(ship.getAltimeter(), "getAltitude").mockReturnValue(null);
             ship.setNearestObject(nearestObject);
             ship.setNearestCelestialBody(ringedStar);
             try {
@@ -263,7 +254,13 @@ describe("spaceship warp clearance with entity geometry and celestial rings", ()
             };
             const textures = createTestTextures(scene);
             const planet = new Star({ ...getSunModel(), radius: meters(6_000_000), rings: null }, textures, scene);
-            vi.spyOn(ship.getAltimeter(), "getAltitude").mockReturnValue(meters(altitude));
+            const surface = MeshBuilder.CreateBox("surface", { width: 100, height: 100, depth: 2 }, scene);
+            surface.position.z = planetDistance - altitude - 1;
+            surface.computeWorldMatrix(true);
+            const ground = new PhysicsAggregate(surface, PhysicsShapeType.BOX, { mass: 0 }, scene);
+            ground.shape.filterMembershipMask = CollisionMask.ENVIRONMENT;
+            ship.getAltimeter().update(shipTransform.getAbsolutePosition(), Vector3.Backward());
+            expect(ship.getAltimeter().getAltitude()).toBeCloseTo(altitude);
             ship.setNearestObject(nearestObject);
             ship.setNearestCelestialBody(planet);
             try {

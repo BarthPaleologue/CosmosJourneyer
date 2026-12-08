@@ -37,13 +37,11 @@ import { CosmosJourneyerBackendLocal } from "@/backend/backendLocal";
 import { createUrlFromSave } from "@/backend/save/saveFileData";
 import type { Save } from "@/backend/save/saveFileData";
 import { getLatestSaveFromBackend } from "@/backend/save/saveHelpers";
-import type { UniverseCoordinates } from "@/backend/save/universeCoordinates";
 
 import { loadAssets } from "@/frontend/assets/assets";
 import type { Assets } from "@/frontend/assets/assets";
 import { AudioMasks } from "@/frontend/audio/audioMasks";
-import { MusicSystem } from "@/frontend/audio/musicSystem";
-import type { SystemEntityMusicContext } from "@/frontend/audio/musicSystem";
+import { MusicSystem, readSoundtrackSituation } from "@/frontend/audio/musicSystem";
 import { SoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { Tts } from "@/frontend/audio/tts";
@@ -53,6 +51,7 @@ import { LoadingScreen } from "@/frontend/helpers/loadingScreen";
 import { bytesToDataUrl, downloadPng, makeScreenshotPng } from "@/frontend/helpers/screenshot";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { GeneralInputs } from "@/frontend/inputs/generalInputs";
+import { capturePlayerSave } from "@/frontend/player/capturePlayerSave";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { StarMapView } from "@/frontend/starmap/starMapView";
@@ -81,7 +80,6 @@ import type { ILoadingProgressMonitor } from "./assets/loadingProgressMonitor";
 import { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
 import { createGameModuleApi } from "./createGameModuleApi";
 import { lookAt } from "./helpers/transform";
-import type { SystemEntity } from "./systemEntity/systemEntity";
 import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import { NotificationManager } from "./ui/notificationManager";
@@ -589,12 +587,10 @@ export class CosmosJourneyer {
             await alertModal(t("notifications:unknownKeyboardLayout"), soundPlayer, t);
         }
 
-        const musicSystem = new MusicSystem(
-            assets.audio.musics,
-            audioEngine,
-            starSystemView,
-            (entity: SystemEntity, context: SystemEntityMusicContext) =>
+        const musicSystem = new MusicSystem(assets.audio.musics, audioEngine.unlockAsync(), () =>
+            readSoundtrackSituation(starSystemView, (entity, context) =>
                 systemEntityProcessors.music.dispatch(entity, context),
+            ),
         );
 
         return ok(
@@ -928,45 +924,18 @@ export class CosmosJourneyer {
             1.1,
         );
 
-        const landingFacility = spaceShipControls.getLandingFacility();
-        const shipLocation: UniverseCoordinates =
-            spaceship.isLandedAtFacility() && landingFacility !== null
-                ? {
-                      type: "atStation",
-                      universeObjectId: {
-                          systemCoordinates: shipUniverseCoordinates.universeObjectId.systemCoordinates,
-                          idInSystem: landingFacility.id,
-                      },
-                  }
-                : shipUniverseCoordinates;
+        const stationId = spaceship.isLandedAtFacility() ? (spaceShipControls.getLandingFacility()?.id ?? null) : null;
+        return await capturePlayerSave(this.player, spaceship.id, shipUniverseCoordinates, stationId, async () => {
+            const camera = this.activeView.getMainScene().activeCamera;
+            if (camera === null) {
+                return undefined;
+            }
 
-        const saveData: Save = {
-            uuid: crypto.randomUUID(),
-            timestamp: Date.now(),
-            player: Player.Serialize(this.player),
-            playerLocation: {
-                type: "inSpaceship",
-                shipId: spaceship.id,
-            },
-            shipLocations: {
-                [spaceship.id]: shipLocation,
-            },
-        };
-
-        const camera = this.activeView.getMainScene().activeCamera;
-        if (camera === null) {
-            return saveData;
-        }
-
-        const thumbnailBytes = await makeScreenshotPng(this.engine, camera, {
-            size: {
-                width: 256,
-                height: 144,
-            },
+            const thumbnailBytes = await makeScreenshotPng(this.engine, camera, {
+                size: { width: 256, height: 144 },
+            });
+            return bytesToDataUrl(thumbnailBytes, "image/png");
         });
-
-        saveData.thumbnail = bytesToDataUrl(thumbnailBytes, "image/png");
-        return saveData;
     }
 
     public async createManualSave(): Promise<boolean> {

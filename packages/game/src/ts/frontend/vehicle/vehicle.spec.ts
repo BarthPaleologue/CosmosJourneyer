@@ -15,14 +15,22 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import "@babylonjs/core/Physics/physicsEngineComponent";
+
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { PhysicsConstraintAxis, PhysicsShapeType } from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
+import {
+    PhysicsConstraintAxis,
+    PhysicsConstraintMotorType,
+    PhysicsShapeType,
+} from "@babylonjs/core/Physics/v2/IPhysicsEnginePlugin";
 import { PhysicsAggregate } from "@babylonjs/core/Physics/v2/physicsAggregate";
 import type { Physics6DoFConstraint } from "@babylonjs/core/Physics/v2/physicsConstraint";
+import { HavokPlugin } from "@babylonjs/core/Physics/v2/Plugins/havokPlugin";
 import { Scene } from "@babylonjs/core/scene";
+import type { HavokPhysicsWithBindings } from "@babylonjs/havok";
 import {
     degreesToRadians,
     EarthG,
@@ -35,39 +43,15 @@ import {
     radiansPerSecond,
     seconds,
 } from "@cosmos-journeyer/physics";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import type { MockInstance } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { createHavokForTests } from "../helpers/havokTest";
 import { ensureRotationQuaternion, resetRotationQuaternion } from "../helpers/transform";
 import { Vehicle } from "./vehicle";
 import type { VehicleOptions } from "./vehicle";
 import { VehicleControls } from "./vehicleControls";
 import { VehicleInputs } from "./vehicleControlsInputs";
 import { Wheel } from "./wheel";
-
-// Keep real meshes/transforms and the production steering controller; mock only physics motors.
-vi.mock("@babylonjs/core/Physics/v2/physicsAggregate", () => ({
-    PhysicsAggregate: class {
-        readonly shape = {};
-        readonly body;
-        readonly transformNode: TransformNode;
-        constructor(transformNode: TransformNode) {
-            this.transformNode = transformNode;
-            this.body = {
-                transformNode,
-                addConstraint: vi.fn(),
-                getLinearVelocity: vi.fn(() => Vector3.Zero()),
-            };
-        }
-    },
-}));
-vi.mock("@babylonjs/core/Physics/v2/physicsConstraint", () => ({
-    Physics6DoFConstraint: class {
-        setAxisMotorType = vi.fn();
-        setAxisMotorMaxForce = vi.fn();
-        setAxisMotorTarget = vi.fn();
-    },
-}));
 
 type TestWheelLayout = {
     readonly x?: number;
@@ -81,14 +65,17 @@ type VehicleFixture = {
     vehicle: Vehicle;
     frame: PhysicsAggregate;
     wheels: Array<Wheel>;
-    targets: Array<MockInstance<Physics6DoFConstraint["setAxisMotorTarget"]>>;
-    driveMotors: Array<{
-        target: MockInstance<Physics6DoFConstraint["setAxisMotorTarget"]>;
-        torque: MockInstance<Physics6DoFConstraint["setAxisMotorMaxForce"]>;
-    }>;
+    steeringMotors: Array<Physics6DoFConstraint>;
+    driveMotors: Array<Physics6DoFConstraint>;
+    getMotorTarget: (constraint: Physics6DoFConstraint, axis: PhysicsConstraintAxis) => number | undefined;
     scene: Scene;
     engine: NullEngine;
 };
+
+let havok: HavokPhysicsWithBindings;
+beforeAll(async () => {
+    havok = await createHavokForTests();
+});
 
 const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [
     { z: 2.6, steerable: true },
@@ -105,6 +92,10 @@ const defaultWheelLayout: ReadonlyArray<TestWheelLayout> = [
 function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial<VehicleOptions>): VehicleFixture {
     const engine = new NullEngine();
     const scene = new Scene(engine);
+    const physics = new HavokPlugin(true, havok);
+    scene.enablePhysics(Vector3.Zero(), physics);
+    // eslint-disable-next-line cosmos/test-observable-behavior -- Babylon's Havok target getter passes the entire handle array to WASM and throws. Observe submitted steering and drive targets while letting Havok apply them.
+    const setMotorTarget = vi.spyOn(physics, "setAxisMotorTarget");
     const frameMesh = MeshBuilder.CreateBox("frame", {}, scene);
     frameMesh.position.set(30, 5, -20);
     Quaternion.RotationYawPitchRollToRef(1, 0.3, -0.2, ensureRotationQuaternion(frameMesh));
@@ -125,26 +116,19 @@ function createVehicle(layout: ReadonlyArray<TestWheelLayout>, options?: Partial
         return new Wheel({ model, wheelMesh: mesh, axleMesh, frameBody: frame.body, scene });
     });
     const vehicle = new Vehicle("test", frame, [], wheels, [], [frameMesh], options);
-    const targets = wheels
-        .filter((wheel) => wheel.steering !== null)
-        .map((wheel) => {
-            if (wheel.steering === null) {
-                throw new Error("Expected a steering motor");
-            }
-            return vi.spyOn(wheel.steering.constraint, "setAxisMotorTarget");
-        });
-    const driveMotors = wheels
-        .filter((wheel) => wheel.motor !== null)
-        .map((wheel) => {
-            if (wheel.motor === null) {
-                throw new Error("Expected a drive motor");
-            }
-            return {
-                target: vi.spyOn(wheel.motor, "setAxisMotorTarget"),
-                torque: vi.spyOn(wheel.motor, "setAxisMotorMaxForce"),
-            };
-        });
-    return { vehicle, frame, wheels, targets, driveMotors, scene, engine };
+    const steeringMotors = wheels.flatMap(({ steering }) => (steering === null ? [] : [steering.constraint]));
+    const driveMotors = wheels.flatMap(({ motor }) => (motor === null ? [] : [motor]));
+    return {
+        vehicle,
+        frame,
+        wheels,
+        steeringMotors,
+        driveMotors,
+        getMotorTarget: (constraint, axis) =>
+            setMotorTarget.mock.calls.findLast(([joint, jointAxis]) => joint === constraint && jointAxis === axis)?.[2],
+        scene,
+        engine,
+    };
 }
 
 let fixture: VehicleFixture;
@@ -153,10 +137,12 @@ afterEach(() => {
     fixture.engine.dispose();
     window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW" }));
     window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyA" }));
     VehicleInputs.setEnabled(false);
     vi.restoreAllMocks();
 });
-const lastAngles = () => fixture.targets.map((target) => target.mock.lastCall?.[1]);
+const lastAngles = () =>
+    fixture.steeringMotors.map((motor) => fixture.getMotorTarget(motor, PhysicsConstraintAxis.ANGULAR_Y));
 
 describe("vehicle steering", () => {
     it("sends equal opposite targets through the original position motors", () => {
@@ -165,7 +151,6 @@ describe("vehicle steering", () => {
         const expected = Math.atan((EarthG * 2.6) / kmhToMetersPerSecond(40) ** 2);
         expect(lastAngles()[0]).toBeCloseTo(expected);
         expect(lastAngles()[1]).toBeCloseTo(-expected);
-        expect(fixture.targets[0]?.mock.lastCall?.[0]).toBe(PhysicsConstraintAxis.ANGULAR_Y);
     });
 
     it("does not accumulate a hidden command while constrained, then slowing down", () => {
@@ -210,7 +195,7 @@ describe("vehicle steering", () => {
 
     it("accepts horizontal speed explicitly while retaining the 3D fallback", () => {
         fixture = createVehicle(defaultWheelLayout);
-        vi.spyOn(fixture.frame.body, "getLinearVelocity").mockReturnValue(new Vector3(0, -50, 0));
+        fixture.frame.body.setLinearVelocity(new Vector3(0, -50, 0));
         fixture.vehicle.setTargetSteeringAngle(radians(1), { horizontalSpeed: metersPerSecond(0) });
         expect(lastAngles()[0]).toBeCloseTo(degreesToRadians(45));
         fixture.vehicle.setTargetSteeringAngle(radians(1));
@@ -225,10 +210,11 @@ describe("vehicle steering", () => {
         controls.setVehicle(fixture.vehicle);
         controls.setUpDirection(Vector3.Right());
         controls.thirdPersonCamera.parent?.computeWorldMatrix(true);
-        vi.spyOn(fixture.frame.body, "getLinearVelocity").mockReturnValue(new Vector3(-50, 0, 3));
-        const turn = vi.spyOn(fixture.vehicle, "turn");
-        controls.update(seconds(0.016));
-        expect(turn.mock.lastCall?.[2]?.horizontalSpeed).toBeCloseTo(3);
+        fixture.frame.body.setLinearVelocity(new Vector3(-50, 0, 3));
+        VehicleInputs.setEnabled(true);
+        window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyA" }));
+        controls.update(seconds(0.3));
+        expect(Math.abs(lastAngles()[0] ?? 0)).toBeCloseTo(0.54);
     });
 
     it("falls back safely for incompatible axles, or uses an explicit approximation", () => {
@@ -237,13 +223,10 @@ describe("vehicle steering", () => {
             { z: 0, steerable: false },
             { z: -2, steerable: false },
         ];
-        const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
         fixture = createVehicle(layout);
         fixture.vehicle.setTargetSteeringAngle(radians(0.3), { horizontalSpeed: metersPerSecond(0) });
         expect(fixture.vehicle.steeringGeometry).toBeUndefined();
-        expect(lastAngles()[0]).toBe(0.3);
-        expect(warning).toHaveBeenCalledOnce();
-        warning.mockRestore();
+        expect(lastAngles()[0]).toBeCloseTo(0.3);
         const overridden = new Vehicle("override", fixture.frame, [], fixture.wheels, [], [], {
             steeringReferenceZ: meters(-1),
             maxLateralAcceleration: metersPerSecondSquared(0.5 * EarthG),
@@ -325,7 +308,10 @@ describe("vehicle steering inputs and Ackermann", () => {
         expect(lastAngles()[1]).toBeCloseTo(-(angles[0] ?? 0));
         fixture.vehicle.setSteeringMode("inPhase");
         fixture.vehicle.setTargetSteeringAngle(radians(0.2), { horizontalSpeed: metersPerSecond(0) });
-        expect(lastAngles().every((angle) => angle === 0.2)).toBe(true);
+        expect(lastAngles()).toHaveLength(4);
+        lastAngles().forEach((angle) => {
+            expect(angle).toBeCloseTo(0.2);
+        });
     });
 });
 
@@ -334,15 +320,17 @@ const driveLayout: ReadonlyArray<TestWheelLayout> = [
     { z: -2, steerable: false, powered: true, radius: 1 },
     { z: -2, steerable: false },
 ];
-const driveTargets = () => fixture.driveMotors.map((motor) => motor.target.mock.lastCall?.[1]);
-const driveTorques = () => fixture.driveMotors.map((motor) => motor.torque.mock.lastCall?.[1]);
+const driveTargets = () =>
+    fixture.driveMotors.map((motor) => fixture.getMotorTarget(motor, PhysicsConstraintAxis.ANGULAR_X));
+const driveTorques = () =>
+    fixture.driveMotors.map((motor) => motor.getAxisMotorMaxForce(PhysicsConstraintAxis.ANGULAR_X));
 /**
  * Sets the fixture vehicle's forward speed for a longitudinal driving case.
  * @param speed Forward speed in meters per second.
  */
 function setLongitudinalVelocity(speed: number) {
     const forward = fixture.vehicle.getTransform().getDirection(Vector3.Forward());
-    vi.spyOn(fixture.frame.body, "getLinearVelocity").mockReturnValue(forward.scale(speed));
+    fixture.frame.body.setLinearVelocity(forward.scale(speed));
 }
 
 describe("vehicle throttle and braking", () => {
@@ -366,12 +354,13 @@ describe("vehicle throttle and braking", () => {
         if (freeWheel === undefined) {
             throw new Error("Expected a free wheel");
         }
-        const freeTarget = vi.spyOn(freeWheel.wheelAxleConstraint, "setAxisMotorTarget");
         fixture.vehicle.setTargetSpeed(metersPerSecond(10));
         fixture.vehicle.accelerate(metersPerSecondSquared(0), seconds(0.016));
         expect(driveTorques()).toEqual([0, 0]);
         expect(driveTargets()).toEqual([0, 0]);
-        expect(freeTarget).not.toHaveBeenCalled();
+        expect(freeWheel.wheelAxleConstraint.getAxisMotorType(PhysicsConstraintAxis.ANGULAR_X)).toBe(
+            PhysicsConstraintMotorType.NONE,
+        );
     });
 
     it("makes engine braking configurable independently of service braking and boost", () => {

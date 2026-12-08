@@ -1,5 +1,5 @@
 import type { UpdateInfo } from "electron-updater";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireMinimumReleaseAge } from "./releaseAge.js";
 
@@ -28,13 +28,17 @@ function stubGitHubRelease(publishedAt: unknown, draft: boolean) {
 }
 
 describe("requireMinimumReleaseAge", () => {
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
+    });
+
     afterEach(() => {
-        vi.restoreAllMocks();
+        vi.useRealTimers();
         vi.unstubAllGlobals();
     });
 
     it("accepts a release once it is at least 24 hours old", async () => {
-        vi.spyOn(Date, "now").mockReturnValue(now);
         const fetchMock = stubGitHubRelease(new Date(now - 24 * oneHour).toISOString(), false);
 
         expect(await requireMinimumReleaseAge(() => true)(updateInfo)).toBe(true);
@@ -45,12 +49,11 @@ describe("requireMinimumReleaseAge", () => {
     });
 
     it("rejects a fresh release, then accepts it on a later check", async () => {
-        const clock = vi.spyOn(Date, "now").mockReturnValue(now);
         const fetchMock = stubGitHubRelease(new Date(now - 23 * oneHour).toISOString(), false);
         const isSupported = requireMinimumReleaseAge(() => true);
 
         expect(await isSupported(updateInfo)).toBe(false);
-        clock.mockReturnValue(now + oneHour);
+        vi.setSystemTime(now + oneHour);
         expect(await isSupported(updateInfo)).toBe(true);
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
@@ -67,21 +70,17 @@ describe("requireMinimumReleaseAge", () => {
 
     it("fails closed when GitHub returns an error", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("not found", { status: 404 })));
-        vi.spyOn(console, "warn").mockImplementation(() => {});
 
         expect(await requireMinimumReleaseAge(() => true)(updateInfo)).toBe(false);
     });
 
     it("fails closed when the GitHub API is unavailable", async () => {
         vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network error")));
-        vi.spyOn(console, "warn").mockImplementation(() => {});
 
         expect(await requireMinimumReleaseAge(() => true)(updateInfo)).toBe(false);
     });
 
     it("rejects missing or invalid publication metadata", async () => {
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-        vi.spyOn(Date, "now").mockReturnValue(now);
         const isSupported = requireMinimumReleaseAge(() => true);
 
         stubGitHubRelease(null, false);

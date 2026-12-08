@@ -25,6 +25,7 @@ const { supportsClipControl, supportsFloatRender, dispose } = vi.hoisted(() => (
     dispose: vi.fn(),
 }));
 
+// eslint-disable-next-line cosmos/test-observable-behavior -- jsdom cannot create a WebGL context with selectable driver capabilities. Simulate startup failures to verify the diagnostic and release of unusable engines.
 vi.mock("@babylonjs/core/Engines/engine", () => ({
     Engine: class {
         readonly webGLVersion = 2;

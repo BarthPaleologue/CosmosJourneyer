@@ -17,21 +17,22 @@
 
 import { AssetContainer } from "@babylonjs/core/assetContainer";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Mock } from "vitest";
 
 import { LoadingProgressMonitor } from "./loadingProgressMonitor";
 import { ModuleAssetRegistry } from "./moduleAssetRegistry";
 
 /**
  * @param scene Scene that owns the container.
- * @returns A real empty container paired with a spy on its disposal.
+ * @returns A real container paired with an asset it owns.
  */
-function createContainer(scene: Scene): { container: AssetContainer; dispose: Mock<() => void> } {
+function createContainer(scene: Scene) {
     const container = new AssetContainer(scene);
-    const dispose = vi.spyOn(container, "dispose");
-    return { container, dispose };
+    const mesh = new Mesh("asset", scene);
+    container.meshes.push(mesh);
+    return { container, mesh };
 }
 
 /**
@@ -139,7 +140,8 @@ describe("ModuleAssetRegistry", () => {
         const failedResult = await registry.load(scene, progressMonitor);
 
         expect(failedResult.success).toBe(false);
-        expect(loaded.dispose).toHaveBeenCalledOnce();
+        expect(loaded.mesh.isDisposed()).toBe(true);
+        expect(loaded.container.meshes).toHaveLength(0);
 
         shouldFail = false;
         const retryResult = await registry.load(scene, progressMonitor);
@@ -164,7 +166,8 @@ describe("ModuleAssetRegistry", () => {
         }
         expect(result.value.getContainer("module/asset")).toBe(loaded.container);
         result.value.dispose();
-        expect(loaded.dispose).toHaveBeenCalledOnce();
+        expect(loaded.mesh.isDisposed()).toBe(true);
+        expect(loaded.container.meshes).toHaveLength(0);
         expect(result.value.getContainer("module/asset")).toBeUndefined();
     });
 

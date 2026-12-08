@@ -52,8 +52,7 @@ describe("UniverseBackend", () => {
     it.each(["system content", "object lookup"])("passes the resolved position to generators during %s", (lookup) => {
         const { starSystem: system, systemEntities } = getVestaModel();
         universeBackend.registerAuthoredSystem(system);
-        const galacticPosition = { x: 17, y: -23, z: 41 };
-        vi.spyOn(universeBackend, "getSystemGalacticPosition").mockReturnValue(galacticPosition);
+        const galacticPosition = universeBackend.getSystemGalacticPosition(system.coordinates);
         const entity = systemEntities[0];
         if (entity === undefined) {
             throw new Error("Vesta needs an authored entity");
