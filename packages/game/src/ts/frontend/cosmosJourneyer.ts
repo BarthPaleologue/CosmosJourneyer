@@ -42,8 +42,7 @@ import type { UniverseCoordinates } from "@/backend/save/universeCoordinates";
 import { loadAssets } from "@/frontend/assets/assets";
 import type { Assets } from "@/frontend/assets/assets";
 import { AudioMasks } from "@/frontend/audio/audioMasks";
-import { MusicSystem } from "@/frontend/audio/musicSystem";
-import type { SystemEntityMusicContext } from "@/frontend/audio/musicSystem";
+import { MusicSystem, readSoundtrackSituation } from "@/frontend/audio/musicSystem";
 import { SoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { Tts } from "@/frontend/audio/tts";
@@ -81,7 +80,6 @@ import type { ILoadingProgressMonitor } from "./assets/loadingProgressMonitor";
 import { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
 import { createGameModuleApi } from "./createGameModuleApi";
 import { lookAt } from "./helpers/transform";
-import type { SystemEntity } from "./systemEntity/systemEntity";
 import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import { NotificationManager } from "./ui/notificationManager";
@@ -589,12 +587,10 @@ export class CosmosJourneyer {
             await alertModal(t("notifications:unknownKeyboardLayout"), soundPlayer, t);
         }
 
-        const musicSystem = new MusicSystem(
-            assets.audio.musics,
-            audioEngine,
-            starSystemView,
-            (entity: SystemEntity, context: SystemEntityMusicContext) =>
+        const musicSystem = new MusicSystem(assets.audio.musics, audioEngine.unlockAsync(), () =>
+            readSoundtrackSituation(starSystemView, (entity, context) =>
                 systemEntityProcessors.music.dispatch(entity, context),
+            ),
         );
 
         return ok(

@@ -15,13 +15,11 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { AbstractSound } from "@babylonjs/core/AudioV2/abstractAudio/abstractSound";
-import type { AudioEngineV2 } from "@babylonjs/core/AudioV2/abstractAudio/audioEngineV2";
 import { SoundState } from "@babylonjs/core/AudioV2/soundState";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
-import { assertUnreachable } from "@cosmos-journeyer/typescript";
+import type { OrbitalObjectModel } from "@cosmos-journeyer/universe-model";
 
 import type { Musics } from "@/frontend/assets/audio/musics";
 import type { StarSystemView } from "@/frontend/starSystemView";
@@ -34,8 +32,104 @@ export type SystemEntityMusicContext = {
 
 export type SystemEntityMusicProcessor = ErasedSystemEntityProcessor<SystemEntityMusicContext, Array<keyof Musics>>;
 
+interface SoundtrackTrack {
+    readonly name: string;
+    readonly state: SoundState;
+    setVolume(volume: number, options?: { duration: number }): void;
+    play(): void;
+    stop(): void;
+}
+
+export type SoundtrackSituation = {
+    nearestBody: OrbitalObjectModel["type"];
+    onFoot: boolean;
+    landed: boolean;
+    landingRequested: boolean;
+    warp: "enabled" | "disabled" | "transitioning";
+    getNearbyMusic: () => ReadonlyArray<keyof Musics>;
+};
+
+/**
+ * Selects tracks in priority order for the player's current situation.
+ * @param situation Gameplay state and the nearby systems' soundtrack contributions.
+ * @returns The eligible tracks, or an empty list for silence during a warp transition.
+ */
+export function selectSoundtrack(situation: Readonly<SoundtrackSituation>): ReadonlyArray<keyof Musics> {
+    if (!situation.landed && situation.landingRequested) {
+        return ["straussBlueDanube"];
+    }
+    if (situation.warp === "enabled") {
+        return ["atlanteanTwilight", "infinitePerspective", "mesmerize"];
+    }
+
+    const nearbyMusic = situation.getNearbyMusic();
+    if (nearbyMusic.length > 0) {
+        return nearbyMusic;
+    }
+    if (situation.nearestBody === "blackHole") {
+        return ["soaring"];
+    }
+    if (situation.onFoot || situation.landed) {
+        return ["thatZenMoment", "deepRelaxation", "peaceOfMind", "mesmerize", "reawakening"];
+    }
+    if (situation.warp === "disabled") {
+        return ["thatZenMoment", "deepRelaxation", "peaceOfMind"];
+    }
+    return [];
+}
+
+/**
+ * Reads gameplay state for the soundtrack when the player's controls are available.
+ * @param view Active star-system simulation.
+ * @param processMusic Module-provided soundtrack contributions.
+ * @returns The current situation, or null while the view cannot provide one.
+ */
+export function readSoundtrackSituation(
+    view: StarSystemView,
+    processMusic: SystemEntityMusicProcessor,
+): SoundtrackSituation | null {
+    if (view.isLoadingSystem()) {
+        return null;
+    }
+    const controls = view.getActiveControls();
+    if (controls === null) {
+        console.warn("no controls!");
+        return null;
+    }
+
+    const ship = view.getSpaceshipControls().getSpaceship();
+    const warpDrive = ship.getInternals().getWarpDrive();
+    let warp: SoundtrackSituation["warp"] = "transitioning";
+    if (warpDrive === null || warpDrive.isDisabled()) {
+        warp = "disabled";
+    } else if (warpDrive.isEnabled()) {
+        warp = "enabled";
+    }
+    const position = controls.getTransform().getAbsolutePosition();
+    const system = view.getStarSystem();
+    return {
+        nearestBody: system.getNearestOrbitalObject(position).model.type,
+        onFoot: controls === view.getCharacterControls(),
+        landed: ship.isLanded(),
+        landingRequested: ship.getTargetLandingPad() !== null,
+        warp,
+        getNearbyMusic: () => {
+            for (const entity of system.getSystemEntities()) {
+                const distance = meters(
+                    Vector3.Distance(entity.placement.getTransform().getAbsolutePosition(), position),
+                );
+                const selection = processMusic(entity, { distance });
+                if (selection.length > 0) {
+                    return selection;
+                }
+            }
+            return [];
+        },
+    };
+}
+
 export class MusicSystem {
-    private currentMusic: AbstractSound | null = null;
+    private currentMusic: SoundtrackTrack | null = null;
 
     /**
      * The number of seconds to wait before playing a new music.
@@ -45,23 +139,18 @@ export class MusicSystem {
     private volume = 1;
     private readonly fadeSeconds = 3;
 
-    private readonly starSystemView: StarSystemView;
-
-    private readonly systemEntityProcessor: SystemEntityMusicProcessor;
-
-    private readonly musics: Musics;
+    private readonly getSituation: () => SoundtrackSituation | null;
+    private readonly musics: Readonly<Record<keyof Musics, SoundtrackTrack>>;
 
     constructor(
-        musics: Musics,
-        audioEngine: AudioEngineV2,
-        starSystemView: StarSystemView,
-        systemEntityProcessor: SystemEntityMusicProcessor,
+        musics: Readonly<Record<keyof Musics, SoundtrackTrack>>,
+        audioReady: Promise<unknown>,
+        getSituation: () => SoundtrackSituation | null,
     ) {
         this.musics = musics;
-        this.starSystemView = starSystemView;
-        this.systemEntityProcessor = systemEntityProcessor;
+        this.getSituation = getSituation;
 
-        void audioEngine.unlockAsync().then(() => {
+        void audioReady.then(() => {
             if (this.currentMusic !== null) {
                 const copy = this.currentMusic;
                 this.currentMusic = null;
@@ -70,7 +159,7 @@ export class MusicSystem {
         });
     }
 
-    public setMusicFromSelection(musicSelection: ReadonlyArray<AbstractSound>): void {
+    private setMusicFromSelection(musicSelection: ReadonlyArray<SoundtrackTrack>): void {
         if (this.currentMusic !== null && musicSelection.includes(this.currentMusic)) {
             return;
         }
@@ -83,7 +172,7 @@ export class MusicSystem {
         this.setMusic(selectedMusic);
     }
 
-    public setMusic(newMusic: AbstractSound | null): void {
+    private setMusic(newMusic: SoundtrackTrack | null): void {
         if (this.currentMusic === newMusic) {
             return;
         }
@@ -138,96 +227,21 @@ export class MusicSystem {
             return;
         }
 
-        if (this.starSystemView.isLoadingSystem()) {
+        const situation = this.getSituation();
+        if (situation === null) {
             return;
         }
 
-        const shipControls = this.starSystemView.getSpaceshipControls();
-        const spaceship = shipControls.getSpaceship();
-        const isOnFoot = this.starSystemView.getActiveControls() === this.starSystemView.getCharacterControls();
-
-        const controls = this.starSystemView.getActiveControls();
-        if (controls === null) {
-            console.warn("no controls!");
-            return;
-        }
-        const playerPosition = controls.getTransform().getAbsolutePosition();
-        const closestOrbitalObject = this.starSystemView.getStarSystem().getNearestOrbitalObject(playerPosition);
-
-        if (!isInStarSystemView) {
+        if (!isInStarSystemView || isInMainMenu) {
             this.setMusic(this.musics.wandering);
             return;
         }
 
-        if (isInMainMenu) {
-            this.setMusic(this.musics.wandering);
+        const tracks = selectSoundtrack(situation);
+        if (tracks.length === 0) {
+            this.setMusic(null);
             return;
         }
-
-        if (!spaceship.isLanded() && spaceship.getTargetLandingPad() !== null) {
-            this.setMusic(this.musics.straussBlueDanube);
-            return;
-        }
-
-        const warpDrive = spaceship.getInternals().getWarpDrive();
-        if (warpDrive !== null && warpDrive.isEnabled()) {
-            const suitableMusics = [
-                this.musics.atlanteanTwilight,
-                this.musics.infinitePerspective,
-                this.musics.mesmerize,
-            ];
-
-            this.setMusicFromSelection(suitableMusics);
-            return;
-        }
-
-        for (const systemEntity of this.starSystemView.getStarSystem().getSystemEntities()) {
-            const distance = meters(
-                Vector3.Distance(systemEntity.placement.getTransform().getAbsolutePosition(), playerPosition),
-            );
-            const selection = this.systemEntityProcessor(systemEntity, { distance });
-            if (selection.length > 0) {
-                const musicSelection = selection.map((musicKey) => this.musics[musicKey]);
-                this.setMusicFromSelection(musicSelection);
-                return;
-            }
-        }
-
-        switch (closestOrbitalObject.model.type) {
-            case "blackHole":
-                this.setMusicFromSelection([this.musics.soaring]);
-                return;
-
-            case "star":
-            case "neutronStar":
-            case "telluricPlanet":
-            case "telluricSatellite":
-            case "gasPlanet":
-            case "custom":
-                break;
-            default:
-                assertUnreachable(closestOrbitalObject.model);
-        }
-
-        if (isOnFoot || spaceship.isLanded()) {
-            const suitableMusics = [
-                this.musics.thatZenMoment,
-                this.musics.deepRelaxation,
-                this.musics.peaceOfMind,
-                this.musics.mesmerize,
-                this.musics.reawakening,
-            ];
-
-            this.setMusicFromSelection(suitableMusics);
-            return;
-        }
-
-        if (!spaceship.isLanded() && (warpDrive === null || warpDrive.isDisabled())) {
-            const suitableMusics = [this.musics.thatZenMoment, this.musics.deepRelaxation, this.musics.peaceOfMind];
-            this.setMusicFromSelection(suitableMusics);
-            return;
-        }
-
-        this.setMusic(null);
+        this.setMusicFromSelection(tracks.map((key) => this.musics[key]));
     }
 }
