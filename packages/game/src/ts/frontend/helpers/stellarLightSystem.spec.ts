@@ -19,16 +19,10 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { enableTestDepthTextures } from "../test/depthTextures";
 import { StellarLightSystem } from "./stellarLightSystem";
-
-vi.mock("@babylonjs/core/Lights/Shadows/cascadedShadowGenerator", () => ({
-    CascadedShadowGenerator: class {
-        static readonly QUALITY_HIGH = 0;
-        readonly dispose = vi.fn();
-    },
-}));
 
 describe("StellarLightSystem lens flare sources", () => {
     let engine: NullEngine;
@@ -37,6 +31,8 @@ describe("StellarLightSystem lens flare sources", () => {
 
     beforeEach(() => {
         engine = new NullEngine();
+        engine._features.supportCSM = true;
+        enableTestDepthTextures(engine);
         scene = new Scene(engine);
         stellarLightSystem = new StellarLightSystem(scene);
     });

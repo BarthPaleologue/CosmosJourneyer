@@ -43,10 +43,13 @@ describe("DepthRendererManager lifecycle", () => {
         const resizeObservers = engine.onResizeObservable.observers.length;
         const cameraObservers = scene.onCameraRemovedObservable.observers.length;
         const manager = new DepthRendererManager(scene);
-        const disposeRenderer = vi.spyOn(manager.getDepthRenderer(camera), "dispose");
+        const depthMap = manager.getDepthRenderer(camera).getDepthMap();
+        const onDepthMapDisposed = vi.fn();
+        depthMap.onDisposeObservable.add(onDepthMapDisposed);
         manager.dispose();
         await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(disposeRenderer).toHaveBeenCalledOnce();
+        expect(onDepthMapDisposed).toHaveBeenCalledOnce();
+        expect(depthMap.getInternalTexture()).toBeNull();
         expect(engine.onResizeObservable.observers.length).toBe(resizeObservers);
         expect(scene.onCameraRemovedObservable.observers.length).toBe(cameraObservers);
     });
@@ -54,10 +57,13 @@ describe("DepthRendererManager lifecycle", () => {
     it("disposes the manager and releases the engine resize observer when its scene is destroyed", async () => {
         const resizeObservers = engine.onResizeObservable.observers.length;
         const manager = new DepthRendererManager(scene);
-        const disposeManager = vi.spyOn(manager, "dispose");
+        const depthMap = manager.getDepthRenderer(camera).getDepthMap();
+        const onDepthMapDisposed = vi.fn();
+        depthMap.onDisposeObservable.add(onDepthMapDisposed);
         scene.dispose();
         await new Promise((resolve) => setTimeout(resolve, 0));
-        expect(disposeManager).toHaveBeenCalledOnce();
+        expect(onDepthMapDisposed).toHaveBeenCalledOnce();
+        expect(depthMap.getInternalTexture()).toBeNull();
         expect(engine.onResizeObservable.observers.length).toBe(resizeObservers);
     });
 });

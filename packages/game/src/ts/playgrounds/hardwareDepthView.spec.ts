@@ -1,15 +1,18 @@
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
-import { InternalTexture, InternalTextureSource } from "@babylonjs/core/Materials/Textures/internalTexture";
+import { NullEngine, NullEngineOptions } from "@babylonjs/core/Engines/nullEngine";
+import { InternalTexture } from "@babylonjs/core/Materials/Textures/internalTexture";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import { Scene } from "@babylonjs/core/scene";
 import { expect, it, vi } from "vitest";
 
+import { enableTestDepthTextures } from "@/frontend/test/depthTextures";
+
 import { enableHardwareDepthView } from "./hardwareDepthView";
 
 it("displays the camera's depth across camera changes and resizes, bypassing camera effects", async () => {
-    const engine = new NullEngine();
+    const canvas = new NullEngineOptions();
+    const engine = new NullEngine(canvas);
     const scene = new Scene(engine);
     const firstCamera = new FreeCamera("first", Vector3.Zero(), scene);
     const secondCamera = new FreeCamera("second", Vector3.Zero(), scene);
@@ -20,10 +23,7 @@ it("displays the camera's depth across camera changes and resizes, bypassing cam
     vi.spyOn(engine, "setDepthStencilTexture").mockImplementation((_channel, _uniform, target) => {
         depthTextures.push(target?.depthStencilTexture ?? null);
     });
-    vi.spyOn(engine, "createDepthStencilTexture").mockImplementation(() => {
-        return new InternalTexture(engine, InternalTextureSource.DepthStencil);
-    });
-    const renderWidth = vi.spyOn(engine, "getRenderWidth");
+    enableTestDepthTextures(engine);
     let activeCamera = firstCamera;
     scene.onBeforeRenderObservable.add(() => {
         scene.activeCamera = activeCamera;
@@ -41,7 +41,7 @@ it("displays the camera's depth across camera changes and resizes, bypassing cam
         scene.render();
         activeCamera = secondCamera;
         scene.render();
-        renderWidth.mockReturnValue(engine.getRenderWidth(true) + 32);
+        canvas.renderWidth += 32;
         engine.onResizeObservable.notifyObservers(engine);
         scene.render();
 

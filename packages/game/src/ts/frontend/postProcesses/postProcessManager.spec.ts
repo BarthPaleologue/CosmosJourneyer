@@ -58,7 +58,6 @@ describe("PostProcessManager lens flare lifecycle", () => {
         }
         expect(flarePasses(pilot)).toEqual([flare]);
         expect(flarePasses(observer)).toEqual([flare]);
-        const updateEffect = vi.spyOn(flare, "updateEffect");
 
         const firstSource = {
             transform: new TransformNode("first", scene),
@@ -78,8 +77,8 @@ describe("PostProcessManager lens flare lifecycle", () => {
         );
         expect(flarePasses(pilot)).toEqual([flare]);
         expect(flarePasses(observer)).toEqual([flare]);
-        expect(updateEffect).toHaveBeenCalledExactlyOnceWith("#define LENS_FLARE_SOURCE_CAPACITY 2");
         const effect = flare.getEffect();
+        expect(effect.defines).toContain("#define LENS_FLARE_SOURCE_CAPACITY 2");
         await vi.waitFor(() => {
             expect(effect.isReady()).toBe(true);
         });
@@ -96,7 +95,7 @@ describe("PostProcessManager lens flare lifecycle", () => {
         manager.addCelestialBodies([], { getLights: () => [], getLensFlareSources: () => [secondSource] }, []);
         expect(flarePasses(pilot)).toEqual([flare]);
         expect(flarePasses(observer)).toEqual([flare]);
-        expect(updateEffect).toHaveBeenCalledTimes(1);
+        expect(flare.getEffect()).toBe(effect);
         flare.onApplyObservable.notifyObservers(effect);
         expect(setInt).toHaveBeenLastCalledWith("visibleSourceCount", 1);
     });
