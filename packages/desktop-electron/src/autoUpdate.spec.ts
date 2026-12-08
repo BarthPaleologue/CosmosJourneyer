@@ -21,14 +21,15 @@ function createUpdater() {
 
 describe("DesktopAutoUpdateService", () => {
     afterEach(() => {
-        vi.restoreAllMocks();
+        vi.useRealTimers();
         vi.unstubAllGlobals();
     });
 
     it("installs the minimum release age check on the updater", async () => {
         const updater = createUpdater();
         const now = Date.parse("2026-11-07T12:00:00.000Z");
-        vi.spyOn(Date, "now").mockReturnValue(now);
+        vi.useFakeTimers({ toFake: ["Date"] });
+        vi.setSystemTime(now);
         const release = {
             published_at: new Date(now - 60 * 60 * 1_000).toISOString(),
             draft: false,

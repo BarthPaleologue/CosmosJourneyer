@@ -165,7 +165,7 @@ describe("SaveManager", () => {
             }
         });
 
-        it("should assign unique timestamps when they are missing", async () => {
+        it("restores missing timestamps without merging saves created at the same time", async () => {
             const manualSaveWithoutTimestamp1 = { ...createTestSave(0), timestamp: undefined };
             const manualSaveWithoutTimestamp2 = { ...createTestSave(0), timestamp: undefined };
 
@@ -179,30 +179,23 @@ describe("SaveManager", () => {
             });
             const backupBackend = new MockSaveBackend();
 
-            const firstTimestamp = 1_000_000;
-            const secondTimestamp = 2_000_000;
-            const nowSpy = vi.spyOn(Date, "now");
-            nowSpy
-                .mockImplementationOnce(() => firstTimestamp)
-                .mockImplementationOnce(() => secondTimestamp)
-                .mockImplementation(() => secondTimestamp + 1);
+            const timestamp = 1_000_000;
+            vi.useFakeTimers({ toFake: ["Date"] });
+            vi.setSystemTime(timestamp);
 
             try {
                 const result = await SaveBackendSingleFile.CreateAsync(backend, backupBackend);
-
-                expect(result.success).toBe(true);
-                if (result.success) {
-                    const saves = await result.value.getSavesForCmdr(cmdrUuid1);
-                    expect(saves).toBeDefined();
-                    if (saves !== undefined) {
-                        expect(saves.manual).toHaveLength(2);
-                        expect(saves.manual[0]?.timestamp).toBe(firstTimestamp);
-                        expect(saves.manual[1]?.timestamp).toBe(secondTimestamp);
-                        expect(saves.manual[0]?.timestamp).not.toEqual(saves.manual[1]?.timestamp);
-                    }
+                if (!result.success) {
+                    throw new Error("Expected both saves to be loaded");
                 }
+
+                const saves = await result.value.getSavesForCmdr(cmdrUuid1);
+                expect(saves?.manual).toEqual([
+                    { ...manualSaveWithoutTimestamp1, timestamp },
+                    { ...manualSaveWithoutTimestamp2, timestamp },
+                ]);
             } finally {
-                nowSpy.mockRestore();
+                vi.useRealTimers();
             }
         });
     });

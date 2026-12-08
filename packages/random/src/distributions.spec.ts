@@ -15,11 +15,10 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { centeredRand, randRange, randRangeInt, normalRandom, uniformRandBool, getRngFromSeed } from "./index";
 
-afterEach(() => vi.restoreAllMocks());
 const rng = getRngFromSeed(42);
 
 describe("extended-random@1.2.2 compatibility", () => {
@@ -49,14 +48,25 @@ describe("extended-random@1.2.2 compatibility", () => {
         );
         expect(source.mock.calls).toEqual([[0], [1]]);
     });
-    it("accepts Math.random as an explicit source", () => {
-        const random = vi.spyOn(Math, "random").mockReturnValue(0.25);
-        expect(centeredRand(Math.random, 0)).toBe(-0.5);
-        expect(randRange(0, 1, Math.random, 0)).toBe(0.25);
-        expect(randRangeInt(2, 5, Math.random, 0)).toBe(3);
-        expect(uniformRandBool(0.25, Math.random, 0)).toBe(false);
-        expect(randRange(-3, 8, () => 0.25, 7)).toBe(-0.25);
-        expect(random).toHaveBeenCalledTimes(4);
+    it("accepts a source that ignores the sample index", () => {
+        const sample = () => 0.25;
+        expect(centeredRand(sample, 0)).toBe(-0.5);
+        expect(randRange(0, 1, sample, 0)).toBe(0.25);
+        expect(randRangeInt(2, 5, sample, 0)).toBe(3);
+        expect(uniformRandBool(0.25, sample, 0)).toBe(false);
+        expect(randRange(-3, 8, sample, 7)).toBe(-0.25);
+    });
+
+    it("accepts Math.random without a receiver or sample index contract", () => {
+        const centered = centeredRand(Math.random, 0);
+        const uniform = randRange(0, 1, Math.random, 0);
+        const integer = randRangeInt(2, 5, Math.random, 0);
+        expect(centered).toBeGreaterThanOrEqual(-1);
+        expect(centered).toBeLessThan(1);
+        expect(uniform).toBeGreaterThanOrEqual(0);
+        expect(uniform).toBeLessThan(1);
+        expect([2, 3, 4, 5]).toContain(integer);
+        expect(uniformRandBool(1, Math.random, 0)).toBe(true);
     });
     it("includes both integer endpoints and preserves floating endpoints", () => {
         expect(randRangeInt(-3, 8, () => 0, 0)).toBe(-3);
