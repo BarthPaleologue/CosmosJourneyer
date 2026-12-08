@@ -26,6 +26,7 @@ import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 /**
  * @param engine - Rendering engine.
@@ -39,6 +40,7 @@ export async function createAtmosphericScatteringScene(
 ): Promise<Scene> {
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
+    scene.clearColor.set(0, 0, 0, 1);
 
     const scalingFactor = 6_000e3;
 
@@ -86,6 +88,8 @@ export async function createAtmosphericScatteringScene(
     scene.onBeforeCameraRenderObservable.add((cam) => {
         depthRendererManager.setActiveCamera(cam);
     });
+
+    attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
 
     return Promise.resolve(scene);
 }

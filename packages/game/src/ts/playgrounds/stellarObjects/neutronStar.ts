@@ -28,8 +28,7 @@ import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
-import { ColorCorrection } from "@/frontend/postProcesses/colorCorrection";
-import { LensFlarePostProcess } from "@/frontend/postProcesses/lensFlarePostProcess";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { VolumetricLight } from "@/frontend/postProcesses/volumetricLight/volumetricLight";
 import { NeutronStar } from "@/frontend/universe/stellarObjects/neutronStar/neutronStar";
 
@@ -85,20 +84,16 @@ export async function createNeutronStarScene(
     );
     camera.attachPostProcess(celestialBodyUberShader.get());
 
-    const lensFlare = new LensFlarePostProcess(scene, {
-        sources: [
+    attachImageProcessingPipeline(scene, [camera], {
+        depthRendererManager,
+        lensFlareSources: [
             {
                 transform: neutronStar.getTransform(),
                 boundingRadius: neutronStar.getRadius(),
                 color: neutronStar.getEmissiveColor(),
             },
         ],
-        depthRendererManager,
     });
-    camera.attachPostProcess(lensFlare.get());
-
-    const colorCorrection = new ColorCorrection("colorCorrection", scene);
-    camera.attachPostProcess(colorCorrection.get());
 
     camera.maxZ = 1e12;
     lookAt(defaultControls.getTransform(), neutronStar.getTransform().position, scene.useRightHandedSystem);

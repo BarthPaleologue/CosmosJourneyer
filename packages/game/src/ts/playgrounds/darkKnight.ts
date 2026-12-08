@@ -23,6 +23,7 @@ import { loadEnvironmentTextures } from "@/frontend/assets/textures/environment"
 import { DefaultControls } from "@/frontend/controls/defaultControls/defaultControls";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { StarFieldBox } from "@/frontend/universe/starFieldBox";
 
 import { DarkKnight } from "@/modules/darkKnight/darkKnight";
@@ -65,6 +66,8 @@ export async function createDarkKnightScene(
         const deltaSeconds = getDeltaSeconds(scene.getEngine());
         controls.update(deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return scene;
 }

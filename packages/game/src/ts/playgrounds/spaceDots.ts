@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { Color4, FreeCamera, GlowLayer, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import { Color4, FreeCamera, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { radians } from "@cosmos-journeyer/physics";
@@ -25,6 +25,7 @@ import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressM
 import { SpaceDots } from "@/frontend/assets/procedural/spaceDots";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 const DEFAULT_THROTTLE = 0.6;
 const DEFAULT_YAW: Radians = radians(0);
@@ -59,8 +60,6 @@ export async function createSpaceDotsScene(
     spaceDots.setSteering(DEFAULT_YAW, DEFAULT_PITCH);
     const controls = createControlPanel(spaceDots, carrier);
 
-    new GlowLayer("glow", scene);
-
     scene.onBeforeRenderObservable.add(() => {
         if (controls.isPaused()) {
             return;
@@ -69,6 +68,8 @@ export async function createSpaceDotsScene(
         const deltaSeconds = getDeltaSeconds(engine);
         spaceDots.update(deltaSeconds);
     });
+
+    attachImageProcessingPipeline(scene, [camera]);
 
     return Promise.resolve(scene);
 }
