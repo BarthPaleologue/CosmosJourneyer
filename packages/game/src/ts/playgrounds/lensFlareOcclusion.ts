@@ -95,8 +95,8 @@ export async function createLensFlareOcclusionScene(
             sources.push(secondSource);
         }
     }
-    const lensFlare = new LensFlarePostProcess([], depthRendererManager, scene);
-    lensFlare.setSources(sources);
+    const lensFlare = new LensFlarePostProcess(scene, null);
+    lensFlare.setConfiguration({ sources, depthRendererManager });
     camera.attachPostProcess(lensFlare.get());
 
     let frameCounter = 0;

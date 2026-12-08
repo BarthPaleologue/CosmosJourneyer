@@ -85,8 +85,8 @@ export async function createNeutronStarScene(
     );
     camera.attachPostProcess(celestialBodyUberShader.get());
 
-    const lensFlare = new LensFlarePostProcess(
-        [
+    const lensFlare = new LensFlarePostProcess(scene, {
+        sources: [
             {
                 transform: neutronStar.getTransform(),
                 boundingRadius: neutronStar.getRadius(),
@@ -94,8 +94,7 @@ export async function createNeutronStarScene(
             },
         ],
         depthRendererManager,
-        scene,
-    );
+    });
     camera.attachPostProcess(lensFlare.get());
 
     const colorCorrection = new ColorCorrection("colorCorrection", scene);

@@ -77,11 +77,12 @@ export async function createSunScene(engine: AbstractEngine, progressMonitor: IL
     const volumetricLight = new VolumetricLight(sun.mesh, sun.volumetricLightUniforms, [starField.mesh], scene);
     camera.attachPostProcess(volumetricLight);
 
-    const lensFlare = new LensFlarePostProcess(
-        [{ transform: sun.getTransform(), boundingRadius: sun.getBoundingRadius(), color: sun.getEmissiveColor() }],
+    const lensFlare = new LensFlarePostProcess(scene, {
+        sources: [
+            { transform: sun.getTransform(), boundingRadius: sun.getBoundingRadius(), color: sun.getEmissiveColor() },
+        ],
         depthRendererManager,
-        scene,
-    );
+    });
     camera.attachPostProcess(lensFlare.get());
 
     scene.onBeforeRenderObservable.add(() => {

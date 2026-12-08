@@ -49,6 +49,11 @@ type LensFlareSourceUniforms = {
     screenRadii: Float32Array;
 };
 
+export type LensFlareConfiguration = {
+    sources: ReadonlyArray<Readonly<LensFlareSource>>;
+    depthRendererManager: DepthRendererManager;
+};
+
 /**
  * @param sourceCount Number of sources to accommodate.
  * @returns Packed uniform arrays and their shader capacity.
@@ -69,20 +74,16 @@ function createSourceUniforms(sourceCount: number): LensFlareSourceUniforms {
 export class LensFlarePostProcess {
     private readonly postProcess: PostProcess;
 
-    private sources: ReadonlyArray<Readonly<LensFlareSource>>;
+    private configuration: Readonly<LensFlareConfiguration> | null;
 
     private sourceUniforms: LensFlareSourceUniforms;
 
-    constructor(
-        sources: ReadonlyArray<Readonly<LensFlareSource>>,
-        depthRendererManager: DepthRendererManager,
-        scene: Scene,
-    ) {
+    constructor(scene: Scene, initialConfiguration: Readonly<LensFlareConfiguration> | null) {
         const shaderName = "lensflare";
         Effect.ShadersStore[`${shaderName}FragmentShader`] ??= lensFlareFragment;
 
-        this.sources = sources;
-        this.sourceUniforms = createSourceUniforms(sources.length);
+        this.configuration = initialConfiguration;
+        this.sourceUniforms = createSourceUniforms(initialConfiguration?.sources.length ?? 0);
 
         const engine = scene.getEngine();
         this.postProcess = new PostProcess(
@@ -120,7 +121,8 @@ export class LensFlarePostProcess {
         };
 
         this.postProcess.onApplyObservable.add((effect) => {
-            if (this.sources.length === 0) {
+            const configuration = this.configuration;
+            if (configuration === null || configuration.sources.length === 0) {
                 effect.setInt(LensFlareUniformNames.VISIBLE_SOURCE_COUNT, 0);
                 return;
             }
@@ -147,7 +149,7 @@ export class LensFlarePostProcess {
                 screenRadii: sourceScreenRadii,
             } = this.sourceUniforms;
             let visibleSourceCount = 0;
-            for (const { transform, boundingRadius, color } of this.sources) {
+            for (const { transform, boundingRadius, color } of configuration.sources) {
                 const absolutePosition = transform.getAbsolutePosition();
                 absolutePosition.subtractToRef(cameraPosition, cameraToSource);
                 const distanceToCenter = cameraToSource.length();
@@ -228,14 +230,15 @@ export class LensFlarePostProcess {
             effect.setFloatArray3(LensFlareUniformNames.SOURCE_COLORS, sourceColors);
             effect.setFloatArray4(LensFlareUniformNames.SOURCE_PROJECTIONS, sourceProjections);
             effect.setFloatArray2(LensFlareUniformNames.SOURCE_SCREEN_RADII, sourceScreenRadii);
-            setSamplerUniforms(effect, camera, depthRendererManager);
+            setSamplerUniforms(effect, camera, configuration.depthRendererManager);
         });
     }
 
-    public setSources(sources: ReadonlyArray<Readonly<LensFlareSource>>): void {
-        this.sources = sources;
-        if (sources.length > this.sourceUniforms.capacity) {
-            this.sourceUniforms = createSourceUniforms(sources.length);
+    public setConfiguration(configuration: Readonly<LensFlareConfiguration> | null): void {
+        this.configuration = configuration;
+        const sourceCount = configuration?.sources.length ?? 0;
+        if (sourceCount > this.sourceUniforms.capacity) {
+            this.sourceUniforms = createSourceUniforms(sourceCount);
             this.postProcess.updateEffect(this.sourceUniforms.defines);
         }
     }
