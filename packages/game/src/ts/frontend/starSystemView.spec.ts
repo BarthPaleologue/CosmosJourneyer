@@ -285,6 +285,7 @@ async function createTestView(options?: { useHighPrecisionMatrix?: boolean }): P
         universeBackend,
         entityLoader,
         entityProcessors,
+        [],
         soundPlayer,
         tts,
         notificationManager,
@@ -327,7 +328,6 @@ const blackHoleSystemModel: StarSystemModel = {
     stellarObjects: [blackHoleModel],
     planets: [],
     satellites: [],
-    anomalies: [],
 };
 
 const stationType = makeSystemContentType<SystemContentModel<"test-station">, SystemContent>("test-station");

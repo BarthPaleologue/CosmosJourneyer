@@ -19,6 +19,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { GameModuleApi } from "@/modules/gameModuleApi";
 import type { I18nExtensionPoint } from "@/modules/i18n";
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import type { StarMapSystemInfoExtensionPoint } from "@/modules/starMapSystemInfo";
 
 import type { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
@@ -32,6 +33,7 @@ import type { SystemEntityProcessors } from "./systemEntity/systemEntityProcesso
  * @param systemEntityProcessors Registries for entity runtime processors.
  * @param moduleAssetRegistry Registry for assets shared by game modules.
  * @param starMapSystemInfo Registry for system information supplied by modules.
+ * @param missionGenerators Procedural mission providers registered by modules.
  * @param i18n Translation service owned by the game.
  * @returns API exposed to game modules during registration.
  */
@@ -41,6 +43,7 @@ export function createGameModuleApi(
     systemEntityProcessors: SystemEntityProcessors,
     moduleAssetRegistry: ModuleAssetRegistry,
     starMapSystemInfo: StarMapSystemInfoExtensionPoint,
+    missionGenerators: Array<ProceduralMissionGenerator>,
     i18n: I18nExtensionPoint,
 ): GameModuleApi {
     return {
@@ -72,11 +75,15 @@ export function createGameModuleApi(
             registerGravitySource: (type, getSource) => {
                 systemEntityProcessors.gravitySources.register(type, getSource);
             },
-            registerDiscovery: (type, getObject) => {
-                systemEntityProcessors.discovery.register(type, getObject);
-            },
             registerUpdate: (type, update) => {
                 systemEntityProcessors.registerUpdate(type, update);
+            },
+        },
+        discovery: {
+            systemEntities: {
+                register: (type, discovery) => {
+                    systemEntityProcessors.discovery.register(type, discovery);
+                },
             },
         },
         music: {
@@ -84,6 +91,11 @@ export function createGameModuleApi(
                 register: (type, getMusics) => {
                     systemEntityProcessors.music.register(type, getMusics);
                 },
+            },
+        },
+        missions: {
+            registerProcedural: (generator) => {
+                missionGenerators.push(generator);
             },
         },
         targeting: {

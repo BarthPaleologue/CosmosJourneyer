@@ -41,7 +41,15 @@ describe("orbital facilities module", () => {
         info = new StarMapSystemInfoRegistry();
         i18n = await I18n.New();
         OrbitalFacilitiesModule.setup(
-            createGameModuleApi(backend, new SystemEntityLoader(), processors, new ModuleAssetRegistry(), info, i18n),
+            createGameModuleApi(
+                backend,
+                new SystemEntityLoader(),
+                processors,
+                new ModuleAssetRegistry(),
+                info,
+                [],
+                i18n,
+            ),
         );
     });
     afterEach(() => {

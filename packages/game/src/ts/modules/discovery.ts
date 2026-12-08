@@ -1,6 +1,6 @@
 //  This file is part of Cosmos Journeyer
 //
-//  Copyright (C) 2024 Barthélemy Paléologue <barth.paleologue@cosmosjourneyer.com>
+//  Copyright (C) 2026 Barthélemy Paléologue <barth.paleologue@cosmosjourneyer.com>
 //
 //  This program is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU Affero General Public License as published by
@@ -15,12 +15,11 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { LinearSrgbColor, Meters } from "@cosmos-journeyer/physics";
+import type { AnySystemContentType } from "@/frontend/systemEntity/systemEntity";
+import type { SystemEntityDiscovery } from "@/frontend/systemEntity/systemEntityDiscovery";
 
-import type { OrbitalObjectModelBase } from "../orbitalObjectModelBase";
-
-export type MandelbulbModel = OrbitalObjectModelBase<"mandelbulb"> & {
-    radius: Meters;
-    readonly power: number;
-    readonly accentColor: LinearSrgbColor;
-};
+export interface DiscoveryExtensionPoint {
+    systemEntities: {
+        register<T extends AnySystemContentType>(type: T, discovery: Readonly<SystemEntityDiscovery<T>>): void;
+    };
+}

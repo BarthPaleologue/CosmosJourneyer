@@ -16,28 +16,21 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { SeedHalfRange } from "#/constants";
-import { Alphabet, ReversedGreekAlphabet } from "#/utils/strings/alphabets";
+import { Alphabet } from "#/utils/strings/alphabets";
 import { romanNumeral } from "#/utils/strings/romanNumerals";
 import { generateStarName } from "#/utils/strings/starNameGenerator";
-import { getRngFromSeed, wheelOfFortune, centeredRand, randRangeInt, uniformRandBool } from "@cosmos-journeyer/random";
+import { getRngFromSeed, centeredRand, randRangeInt, uniformRandBool } from "@cosmos-journeyer/random";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly, NonEmptyArray } from "@cosmos-journeyer/typescript";
 import { createOrbitalObjectId } from "@cosmos-journeyer/universe-model";
 import type {
     StarSystemCoordinates,
-    AnomalyModel,
-    AnomalyType,
     PlanetModel,
     StellarObjectModel,
     TelluricSatelliteModel,
     StarSystemModel,
 } from "@cosmos-journeyer/universe-model";
 
-import { generateJuliaSetModel } from "./anomalies/juliaSetModelGenerator";
-import { generateMandelboxModel } from "./anomalies/mandelboxModelGenerator";
-import { generateMandelbulbModel } from "./anomalies/mandelbulbModelGenerator";
-import { generateMengerSpongeModel } from "./anomalies/mengerSpongeModelGenerator";
-import { generateSierpinskiPyramidModel } from "./anomalies/sierpinskiPyramidModelGenerator";
 import { generateGasPlanetModel } from "./gasPlanet/gasPlanetModelGenerator";
 import { generateBlackHoleModel } from "./stellarObjects/blackHoleModelGenerator";
 import { generateNeutronStarModel } from "./stellarObjects/neutronStarModelGenerator";
@@ -55,7 +48,6 @@ const GenerationSteps = {
     PLANET_TYPE: 400,
     NB_MOONS: 10,
     MOONS: 11,
-    ANOMALIES: 666,
 } as const satisfies Record<string, number>;
 
 /**
@@ -163,80 +155,6 @@ export function generateStarSystemModel(
         }
     });
 
-    // Finally, generate anomalies
-    const anomalies: Array<AnomalyModel> = [];
-    const nbAnomalies = wheelOfFortune(
-        [
-            [0, 0.96],
-            [1, 0.04],
-        ],
-        systemRng(GenerationSteps.ANOMALIES),
-    );
-    for (let i = 0; i < nbAnomalies; i++) {
-        const anomalySeed = centeredRand(systemRng, GenerationSteps.ANOMALIES + i * 100) * SeedHalfRange;
-        const anomalyType: AnomalyType = wheelOfFortune(
-            [
-                ["mandelbulb", 1],
-                ["mandelbox", 1],
-                ["juliaSet", 1],
-                ["sierpinskiPyramid", 1],
-                ["mengerSponge", 1],
-            ],
-            systemRng(GenerationSteps.ANOMALIES + i * 300),
-        );
-        const anomalyName = `${systemName} ${ReversedGreekAlphabet.charAt(i).toUpperCase()}`;
-        const parentIds = stellarObjects.map((object) => object.id);
-
-        switch (anomalyType) {
-            case "mandelbulb":
-                anomalies.push(
-                    generateMandelbulbModel(
-                        createOrbitalObjectId(parentIds, "mandelbulb", i),
-                        anomalySeed,
-                        anomalyName,
-                        [firstStellarObject],
-                    ),
-                );
-                break;
-            case "juliaSet":
-                anomalies.push(
-                    generateJuliaSetModel(createOrbitalObjectId(parentIds, "juliaSet", i), anomalySeed, anomalyName, [
-                        firstStellarObject,
-                    ]),
-                );
-                break;
-            case "mandelbox":
-                anomalies.push(
-                    generateMandelboxModel(createOrbitalObjectId(parentIds, "mandelbox", i), anomalySeed, anomalyName, [
-                        firstStellarObject,
-                    ]),
-                );
-                break;
-            case "sierpinskiPyramid":
-                anomalies.push(
-                    generateSierpinskiPyramidModel(
-                        createOrbitalObjectId(parentIds, "sierpinskiPyramid", i),
-                        anomalySeed,
-                        anomalyName,
-                        [firstStellarObject],
-                    ),
-                );
-                break;
-            case "mengerSponge":
-                anomalies.push(
-                    generateMengerSpongeModel(
-                        createOrbitalObjectId(parentIds, "mengerSponge", i),
-                        anomalySeed,
-                        anomalyName,
-                        [firstStellarObject],
-                    ),
-                );
-                break;
-            default:
-                assertUnreachable(anomalyType);
-        }
-    }
-
     const [primaryBody, ...otherStellarObjects] = stellarObjects;
     if (primaryBody === undefined) {
         throw new Error("No stellar objects were generated for the star system");
@@ -249,7 +167,6 @@ export function generateStarSystemModel(
         stellarObjects: nonEmptyStellarObjects,
         planets: planets,
         satellites: satellites,
-        anomalies: anomalies,
     };
 
     return systemModel;

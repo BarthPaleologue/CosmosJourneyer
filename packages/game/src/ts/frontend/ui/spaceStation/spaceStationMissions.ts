@@ -26,6 +26,8 @@ import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
 import type { Player } from "@/frontend/player/player";
 
+import type { ProceduralMissionGenerator } from "@/modules/missions";
+
 import { MissionContainer } from "./missionContainer";
 
 /**
@@ -33,6 +35,7 @@ import { MissionContainer } from "./missionContainer";
  * @param stationId Universe identifier of the station offering the missions
  * @param player The player for which the missions are generated
  * @param universeBackend Backend used to resolve the station's star system.
+ * @param missionGenerators Procedural mission providers registered by modules.
  * @param soundPlayer Sound player passed to each mission entry.
  * @param t Translation function for mission labels and actions.
  * @returns Mission entries, or an error when the station system cannot be resolved.
@@ -41,10 +44,17 @@ export function generateMissionsDom(
     stationId: DeepReadonly<UniverseObjectId>,
     player: Player,
     universeBackend: UniverseBackend,
+    missionGenerators: ReadonlyArray<ProceduralMissionGenerator>,
     soundPlayer: ISoundPlayer,
     t: TFunction,
 ): Result<HTMLDivElement, Error> {
-    const sightSeeingMissionsResult = generateSightseeingMissions(stationId, universeBackend, player, Date.now());
+    const sightSeeingMissionsResult = generateSightseeingMissions(
+        stationId,
+        universeBackend,
+        player,
+        missionGenerators,
+        Date.now(),
+    );
     if (!sightSeeingMissionsResult.success) {
         return sightSeeingMissionsResult;
     }

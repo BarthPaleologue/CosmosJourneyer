@@ -73,6 +73,7 @@ import { getGlobalKeyboardLayoutMap } from "@/utils/keyboardAPI";
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
 import type { I18n } from "@/i18n";
+import type { ProceduralMissionGenerator } from "@/modules/missions";
 import { getBuiltinModules, setupModules } from "@/modules/moduleLoader";
 import { Settings } from "@/settings";
 
@@ -446,7 +447,8 @@ export class CosmosJourneyer {
         }
         const engine = engineResult.value;
 
-        const backendResult = await CosmosJourneyerBackendLocal.New();
+        const systemEntityProcessors = new SystemEntityProcessors();
+        const backendResult = await CosmosJourneyerBackendLocal.New(systemEntityProcessors.discovery);
         if (!backendResult.success) {
             engine.dispose();
             return backendResult;
@@ -512,17 +514,17 @@ export class CosmosJourneyer {
 
         const systemEntityLoader = new SystemEntityLoader();
 
-        const systemEntityProcessors = new SystemEntityProcessors();
-
         const moduleAssetRegistry = new ModuleAssetRegistry();
 
         const starMapSystemInfo = new StarMapSystemInfoRegistry();
+        const missionGenerators: Array<ProceduralMissionGenerator> = [];
         const gameModuleApi = createGameModuleApi(
             backend.universe,
             systemEntityLoader,
             systemEntityProcessors,
             moduleAssetRegistry,
             starMapSystemInfo,
+            missionGenerators,
             i18n,
         );
 
@@ -559,6 +561,7 @@ export class CosmosJourneyer {
             backend.universe,
             systemEntityLoader,
             systemEntityProcessors,
+            missionGenerators,
             soundPlayer,
             tts,
             notificationManager,

@@ -49,6 +49,7 @@ describe("StarMapTutorial", () => {
                 processors,
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
+                [],
                 i18n,
             ),
         );

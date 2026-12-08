@@ -17,13 +17,13 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import { generateJuliaSetModel } from "@cosmos-journeyer/universe-generation";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 
 import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
+import { generateJuliaSetModel } from "@/modules/fractalAnomalies/juliaSet/juliaSetModel";
 
 /**
  * @param engine - Rendering engine.
@@ -49,12 +49,7 @@ export async function createJuliaSetScene(
 
     const depthRendererManager = new DepthRendererManager(scene);
 
-    const model = generateJuliaSetModel(
-        "juliaSet",
-        Number(urlParams.get("seed") ?? Math.random() * 100_000),
-        "Julia Set",
-        [],
-    );
+    const model = generateJuliaSetModel(Number(urlParams.get("seed") ?? Math.random() * 100_000));
 
     const anomaly = new JuliaSet(model, scene, depthRendererManager);
     scene.onBeforeRenderObservable.add(() => {

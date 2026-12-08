@@ -88,7 +88,6 @@ export async function createStationLandingScene(
         stellarObjects: [getSunModel()],
         planets: [],
         satellites: [],
-        anomalies: [],
     };
 
     const urlParams = new URLSearchParams(window.location.search);
