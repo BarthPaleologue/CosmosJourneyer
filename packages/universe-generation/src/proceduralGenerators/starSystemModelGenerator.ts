@@ -173,7 +173,7 @@ export function generateStarSystemModel(
         systemRng(GenerationSteps.ANOMALIES),
     );
     for (let i = 0; i < nbAnomalies; i++) {
-        const anomalySeed = centeredRand(systemRng, GenerationSteps.ANOMALIES + i * 100) * SeedHalfRange;
+        const anomalySeed = centeredRand(systemRng, GenerationSteps.ANOMALIES + 2 + i * 100) * SeedHalfRange;
         const anomalyType: AnomalyType = wheelOfFortune(
             [
                 ["mandelbulb", 1],
@@ -182,7 +182,7 @@ export function generateStarSystemModel(
                 ["sierpinskiPyramid", 1],
                 ["mengerSponge", 1],
             ],
-            systemRng(GenerationSteps.ANOMALIES + i * 300),
+            systemRng(GenerationSteps.ANOMALIES + 1 + i * 300),
         );
         const anomalyName = `${systemName} ${ReversedGreekAlphabet.charAt(i).toUpperCase()}`;
         const parentIds = stellarObjects.map((object) => object.id);
