@@ -18,16 +18,7 @@
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
-import type { MissionAsteroidFieldNodeSerialized } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
-import type { MissionFlyByNodeSerialized } from "@/backend/missions/missionFlyByNodeSerialized";
-import type {
-    MissionAndNodeSerialized,
-    MissionNodeSerialized,
-    MissionOrNodeSerialized,
-    MissionSequenceNodeSerialized,
-    MissionXorNodeSerialized,
-} from "@/backend/missions/missionNodeSerialized";
-import type { MissionTerminatorLandingNodeSerialized } from "@/backend/missions/missionTerminatorLandingNodeSerialized";
+import type { MissionNodeSerialized } from "@/backend/missions/missionNodeSerialized";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { MissionAsteroidFieldNode } from "./actions/sightseeing/missionAsteroidFieldNode";
@@ -40,139 +31,61 @@ import { MissionXorNode } from "./logic/missionXorNode";
 import type { MissionNode } from "./missionNode";
 
 /**
- * @param missionNodeSerialized - Saved mission-node state.
- * @param universeBackend - Universe lookup for targets.
- * @returns The restored mission node, or null for an unavailable target.
+ * @param serialized Saved mission-node state.
+ * @param universeBackend Universe lookup for targets.
+ * @returns The entire tree, or null if any target is unavailable.
  */
 export function deserializeMissionNode(
-    missionNodeSerialized: DeepReadonly<MissionNodeSerialized>,
+    serialized: DeepReadonly<MissionNodeSerialized>,
     universeBackend: UniverseBackend,
 ): MissionNode | null {
-    const missionType = missionNodeSerialized.type;
-    switch (missionType) {
-        case "and":
-            return deserializeMissionAndNode(missionNodeSerialized, universeBackend);
-        case "or":
-            return deserializeMissionOrNode(missionNodeSerialized, universeBackend);
-        case "xor":
-            return deserializeMissionXorNode(missionNodeSerialized, universeBackend);
-        case "sequence":
-            return deserializeMissionSequenceNode(missionNodeSerialized, universeBackend);
-        case "asteroid_field":
-            return deserializeMissionAsteroidFieldNode(missionNodeSerialized, universeBackend);
-        case "fly_by":
-            return deserializeMissionFlyByNode(missionNodeSerialized);
-        case "terminator_landing":
-            return deserializeMissionTerminatorLandingNode(missionNodeSerialized);
-        default:
-            return assertUnreachable(missionType);
+    if (serialized.type === "asteroid_field") {
+        const node = MissionAsteroidFieldNode.New(serialized.objectId, universeBackend);
+        node?.setState(serialized.state);
+        return node;
     }
-}
 
-/**
- * Drops children that cannot be restored.
- * @param serialized - Saved node state.
- * @param universeBackend - Universe lookup for targets.
- * @returns The restored AND node.
- */
-function deserializeMissionAndNode(
-    serialized: DeepReadonly<MissionAndNodeSerialized>,
-    universeBackend: UniverseBackend,
-): MissionAndNode {
-    return new MissionAndNode(
-        serialized.children
-            .map((child) => deserializeMissionNode(child, universeBackend))
-            .filter((child) => child !== null),
-    );
-}
+    if (serialized.type === "fly_by") {
+        if (universeBackend.getObjectModel(serialized.objectId) === null) {
+            return null;
+        }
+        const node = new MissionFlyByNode(serialized.objectId);
+        node.setState(serialized.state);
+        return node;
+    }
 
-/**
- * Drops children that cannot be restored.
- * @param serialized - Saved node state.
- * @param universeBackend - Universe lookup for targets.
- * @returns The restored OR node.
- */
-function deserializeMissionOrNode(
-    serialized: DeepReadonly<MissionOrNodeSerialized>,
-    universeBackend: UniverseBackend,
-): MissionOrNode {
-    return new MissionOrNode(
-        serialized.children
-            .map((child) => deserializeMissionNode(child, universeBackend))
-            .filter((child) => child !== null),
-    );
-}
+    if (serialized.type === "terminator_landing") {
+        if (universeBackend.getObjectModel(serialized.objectId)?.type !== "orbitalObject") {
+            return null;
+        }
+        const node = new MissionTerminatorLandingNode(serialized.objectId);
+        node.setState(serialized.state);
+        return node;
+    }
 
-/**
- * Drops children that cannot be restored.
- * @param serialized - Saved node state.
- * @param universeBackend - Universe lookup for targets.
- * @returns The restored XOR node.
- */
-function deserializeMissionXorNode(
-    serialized: DeepReadonly<MissionXorNodeSerialized>,
-    universeBackend: UniverseBackend,
-): MissionXorNode {
-    return new MissionXorNode(
-        serialized.children
-            .map((child) => deserializeMissionNode(child, universeBackend))
-            .filter((child) => child !== null),
-    );
-}
+    // Removing a child would change the objectives and could shift the saved sequence index.
+    const children: Array<MissionNode> = [];
+    for (const child of serialized.children) {
+        const node = deserializeMissionNode(child, universeBackend);
+        if (node === null) {
+            return null;
+        }
+        children.push(node);
+    }
 
-/**
- * @param serialized - Saved sequence state.
- * @param universeBackend - Universe lookup for targets.
- * @returns Sequence with valid children and its saved active-child index.
- */
-function deserializeMissionSequenceNode(
-    serialized: DeepReadonly<MissionSequenceNodeSerialized>,
-    universeBackend: UniverseBackend,
-): MissionSequenceNode {
-    const missionNode = new MissionSequenceNode(
-        serialized.children
-            .map((child) => deserializeMissionNode(child, universeBackend))
-            .filter((child) => child !== null),
-    );
-    missionNode.setActiveChildIndex(serialized.activeChildIndex);
-    return missionNode;
-}
-
-/**
- * Restores an asteroid-field action and its progress when the target is available.
- * @param serialized - Saved asteroid-field action state.
- * @param universeBackend - Universe lookup for the target.
- * @returns The restored action, or null when the target is unavailable.
- */
-function deserializeMissionAsteroidFieldNode(
-    serialized: DeepReadonly<MissionAsteroidFieldNodeSerialized>,
-    universeBackend: UniverseBackend,
-): MissionAsteroidFieldNode | null {
-    const missionNode = MissionAsteroidFieldNode.New(serialized.objectId, universeBackend);
-    missionNode?.setState(serialized.state);
-    return missionNode;
-}
-
-/**
- * Restores a fly-by target and its saved progress.
- * @param serialized - Saved fly-by action state.
- * @returns The restored fly-by action.
- */
-function deserializeMissionFlyByNode(serialized: DeepReadonly<MissionFlyByNodeSerialized>): MissionFlyByNode {
-    const missionNode = new MissionFlyByNode(serialized.objectId);
-    missionNode.setState(serialized.state);
-    return missionNode;
-}
-
-/**
- * Restores a terminator-landing target and its saved progress.
- * @param serialized - Saved terminator-landing action state.
- * @returns The restored landing action.
- */
-function deserializeMissionTerminatorLandingNode(
-    serialized: DeepReadonly<MissionTerminatorLandingNodeSerialized>,
-): MissionTerminatorLandingNode {
-    const missionNode = new MissionTerminatorLandingNode(serialized.objectId);
-    missionNode.setState(serialized.state);
-    return missionNode;
+    switch (serialized.type) {
+        case "and":
+            return new MissionAndNode(children);
+        case "or":
+            return new MissionOrNode(children);
+        case "xor":
+            return new MissionXorNode(children);
+        case "sequence": {
+            const sequence = new MissionSequenceNode(children);
+            sequence.setActiveChildIndex(serialized.activeChildIndex);
+            return sequence;
+        }
+        default:
+            return assertUnreachable(serialized);
+    }
 }
