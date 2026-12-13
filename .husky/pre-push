@@ -1,1 +1,2 @@
+pnpm format:check </dev/null || exit 1
 git lfs pre-push "$@"
