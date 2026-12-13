@@ -22,7 +22,7 @@ import { universeObjectIdEquals } from "@cosmos-journeyer/universe-model";
 import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
-import type { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import type { EncyclopaediaGalactica } from "@/backend/encyclopaedia/encyclopaediaGalactica";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
@@ -81,7 +81,7 @@ export class SpaceStationLayer {
 
     constructor(
         player: Player,
-        encyclopaedia: EncyclopaediaGalacticaManager,
+        encyclopaedia: EncyclopaediaGalactica,
         universeBackend: UniverseBackend,
         soundPlayer: ISoundPlayer,
         notificationManager: INotificationManager,

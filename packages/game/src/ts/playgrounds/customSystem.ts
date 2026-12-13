@@ -22,7 +22,6 @@ import { seconds } from "@cosmos-journeyer/physics";
 import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 
 import { CosmosJourneyerBackendLocal } from "@/backend/backendLocal";
-import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
 import { getEclipseTestSystemModel } from "@/backend/universe/customSystems/eclipseTest";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 
@@ -119,8 +118,6 @@ export async function createCustomSystemScene(
 
     const player = Player.Default(backend.universe);
 
-    const encyclopaediaManager = new EncyclopaediaGalacticaManager();
-
     const soundPlayerMock = new SoundPlayerMock();
 
     const ttsMock = new TtsMock();
@@ -147,7 +144,7 @@ export async function createCustomSystemScene(
         player,
         engine,
         havokPlugin,
-        encyclopaediaManager,
+        backend.encyclopaedia,
         backend.universe,
         systemEntityLoader,
         systemEntityProcessors,

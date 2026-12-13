@@ -1,7 +1,5 @@
 {
     "explorationCenter": "Centre d'exploration",
-    "activeEncyclopaediaInstances": "Instances actives de l'Encyclopaedia : {{value}}",
-    "addNewInstance": "Ajouter une nouvelle instance",
     "filterLocal": "Données locales",
     "filterUploaded": "Données téléchargées",
     "filterAll": "Toutes les données",

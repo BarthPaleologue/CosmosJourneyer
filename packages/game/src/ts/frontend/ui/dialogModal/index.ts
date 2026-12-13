@@ -16,7 +16,6 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 export { alertModal } from "./alertModal";
-export { connectEncyclopaediaGalacticaModal } from "./connectEncyclopaediaGalacticaModal";
 export { promptModalBoolean } from "./promptModalBoolean";
 export { promptModalString } from "./promptModalString";
 export { radialChoiceModal } from "./radialChoiceModal";

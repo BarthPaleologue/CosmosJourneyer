@@ -137,8 +137,4 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
     public reset(): void {
         this.spaceExplorationData.clear();
     }
-
-    public getBackendString(): string {
-        return "Local";
-    }
 }
