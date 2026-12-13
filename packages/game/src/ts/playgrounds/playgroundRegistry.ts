@@ -23,6 +23,7 @@ import { createAsteroidFieldScene } from "./asteroidField";
 import { createAtmosphericScatteringScene } from "./atmosphericScattering";
 import { createAuroraScene } from "./aurora";
 import { createAutomaticLandingScene } from "./automaticLanding";
+import { createBabelScene } from "./babel";
 import { createButterflyScene } from "./butterfly";
 import { createCharacterDemoScene } from "./character";
 import { createCryptographicSecretScene } from "./cryptographicSecret";
@@ -124,6 +125,7 @@ export class PlaygroundRegistry {
         ["qrScan", createQrScanScene],
         ["teapot", createTeapotScene],
         ["aurora", createAuroraScene],
+        ["babel", createBabelScene],
     ]);
 
     register(
