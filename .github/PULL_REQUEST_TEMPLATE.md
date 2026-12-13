@@ -1,11 +1,20 @@
-## What does this do?
+## Why this PR exists
 
 <!--
-Briefly explain what this PR does.
-Example: This PR [adds/removes/fixes/replaces] the [feature/bug/etc].
+Briefly explain the motivation behind this PR.
+Examples:
+- When doing [specific thing], there was [specific problem]
+- The game lacks [specific thing], which would be a good addition for [specific reasons]
 -->
 
-## How to test?
+## What this PR does
+
+<!--
+Briefly explain what this PR does in a synthetic, easy-to parse language.
+Show the logical steps taken to achieve the result.
+-->
+
+## How to verify
 
 <!--
 Make sure you test your work before opening a PR.
