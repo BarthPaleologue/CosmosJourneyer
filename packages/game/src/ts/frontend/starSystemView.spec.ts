@@ -31,7 +31,7 @@ import type { BlackHoleModel, StarSystemModel } from "@cosmos-journeyer/universe
 import { createInstance } from "i18next";
 import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import type { AtStationCoordinates, RelativeCoordinates } from "@/backend/save/universeCoordinates";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import type { SystemContentModel, SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
@@ -143,7 +143,7 @@ async function createTestView(options?: {
         player,
         engine,
         physicsEngine,
-        new EncyclopaediaGalacticaManager(),
+        new EncyclopaediaGalacticaLocal(universeBackend),
         universeBackend,
         entityLoader,
         entityProcessors,

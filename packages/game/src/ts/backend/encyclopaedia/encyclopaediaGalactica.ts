@@ -64,9 +64,4 @@ export interface EncyclopaediaGalactica {
      * @returns The estimated value of the object in credits.
      */
     estimateDiscovery(object: UniverseObjectId): Promise<Result<number, string>>;
-
-    /**
-     * Gets a human readable string for the encyclopaedia backend.
-     */
-    getBackendString(): string;
 }

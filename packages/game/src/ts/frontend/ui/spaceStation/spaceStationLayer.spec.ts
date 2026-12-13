@@ -1,7 +1,7 @@
 import { createInstance } from "i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
@@ -28,7 +28,7 @@ describe("station service identity", () => {
         player = Player.Default(backend);
         layer = new SpaceStationLayer(
             player,
-            new EncyclopaediaGalacticaManager(),
+            new EncyclopaediaGalacticaLocal(backend),
             backend,
             new SoundPlayerMock(),
             new NotificationManagerMock(),

@@ -20,7 +20,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { seconds } from "@cosmos-journeyer/physics";
 
-import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getAlphaTestisSystemModel } from "@/backend/universe/customSystems/alphaTestis";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
@@ -65,6 +65,8 @@ export async function createStarSystemViewScene(
     const systemEntityBackend = new SystemEntityBackend();
     const universeBackend = new UniverseBackend(systemEntityBackend);
 
+    const encyclopaedia = new EncyclopaediaGalacticaLocal(universeBackend);
+
     const systemEntityLoader = new SystemEntityLoader();
     const systemEntityProcessors = new SystemEntityProcessors();
     OrbitalFacilitiesModule.setup(
@@ -82,8 +84,6 @@ export async function createStarSystemViewScene(
     universeBackend.registerAuthoredEntities(authoredSystem.system.coordinates, authoredSystem.entities);
 
     const player = Player.Default(universeBackend);
-
-    const encyclopaediaManager = new EncyclopaediaGalacticaManager();
 
     const soundPlayerMock = new SoundPlayerMock();
 
@@ -109,7 +109,7 @@ export async function createStarSystemViewScene(
         player,
         engine,
         havokPlugin,
-        encyclopaediaManager,
+        encyclopaedia,
         universeBackend,
         systemEntityLoader,
         systemEntityProcessors,

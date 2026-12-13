@@ -19,7 +19,7 @@ import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 
-import { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
@@ -92,7 +92,7 @@ export async function createSpaceStationUIScene(
     camera.attachControl();
     scene.activeCamera = camera;
 
-    const encyclopaedia = new EncyclopaediaGalacticaManager();
+    const encyclopaedia = new EncyclopaediaGalacticaLocal(systemDatabase);
 
     const spaceStationUI = new SpaceStationLayer(
         player,

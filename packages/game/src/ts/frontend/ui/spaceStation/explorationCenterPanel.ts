@@ -18,13 +18,11 @@
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
 import type { TFunction } from "i18next";
 
-import type { SpaceDiscoveryData } from "@/backend/encyclopaedia/encyclopaediaGalactica";
-import type { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import type { EncyclopaediaGalactica, SpaceDiscoveryData } from "@/backend/encyclopaedia/encyclopaediaGalactica";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { Player } from "@/frontend/player/player";
-import { connectEncyclopaediaGalacticaModal } from "@/frontend/ui/dialogModal";
 
 import { Settings } from "@/settings";
 
@@ -52,7 +50,7 @@ export class ExplorationCenterPanel {
     private readonly discoveryToHtmlItem = new Map<SpaceDiscoveryData, HTMLDivElement>();
 
     private readonly player: Player;
-    private readonly encyclopaedia: EncyclopaediaGalacticaManager;
+    private readonly encyclopaedia: EncyclopaediaGalactica;
 
     private readonly soundPlayer: ISoundPlayer;
     private readonly notificationManager: INotificationManager;
@@ -60,7 +58,7 @@ export class ExplorationCenterPanel {
     private readonly t: TFunction;
 
     constructor(
-        encyclopaedia: EncyclopaediaGalacticaManager,
+        encyclopaedia: EncyclopaediaGalactica,
         player: Player,
         universeBackend: UniverseBackend,
         soundPlayer: ISoundPlayer,
@@ -81,29 +79,6 @@ export class ExplorationCenterPanel {
         const title = document.createElement("h2");
         title.textContent = this.t("explorationCenter:explorationCenter");
         this.htmlRoot.appendChild(title);
-
-        const encyclopaediaContainer = document.createElement("div");
-        encyclopaediaContainer.classList.add("flex-row", "encyclopaediaContainer");
-        this.htmlRoot.appendChild(encyclopaediaContainer);
-
-        const activeInstances = document.createElement("p");
-        activeInstances.textContent = this.t("explorationCenter:activeEncyclopaediaInstances", {
-            value: encyclopaedia.getBackendString(),
-        });
-        encyclopaediaContainer.appendChild(activeInstances);
-
-        const addEncyclopaediaInstanceButton = document.createElement("button");
-        addEncyclopaediaInstanceButton.classList.add("disabled");
-        addEncyclopaediaInstanceButton.textContent = this.t("explorationCenter:addNewInstance");
-        addEncyclopaediaInstanceButton.addEventListener("click", async () => {
-            this.soundPlayer.playNow("click");
-
-            const connectionInfo = await connectEncyclopaediaGalacticaModal(this.soundPlayer, this.t);
-            if (connectionInfo === null) {
-                return;
-            }
-        });
-        encyclopaediaContainer.appendChild(addEncyclopaediaInstanceButton);
 
         const buttonHorizontalContainer = document.createElement("div");
         buttonHorizontalContainer.classList.add("flex-row", "buttonHorizontalContainer");

@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { EncyclopaediaGalacticaManager } from "./encyclopaedia/encyclopaediaGalacticaManager";
+import type { EncyclopaediaGalacticaLocal } from "./encyclopaedia/encyclopaediaGalacticaLocal";
 import type { ISaveBackend } from "./save/saveBackend";
 import type { UniverseBackend } from "./universe/universeBackend";
 
@@ -25,7 +25,7 @@ export interface ICosmosJourneyerBackend {
     readonly save: ISaveBackend;
 
     /** Responsible for exploration data. */
-    readonly encyclopaedia: EncyclopaediaGalacticaManager;
+    readonly encyclopaedia: EncyclopaediaGalacticaLocal;
 
     /** Responsible for universe data generation. */
     readonly universe: UniverseBackend;

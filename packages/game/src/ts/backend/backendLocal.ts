@@ -20,7 +20,6 @@ import type { Result } from "@cosmos-journeyer/typescript";
 
 import type { ICosmosJourneyerBackend } from ".";
 import { EncyclopaediaGalacticaLocal } from "./encyclopaedia/encyclopaediaGalacticaLocal";
-import { EncyclopaediaGalacticaManager } from "./encyclopaedia/encyclopaediaGalacticaManager";
 import { OPFSFileSystem } from "./save/opfsFileSystem";
 import type { ISaveBackend } from "./save/saveBackend";
 import { SaveBackendMultiFile } from "./save/saveBackendMultiFile";
@@ -31,10 +30,10 @@ import { UniverseBackend } from "./universe/universeBackend";
 
 export class CosmosJourneyerBackendLocal implements ICosmosJourneyerBackend {
     readonly save: ISaveBackend;
-    readonly encyclopaedia: EncyclopaediaGalacticaManager;
+    readonly encyclopaedia: EncyclopaediaGalacticaLocal;
     readonly universe: UniverseBackend;
 
-    constructor(save: ISaveBackend, encyclopaedia: EncyclopaediaGalacticaManager, universe: UniverseBackend) {
+    constructor(save: ISaveBackend, encyclopaedia: EncyclopaediaGalacticaLocal, universe: UniverseBackend) {
         this.save = save;
         this.encyclopaedia = encyclopaedia;
         this.universe = universe;
@@ -44,8 +43,7 @@ export class CosmosJourneyerBackendLocal implements ICosmosJourneyerBackend {
         const systemEntityBackend = new SystemEntityBackend();
         const universeBackend = new UniverseBackend(systemEntityBackend);
 
-        const encyclopaedia = new EncyclopaediaGalacticaManager();
-        encyclopaedia.backends.push(new EncyclopaediaGalacticaLocal(universeBackend));
+        const encyclopaedia = new EncyclopaediaGalacticaLocal(universeBackend);
 
         const legacySaveBackendResult = await SaveBackendSingleFile.CreateAsync(
             new SaveLocalStorage(SaveLocalStorage.SAVES_KEY),

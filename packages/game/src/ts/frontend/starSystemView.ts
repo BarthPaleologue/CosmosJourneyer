@@ -36,7 +36,7 @@ import { starSystemCoordinatesEquals } from "@cosmos-journeyer/universe-model";
 import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
-import type { EncyclopaediaGalacticaManager } from "@/backend/encyclopaedia/encyclopaediaGalacticaManager";
+import type { EncyclopaediaGalactica } from "@/backend/encyclopaedia/encyclopaediaGalactica";
 import type {
     AtStationCoordinates,
     RelativeCoordinates,
@@ -153,7 +153,7 @@ export class StarSystemView implements View {
 
     private readonly player: Player;
 
-    private readonly encyclopaedia: EncyclopaediaGalacticaManager;
+    private readonly encyclopaedia: EncyclopaediaGalactica;
 
     private readonly universeBackend: UniverseBackend;
 
@@ -287,7 +287,7 @@ export class StarSystemView implements View {
         player: Player,
         engine: AbstractEngine,
         physicsEngine: PhysicsEngineV2,
-        encyclopaedia: EncyclopaediaGalacticaManager,
+        encyclopaedia: EncyclopaediaGalactica,
         universeBackend: UniverseBackend,
         systemEntityLoader: SystemEntityLoader,
         systemEntityProcessors: SystemEntityProcessors,
