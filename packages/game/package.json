@@ -61,7 +61,7 @@
         "babylonjs-shading-language": "workspace:^",
         "earcut": "3.2.4",
         "fflate": "0.8.4",
-        "i18next": "26.7.2",
+        "i18next": "27.2.12",
         "jsqr": "1.4.0",
         "manifold-3d": "3.5.5",
         "markdown-it": "15.0.3",

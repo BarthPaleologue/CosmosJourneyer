@@ -94,6 +94,7 @@ export class I18n implements I18nExtensionPoint {
             lng: language,
             debug: import.meta.env.DEV,
             fallbackLng: "en-US",
+            returnEmptyString: true,
             resources: loadResources(),
         });
         const service = new I18n(instance);
