@@ -17,8 +17,8 @@ console_error_panic_hook = { version = "0.1.7", optional = true }
 [dev-dependencies]
 float_eq = "1.0.1"
 image = "0.25.10"
-rand = "0.10.4"
-chrono = "0.4.45"
+rand = "0.10.5"
+chrono = "0.4.46"
 gilgamesh = "0.4.0"
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
