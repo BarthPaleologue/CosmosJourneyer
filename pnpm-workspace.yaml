@@ -3,11 +3,6 @@ packages:
 
 saveExact: true
 
-# These exact versions were already locked before the pnpm 12 migration.
-minimumReleaseAgeExclude:
-    - "@es-joy/jsdoccomment@1.2.9"
-    - eslint-plugin-jsdoc@65.8.2
-
 allowBuilds:
     "@parcel/watcher": true
     electron: true
