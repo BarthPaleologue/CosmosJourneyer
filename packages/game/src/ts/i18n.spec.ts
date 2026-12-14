@@ -39,4 +39,16 @@ describe("game translation initialization", () => {
         expect(first.getT()("mainMenu:newJourney")).toBe("Nouveau Voyage");
         expect(second.getT()("mainMenu:newJourney")).toBe("New Journey");
     });
+
+    it("interpolates fallback translations in a module namespace", async () => {
+        window.history.replaceState(null, "", "?lang=fr-FR");
+        const i18n = await I18n.New();
+        const t = i18n.registerLocales("example", {
+            "en-US": { welcome: "Welcome {{name}}" },
+            "fr-FR": { title: "Exemple" },
+        });
+
+        expect(t("title")).toBe("Exemple");
+        expect(t("welcome", { name: "Ada" })).toBe("Welcome Ada");
+    });
 });

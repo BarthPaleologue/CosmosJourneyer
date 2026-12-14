@@ -101,17 +101,11 @@ jobs:
             - name: Setup Git LFS assets
               uses: ./.workflow-tools/.github/actions/setup-lfs
 
-            - name: Setup pnpm
-              uses: pnpm/action-setup@v6
-
-            - name: Use Node.js 24
-              uses: actions/setup-node@v7
+            - name: Setup development environment
+              uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
               with:
-                  node-version: "24"
-                  cache: pnpm
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  require-lockfile: true
 
             - name: Setup Rust toolchain
               uses: dtolnay/rust-toolchain@stable
@@ -166,21 +160,14 @@ jobs:
             - name: Setup Git LFS assets
               uses: ./.workflow-tools/.github/actions/setup-lfs
 
-            - name: Setup pnpm
-              uses: pnpm/action-setup@v6
-
-            - name: Use Node.js 24
-              uses: actions/setup-node@v7
+            - name: Setup development environment
+              uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3
               with:
-                  node-version: "24"
-                  cache: pnpm
-
-            - name: Install dependencies
-              run: pnpm install --frozen-lockfile
+                  cache: true
+                  require-lockfile: true
 
             - name: Install Electron runtime
-              shell: bash
-              run: node "$(echo node_modules/.pnpm/electron@*/node_modules/electron/install.js)"
+              run: pnpm --filter @cosmos-journeyer/desktop-electron exec install-electron
 
             - name: Build desktop packages
               run: pnpm --filter @cosmos-journeyer/desktop-electron package

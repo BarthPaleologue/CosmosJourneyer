@@ -70,8 +70,15 @@
     "lint-staged": {
         "*": "oxfmt --write --no-error-on-unmatched-pattern"
     },
+    "devEngines": {
+        "runtime": {
+            "name": "node",
+            "version": "24.24.0",
+            "onFail": "download"
+        }
+    },
     "engines": {
         "node": ">=24.15.0"
     },
-    "packageManager": "pnpm@11.1.2"
+    "packageManager": "pnpm@12.29.0"
 }
