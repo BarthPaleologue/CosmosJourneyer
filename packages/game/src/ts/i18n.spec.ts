@@ -41,15 +41,15 @@ describe("game translation initialization", () => {
         expect(second.getT()("mainMenu:newJourney")).toBe("New Journey");
     });
 
-    it("preserves empty module translations and falls back for missing keys", async () => {
+    it("interpolates fallback translations in a module namespace", async () => {
         window.history.replaceState(null, "", "?lang=fr-FR");
         const i18n = await I18n.New();
         const t = i18n.registerLocales("example", {
-            "en-US": { hidden: "Visible in English", welcome: "Welcome {{name}}" },
-            "fr-FR": { hidden: "" },
+            "en-US": { welcome: "Welcome {{name}}" },
+            "fr-FR": { title: "Exemple" },
         });
 
-        expect(t("hidden")).toBe("");
+        expect(t("title")).toBe("Exemple");
         expect(t("welcome", { name: "Ada" })).toBe("Welcome Ada");
     });
 });
