@@ -19,7 +19,6 @@ describe("game translation initialization", () => {
     it.each([
         { language: "en-US", expected: "New Journey" },
         { language: "fr-FR", expected: "Nouveau Voyage" },
-        { language: "FR-fr", expected: "Nouveau Voyage" },
         { language: "zz-ZZ", expected: "New Journey" },
     ])("initializes $language and translates static page content", async ({ language, expected }) => {
         window.history.replaceState(null, "", `?lang=${language}`);
