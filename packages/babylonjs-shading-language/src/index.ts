@@ -20,6 +20,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
+import type { NodeMaterialBlock } from "@babylonjs/core/Materials/Node/nodeMaterialBlock";
+import type { Scene } from "@babylonjs/core/scene";
+
 export * from "./target";
 export * from "./input";
 export * from "./f32";
@@ -33,3 +37,18 @@ export * from "./matrix";
 export * from "./material";
 export * from "./output";
 export type { BslInput } from "./bslInput";
+
+export function createBslMaterial(
+    name: string,
+    scene: Scene,
+    output: { vertex: NodeMaterialBlock; fragment: NodeMaterialBlock },
+): NodeMaterial {
+    const material = new NodeMaterial(name, scene);
+
+    material.addOutputNode(output.vertex);
+    material.addOutputNode(output.fragment);
+
+    material.build();
+
+    return material;
+}

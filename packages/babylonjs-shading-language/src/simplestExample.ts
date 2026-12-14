@@ -20,12 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
+import type { NodeMaterial } from "@babylonjs/core/Materials/Node/nodeMaterial";
 import type { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
 
 import {
     builtinAttribute,
+    createBslMaterial,
     outputFragColor,
     outputVertexPosition,
     transformPosition,
@@ -41,8 +42,6 @@ import {
  * @returns The built node material, ready to be assigned to a mesh.
  */
 export function createPlainColorMaterial(scene: Scene, albedo: Color3): NodeMaterial {
-    const material = new NodeMaterial("PlainColorMaterial", scene);
-
     const position = builtinAttribute("position");
 
     const world = uniformWorld();
@@ -51,10 +50,8 @@ export function createPlainColorMaterial(scene: Scene, albedo: Color3): NodeMate
     const positionWorld = transformPosition(world, position);
     const positionClip = transformPosition(viewProjection, positionWorld);
 
-    material.addOutputNode(outputVertexPosition(positionClip));
-    material.addOutputNode(outputFragColor(albedo));
-
-    material.build();
-
-    return material;
+    return createBslMaterial("PlainColorMaterial", scene, {
+        vertex: outputVertexPosition(positionClip),
+        fragment: outputFragColor(albedo),
+    });
 }
