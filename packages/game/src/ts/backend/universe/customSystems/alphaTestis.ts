@@ -70,7 +70,7 @@ export function getAlphaTestisSystemModel(): StarSystemContentModel {
         ares.clouds.coverage = 1;
     }
     if (ares.atmosphere !== null) {
-        ares.atmosphere.pressure = pascals(EarthSeaLevelPressure * 0.5);
+        ares.atmosphere.seaLevelPressure = pascals(EarthSeaLevelPressure * 0.5);
     }
 
     ares.orbit.semiMajorAxis = meters(25100 * hecate.radius);

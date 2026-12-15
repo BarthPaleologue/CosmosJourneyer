@@ -15,13 +15,14 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { CloudLayerHeight, ScaledEarthRadius } from "#/constants";
+import { CloudLayerHeight } from "#/constants";
 import { GenerationSteps } from "#/utils/generationSteps";
 import { clamp } from "#/utils/math";
 import {
     computeEffectiveTemperature,
     degreesToRadians,
     EarthMass,
+    EarthRadius,
     EarthSeaLevelPressure,
     getOceanDepth,
     getOrbitalPeriod,
@@ -76,9 +77,9 @@ export function generateTelluricSatelliteModel(
 
     let radius: Meters;
     if (isSatelliteOfTelluric) {
-        radius = meters(Math.max(0.03, normalRandom(0.06, 0.03, rng, GenerationSteps.RADIUS)) * ScaledEarthRadius);
+        radius = meters(Math.max(0.03, normalRandom(0.06, 0.03, rng, GenerationSteps.RADIUS)) * EarthRadius);
     } else if (isSatelliteOfGas) {
-        radius = meters(Math.max(0.03, normalRandom(0.25, 0.15, rng, GenerationSteps.RADIUS)) * ScaledEarthRadius);
+        radius = meters(Math.max(0.03, normalRandom(0.25, 0.15, rng, GenerationSteps.RADIUS)) * EarthRadius);
     } else {
         throw new Error("Satellite is not around telluric or gas planet. Something is missing!");
     }
@@ -93,7 +94,7 @@ export function generateTelluricSatelliteModel(
     let pressure = pascals(
         Math.max(normalRandom(EarthSeaLevelPressure, 0.2 * EarthSeaLevelPressure, rng, GenerationSteps.PRESSURE), 0),
     );
-    if (isSatelliteOfTelluric || radius <= 0.3 * ScaledEarthRadius) {
+    if (isSatelliteOfTelluric || radius <= 0.3 * EarthRadius) {
         pressure = pascals(0);
     }
 
@@ -128,8 +129,19 @@ export function generateTelluricSatelliteModel(
     const atmosphere: AtmosphereModel | null =
         pressure > 0
             ? {
-                  pressure,
+                  seaLevelPressure: pressure,
                   greenHouseEffectFactor: 0.5,
+                  gasMix: [
+                      ["N2", 0.78],
+                      ["O2", 0.21],
+                      ["Ar", 0.01],
+                  ],
+                  aerosols: {
+                      tau550: 0.05,
+                      settlingCoefficient: 0.15,
+                      particleRadius: 0.5e-6,
+                      angstromExponent: 0,
+                  },
               }
             : null;
 
@@ -206,15 +218,15 @@ export function generateTelluricSatelliteModel(
             : null;
 
     const terrainSettings = {
-        continents_frequency: radius / ScaledEarthRadius,
+        continents_frequency: radius / EarthRadius,
         continents_fragmentation: oceanCoverage,
-        bumps_frequency: (30 * radius) / ScaledEarthRadius,
+        bumps_frequency: (30 * radius) / EarthRadius,
 
         max_bump_height: meters(1.5e3),
         max_mountain_height: meters(10e3),
         continent_base_height: meters(5e3 + (ocean?.depth ?? 0)),
 
-        mountains_frequency: (60 * radius) / ScaledEarthRadius,
+        mountains_frequency: (60 * radius) / EarthRadius,
     };
 
     return {

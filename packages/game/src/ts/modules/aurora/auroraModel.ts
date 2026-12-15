@@ -38,7 +38,7 @@ export function generateAuroraModels(
 ): Array<SystemEntityModel<AuroraModel, InFramePlacementModel>> {
     const models: Array<SystemEntityModel<AuroraModel, InFramePlacementModel>> = [];
     for (const body of [...system.planets, ...system.satellites]) {
-        if (body.magneticField === null || body.atmosphere === null || body.atmosphere.pressure <= 0) {
+        if (body.magneticField === null || body.atmosphere === null || body.atmosphere.seaLevelPressure <= 0) {
             continue;
         }
         models.push({

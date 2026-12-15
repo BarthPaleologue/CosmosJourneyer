@@ -54,6 +54,9 @@
         "sortSideEffects": true
     },
     "ignorePatterns": [
+        "packages/game/src/ts/utils/TWGSL",
+        "**/*.d.slang.ts",
+        "packages/slang-compiler/vendor",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",
         "packages/game/dist",
