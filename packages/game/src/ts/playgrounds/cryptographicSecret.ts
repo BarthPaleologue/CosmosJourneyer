@@ -24,9 +24,9 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { decryptFunction } from "@/frontend/helpers/cipher";
 import { alertModal, promptModalString } from "@/frontend/ui/dialogModal";
 
-import { I18n } from "@/i18n";
+import { addToWindow } from "@/utils/addToWindow";
 
-import { addToWindow } from "./utils";
+import { I18n } from "@/i18n";
 
 /**
  * @param engine - Rendering engine.
