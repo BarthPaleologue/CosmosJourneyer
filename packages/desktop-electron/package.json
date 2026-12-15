@@ -33,7 +33,7 @@
         "format": "oxfmt . --write",
         "format:check": "oxfmt . --check",
         "test:unit": "vitest run src",
-        "lint": "eslint src",
+        "lint": "eslint src --max-warnings=0",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {

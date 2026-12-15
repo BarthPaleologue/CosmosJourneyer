@@ -1,9 +1,10 @@
 import { EventEmitter } from "node:events";
 
 import type { App } from "electron";
-import type { CancellationToken, ProgressInfo, UpdateInfo } from "electron-updater";
+import type { CancellationToken, ProgressInfo } from "electron-updater";
 
 import type { AutoUpdaterClient } from "./autoUpdate.js";
+import type { DesktopUpdateInfo } from "./updateContract.js";
 
 const mockDownloadStepIntervalMs = 250;
 const mockDownloadStepCount = 20;
@@ -38,7 +39,7 @@ export class MockAutoUpdaterClient extends EventEmitter implements AutoUpdaterCl
     public autoInstallOnAppQuit = false;
     public isUpdateSupported = (): boolean => true;
 
-    private readonly updateInfo: UpdateInfo;
+    private readonly updateInfo: DesktopUpdateInfo;
     private readonly onInstallNow: () => void;
     private readonly detectionDelayMs: number;
 
@@ -46,13 +47,7 @@ export class MockAutoUpdaterClient extends EventEmitter implements AutoUpdaterCl
         super();
         this.onInstallNow = onInstallNow;
         this.detectionDelayMs = detectionDelayMs;
-        this.updateInfo = {
-            version,
-            files: [],
-            path: "mock-update",
-            sha512: "mock-update",
-            releaseDate: new Date().toISOString(),
-        };
+        this.updateInfo = { version };
     }
 
     public async checkForUpdates(): Promise<null> {

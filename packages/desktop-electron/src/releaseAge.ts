@@ -1,4 +1,3 @@
-import type { UpdateInfo } from "electron-updater";
 import { z } from "zod";
 
 const minimumReleaseAgeMs = 24 * 60 * 60 * 1_000;
@@ -10,46 +9,35 @@ const githubReleaseSchema = z.looseObject({
     draft: z.literal(false),
 });
 
-type VerifyUpdateSupport = (info: UpdateInfo) => boolean | Promise<boolean>;
-
 /**
- * Excludes GitHub releases published less than 24 hours ago, without bypassing
- * electron-updater's built-in OS compatibility check.
- * @param originalCheck - The updater's existing compatibility check.
- * @returns An asynchronous check that fails closed if GitHub cannot be verified.
+ * Checks whether a GitHub release has been public for at least 24 hours.
+ * @param version - The version reported by the updater.
+ * @returns Whether GitHub confirms the release is old enough.
  */
-export function requireMinimumReleaseAge(originalCheck: VerifyUpdateSupport): VerifyUpdateSupport {
-    return async (info) => {
-        if (!(await originalCheck(info))) {
+export async function isReleaseOldEnough(version: string): Promise<boolean> {
+    try {
+        const response = await fetch(`${githubReleaseApiUrl}v${encodeURIComponent(version)}`, {
+            headers: {
+                Accept: "application/vnd.github+json",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            signal: AbortSignal.timeout(githubApiTimeoutMs),
+        });
+        if (!response.ok) {
+            console.warn(`Could not verify desktop release ${version}: GitHub returned HTTP ${response.status}.`);
             return false;
         }
 
-        try {
-            const response = await fetch(`${githubReleaseApiUrl}v${encodeURIComponent(info.version)}`, {
-                headers: {
-                    Accept: "application/vnd.github+json",
-                    "X-GitHub-Api-Version": "2022-11-28",
-                },
-                signal: AbortSignal.timeout(githubApiTimeoutMs),
-            });
-            if (!response.ok) {
-                console.warn(
-                    `Could not verify desktop release ${info.version}: GitHub returned HTTP ${response.status}.`,
-                );
-                return false;
-            }
-
-            const parsedRelease = githubReleaseSchema.safeParse(await response.json());
-            if (!parsedRelease.success) {
-                console.warn(`Could not verify the publication date of desktop release ${info.version}.`);
-                return false;
-            }
-
-            const publishedAt = Date.parse(parsedRelease.data.published_at);
-            return Number.isFinite(publishedAt) && Date.now() - publishedAt >= minimumReleaseAgeMs;
-        } catch (error) {
-            console.warn(`Could not verify desktop release ${info.version} with GitHub.`, error);
+        const parsedRelease = githubReleaseSchema.safeParse(await response.json());
+        if (!parsedRelease.success) {
+            console.warn(`Could not verify the publication date of desktop release ${version}.`);
             return false;
         }
-    };
+
+        const publishedAt = Date.parse(parsedRelease.data.published_at);
+        return Number.isFinite(publishedAt) && Date.now() - publishedAt >= minimumReleaseAgeMs;
+    } catch (error) {
+        console.warn(`Could not verify desktop release ${version} with GitHub.`, error);
+        return false;
+    }
 }
