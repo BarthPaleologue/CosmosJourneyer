@@ -61,6 +61,7 @@ import type { SpaceStationModel } from "../orbitalFacilities/spaceStationModel";
 import type { RussellTeaPotModel } from "../russellTeaPot/russellTeaPotModel";
 import { createSpaceTelescopeModel } from "../spaceTelescopes/spaceTelescopeModel";
 import type { SpaceTelescopeModel } from "../spaceTelescopes/spaceTelescopeModel";
+import type { UplinkModel } from "../uplink/uplinkModel";
 
 /** @returns The authored Vesta system. */
 export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: Array<SystemEntityModel> } {
@@ -491,6 +492,44 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
         },
     };
 
+    const kagareUplinkOrbitRadius = meters(vesta.radius * 3);
+    const kagareUplink: SystemEntityModel<UplinkModel> = {
+        id: "kagareUplink",
+        name: "Kagare uplink",
+        content: {
+            type: "uplink",
+        },
+        placement: {
+            type: "inOrbit",
+            mass: kilograms(1000e3),
+            orbit: {
+                parentIds: [vesta.id],
+                semiMajorAxis: kagareUplinkOrbitRadius,
+                eccentricity: 0,
+                plane: {
+                    inclination: degreesToRadians(90),
+                    longitudeOfAscendingNode: radians(0),
+                },
+                argumentOfPeriapsis: radians(0),
+                initialMeanAnomaly: radians(0),
+                p: 2,
+            },
+            attitude: {
+                spin: {
+                    axialTilt: radians(0),
+                    axisAzimuth: radians(0),
+                    initialRotationAngle: radians(0),
+                    siderealPeriod: getOrbitalPeriod(kagareUplinkOrbitRadius, vesta.mass),
+                },
+                localFrameOrientation: {
+                    yaw: radians(0),
+                    pitch: radians(0),
+                    roll: radians(0),
+                },
+            },
+        },
+    };
+
     const russellTeapot: SystemEntityModel<RussellTeaPotModel> = {
         id: "russellTeapot",
         name: "Unassuming teapot",
@@ -537,6 +576,6 @@ export function getVestaModel(): { starSystem: StarSystemModel; systemEntities: 
             satellites: [adonis, phileas],
             anomalies: [],
         },
-        systemEntities: [monolith, spaceTelescope, russellTeapot, newJulesVerne],
+        systemEntities: [monolith, spaceTelescope, russellTeapot, newJulesVerne, kagareUplink],
     };
 }

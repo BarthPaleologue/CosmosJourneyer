@@ -28,6 +28,7 @@ import { MonolithModule } from "./monolith";
 import { OrbitalFacilitiesModule } from "./orbitalFacilities";
 import { RussellTeaPotModule } from "./russellTeaPot";
 import { SpaceTelescopesModule } from "./spaceTelescopes";
+import { UplinkModule } from "./uplink";
 import { VestaModule } from "./vesta";
 
 /** @returns Modules loaded at startup. */
@@ -41,6 +42,7 @@ export function getBuiltinModules(): Array<GameModule> {
         MonolithModule,
         SpaceTelescopesModule,
         RussellTeaPotModule,
+        UplinkModule,
         VestaModule,
         ChronosModule,
     ];
