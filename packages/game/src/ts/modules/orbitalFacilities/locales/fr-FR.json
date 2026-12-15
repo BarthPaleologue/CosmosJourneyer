@@ -1,4 +1,8 @@
 {
     "inhabited": "Système habité",
-    "uninhabited": "Système inhabité"
+    "uninhabited": "Système inhabité",
+    "spaceStation": "Station Spatiale",
+    "spaceElevator": "Ascenseur Spatial",
+    "spaceElevatorClimber": "Nacelle de l'Ascenseur Spatial",
+    "landingBay": "Baie d'Atterrissage"
 }

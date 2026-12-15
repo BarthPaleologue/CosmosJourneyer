@@ -19,6 +19,7 @@ import type { SystemEntity } from "@/frontend/systemEntity/systemEntity";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 import { LandingPadProvider } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import { createSystemView } from "@/frontend/universe/systemView";
 
@@ -91,9 +92,10 @@ describe("orbital facilities module", () => {
             });
             expect(content.update).toHaveBeenCalledWith(camera.position, 1);
             expect(content.computeCulling).toHaveBeenCalledWith(camera);
-            expect(processors.targeting.dispatch(entity)[0]?.type).toBe(
-                type === "spaceStation" ? TargetType.SPACE_STATION : TargetType.SPACE_ELEVATOR,
-            );
+            const contribution = processors.targeting.dispatch(entity)[0];
+            expect(contribution?.target.type).toBe(TargetType.CUSTOM);
+            expect(contribution?.acquisition).toBe(TargetAcquisition.KNOWN);
+            expect(contribution?.createCursorPresentation).toBeTypeOf("function");
         } finally {
             scene.dispose();
             engine.dispose();

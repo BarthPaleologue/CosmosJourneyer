@@ -9,12 +9,7 @@ export const TargetType = {
     CUSTOM: "custom",
     ANOMALY: "anomaly",
     GAS_PLANET: "gasPlanet",
-    LANDING_BAY: "landingBay",
-    LANDING_PAD: "landingPad",
     NEUTRON_STAR: "neutronStar",
-    SPACE_ELEVATOR: "spaceElevator",
-    SPACE_ELEVATOR_CLIMBER: "spaceElevatorClimber",
-    SPACE_STATION: "spaceStation",
     STAR_SYSTEM: "starSystem",
     STAR: "star",
     SPACESHIP: "spaceship",
@@ -41,16 +36,8 @@ type TelluricSatelliteTarget = TargetBase & {
     readonly orbitSemiMajorAxis: number;
 };
 
-export type PadTarget = TargetBase & {
-    readonly type: typeof TargetType.LANDING_PAD;
-    readonly padIdentifier: string;
-};
-
 type OtherTarget = TargetBase & {
-    readonly type: Exclude<
-        TargetType,
-        typeof TargetType.STAR | typeof TargetType.TELLURIC_SATELLITE | typeof TargetType.LANDING_PAD
-    >;
+    readonly type: Exclude<TargetType, typeof TargetType.STAR | typeof TargetType.TELLURIC_SATELLITE>;
 };
 
-export type Target = StarTarget | TelluricSatelliteTarget | PadTarget | OtherTarget;
+export type Target = StarTarget | TelluricSatelliteTarget | OtherTarget;

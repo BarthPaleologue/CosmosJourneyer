@@ -88,8 +88,8 @@ export function createGameModuleApi(
         },
         targeting: {
             systemEntities: {
-                register: (type, factory) => {
-                    systemEntityProcessors.targeting.register(type, factory);
+                register: (type, contributeTargets) => {
+                    systemEntityProcessors.targeting.register(type, contributeTargets);
                 },
             },
         },

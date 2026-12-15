@@ -173,11 +173,9 @@ describe("TargetingSystem", () => {
     it("uses the radius-derived inclusive sensor boundary", () => {
         const pad = {
             ...createTarget(0, 201),
-            padIdentifier: "1",
-            type: TargetType.LANDING_PAD,
             getBoundingRadius: (): Meters => meters(2),
         };
-        const facility = { ...createTarget(1, 1000), type: TargetType.SPACE_STATION };
+        const facility = createTarget(1, 1000);
         system.addContacts([
             { target: pad, acquisition: TargetAcquisition.SENSOR },
             { target: facility, acquisition: TargetAcquisition.KNOWN },

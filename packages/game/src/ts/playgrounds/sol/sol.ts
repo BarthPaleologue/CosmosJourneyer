@@ -33,7 +33,6 @@ import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
 import { getSystemTargets } from "@/frontend/targeting/createTargets";
 import { createDefaultSensors } from "@/frontend/targeting/sensors";
-import { createDefaultTargetContact } from "@/frontend/targeting/targetContact";
 import { TargetingSystem } from "@/frontend/targeting/targetingSystem";
 import { TargetCursorLayer } from "@/frontend/ui/targeting/targetCursorLayer";
 import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
@@ -122,7 +121,7 @@ export async function createSolScene(engine: AbstractEngine, progressMonitor: IL
     const targets = getSystemTargets(starSystemController, (entity) =>
         systemEntityProcessors.targeting.dispatch(entity),
     );
-    targetingSystem.addContacts(targets.map(createDefaultTargetContact));
+    targetingSystem.addContacts(targets);
 
     scene.onBeforeRenderObservable.add(() => {
         const deltaSeconds = getDeltaSeconds(scene.getEngine());

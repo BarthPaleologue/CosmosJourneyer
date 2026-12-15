@@ -28,7 +28,7 @@ import type { Transformable } from "../../universe/architecture/transformable";
 import { findBestTarget } from "./findBestTarget";
 import type { Ray } from "./findBestTarget";
 import { ObjectTargetCursor } from "./objectTargetCursor";
-import { getTargetCursorOpacity } from "./targetAppearance";
+import { getDefaultTargetCursorPresentation, getTargetCursorOpacity } from "./targetAppearance";
 
 export class TargetCursorLayer {
     private hoveredTarget: Target | null = null;
@@ -74,7 +74,12 @@ export class TargetCursorLayer {
 
     private addTargets(targets: Iterable<Target>): void {
         for (const target of targets) {
-            const cursor = new ObjectTargetCursor(target, this.t);
+            const createPresentation = this.targetingSystem.getCursorPresentationFactory(target);
+            const presentation =
+                createPresentation !== undefined
+                    ? createPresentation(target, this.t)
+                    : getDefaultTargetCursorPresentation(target, this.t);
+            const cursor = new ObjectTargetCursor(target, this.t, presentation);
             this.targetCursors.set(target, cursor);
             this.root.appendChild(cursor.htmlRoot);
         }
@@ -121,6 +126,7 @@ export class TargetCursorLayer {
                           target,
                           distance,
                           sensorRange,
+                          cursor.getProximityOpacity(distance),
                           isSelected,
                           this.targetingSystem.hasKnownOverride(target),
                       )

@@ -19,6 +19,7 @@ import { ok } from "@cosmos-journeyer/typescript";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 
 import type { GameModule } from "../gameModule";
 import { SpaceTelescope } from "./spaceTelescope";
@@ -40,10 +41,13 @@ export const SpaceTelescopesModule: GameModule = {
         });
         targeting.systemEntities.register(type, (entity) => [
             {
-                type: TargetType.CUSTOM,
-                properName: entity.model.name,
-                getTransform: () => entity.content.getTransform(),
-                getBoundingRadius: () => entity.content.radius,
+                target: {
+                    type: TargetType.CUSTOM,
+                    properName: entity.model.name,
+                    getTransform: () => entity.content.getTransform(),
+                    getBoundingRadius: () => entity.content.radius,
+                },
+                acquisition: TargetAcquisition.KNOWN,
             },
         ]);
         rendering.shadows.systemEntities.registerShadowCasters(type, (entity) => [entity.content.getTransform()]);

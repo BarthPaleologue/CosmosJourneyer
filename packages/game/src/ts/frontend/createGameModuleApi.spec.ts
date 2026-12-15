@@ -37,10 +37,11 @@ import type { SystemContent, SystemEntity } from "./systemEntity/systemEntity";
 import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
 import { getSystemTargets } from "./targeting/createTargets";
-import { TargetType } from "./targeting/target";
+import { TargetAcquisition } from "./targeting/targetContact";
 import { enableTestDepthTextures } from "./test/depthTextures";
 import { createTestRenderingAssets } from "./test/renderingAssets";
 import { createTestTerrainSystem } from "./test/terrainSystem";
+import { createLandingPadTargetContribution } from "./ui/targeting/landingPadTarget";
 import type { ILandingPad } from "./universe/orbitalFacility/landingPadProvider";
 import { LandingPadProvider, LandingPadSize } from "./universe/orbitalFacility/landingPadProvider";
 import { StarSystemController } from "./universe/starSystemController";
@@ -220,7 +221,7 @@ describe("module entity capabilities", () => {
         try {
             const bounds = processors.spatialGeometry.dispatch(monolith);
             expect(bounds?.getTransform()).toBe(content.getTransform());
-            const target = processors.targeting.dispatch(monolith)[0];
+            const target = processors.targeting.dispatch(monolith)[0]?.target;
             expect(target?.getTransform()).toBe(bounds?.getTransform());
             expect(bounds?.getBoundingRadius()).toBeGreaterThan(3);
             expect(bounds?.getBoundingRadius()).toBeLessThan(4);
@@ -228,7 +229,7 @@ describe("module entity capabilities", () => {
             content.dispose();
         }
     });
-    it("exposes registered pads for facility selection, lookup and targeting", async () => {
+    it("exposes registered pads for facility selection, lookup and targeting contributions", async () => {
         const padTransform = new TransformNode("pad", scene);
         const pad: ILandingPad = {
             getTransform: () => padTransform,
@@ -238,8 +239,10 @@ describe("module entity capabilities", () => {
             getPadHeight: () => meters(1),
         };
         const provider = new LandingPadProvider([pad]);
+        const padContribution = createLandingPadTargetContribution(pad);
         api.systemEntities.registerSpatialGeometry(type, () => geometry);
         api.landingPad.systemEntities.register(type, () => provider);
+        api.targeting.systemEntities.register(type, () => [padContribution]);
         const controller = await createController();
         const facilities = controller.getLandableFacilities();
         expect(facilities.map((facility) => facility.id)).toEqual([entity.model.id]);
@@ -248,15 +251,12 @@ describe("module entity capabilities", () => {
         expect(facility?.getTransform()).toBe(geometry.getTransform());
         expect(controller.getLandableFacilityById(entity.model.id)?.getLandingPadProvider()).toBe(provider);
         expect(controller.getLandableFacilityById("missing")).toBeUndefined();
-        const padTargets = getSystemTargets(controller, () => []).filter(
-            (target) => target.type === TargetType.LANDING_PAD,
+        const contributions = getSystemTargets(controller, (candidate) => processors.targeting.dispatch(candidate));
+        const padContributions = contributions.filter(
+            (contribution) => contribution.target.getTransform() === padTransform,
         );
-        expect(padTargets).toHaveLength(1);
-        expect(padTargets[0]?.getTransform()).toBe(padTransform);
-        const factory = (candidate: SystemEntity) => (candidate.model.id === entity.model.id ? padTargets : []);
-        expect(
-            getSystemTargets(controller, factory).filter((target) => target.type === TargetType.LANDING_PAD),
-        ).toEqual(padTargets);
+        expect(padContributions).toEqual([padContribution]);
+        expect(padContributions[0]?.acquisition).toBe(TargetAcquisition.SENSOR);
     });
 
     it("requires spatial geometry for a landing provider and handles a system without landable facilities", async () => {

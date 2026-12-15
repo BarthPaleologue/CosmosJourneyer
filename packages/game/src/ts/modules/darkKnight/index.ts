@@ -19,6 +19,7 @@ import { ok } from "@cosmos-journeyer/typescript";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 
 import { hashArray } from "@/utils/hash";
 
@@ -73,10 +74,13 @@ export const DarkKnightModule: GameModule = {
         targeting.systemEntities.register(type, (darkKnight) => {
             return [
                 {
-                    type: TargetType.ANOMALY,
-                    properName: darkKnight.model.name,
-                    getTransform: () => darkKnight.placement.getTransform(),
-                    getBoundingRadius: () => darkKnight.content.radius,
+                    target: {
+                        type: TargetType.ANOMALY,
+                        properName: darkKnight.model.name,
+                        getTransform: () => darkKnight.placement.getTransform(),
+                        getBoundingRadius: () => darkKnight.content.radius,
+                    },
+                    acquisition: TargetAcquisition.SENSOR,
                 },
             ];
         });

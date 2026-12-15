@@ -26,6 +26,7 @@ import type { Sensor } from "./sensors/sensor";
 import type { Target } from "./target";
 import { TargetAcquisition } from "./targetContact";
 import type { TargetContact } from "./targetContact";
+import type { TargetCursorPresentationFactory } from "./targetCursor";
 
 export class TargetingSystem {
     readonly onTargetsAddedObservable = new Observable<Iterable<Target>>();
@@ -115,6 +116,15 @@ export class TargetingSystem {
 
     private getContact(object: Transformable): TargetContact | null {
         return this.targets.get(object.getTransform()) ?? null;
+    }
+
+    /**
+     * Returns the module-provided cursor presentation factory attached to a registered target.
+     * @param object Target whose contribution is queried.
+     * @returns The presentation factory, or undefined when the core presentation applies.
+     */
+    public getCursorPresentationFactory(object: Transformable): TargetCursorPresentationFactory | undefined {
+        return this.getContact(object)?.createCursorPresentation;
     }
 
     public setKnownTargets(objects: Iterable<Target>): void {

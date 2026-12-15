@@ -23,7 +23,7 @@ import type { Seconds } from "@cosmos-journeyer/physics";
 import type { Musics } from "../assets/audio/musics";
 import type { SystemEntityMusicContext } from "../audio/musicSystem";
 import type { ClusteredLightingRegion } from "../helpers/clusteredLightingSystem";
-import type { Target } from "../targeting/target";
+import type { TargetContribution } from "../targeting/targetContact";
 import type { HasBoundingSphere } from "../universe/architecture/hasBoundingSphere";
 import type { Transformable } from "../universe/architecture/transformable";
 import type { GravitySource } from "../universe/gravitySystem";
@@ -45,7 +45,7 @@ export class SystemEntityProcessors {
     readonly spatialGeometry: SystemEntityProcessorRegistry<void, SpatialGeometry | null>;
     readonly gravitySources: SystemEntityProcessorRegistry<void, GravitySource | null>;
     readonly discovery: SystemEntityProcessorRegistry<void, ScannableObject | null>;
-    readonly targeting: SystemEntityProcessorRegistry<void, Array<Target>>;
+    readonly targeting: SystemEntityProcessorRegistry<void, Array<TargetContribution>>;
     readonly music: SystemEntityProcessorRegistry<SystemEntityMusicContext, Array<keyof Musics>>;
     private readonly update: SystemEntityProcessorRegistry<SystemEntityUpdateContext, void>;
     readonly shadowCasters: SystemEntityProcessorRegistry<void, Array<TransformNode>>;

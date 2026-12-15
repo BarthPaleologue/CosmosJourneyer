@@ -25,14 +25,15 @@ import type { OrbitalObjectId, StarSystemCoordinates, UniverseObjectId } from "@
 import type { Spaceship } from "../spaceship/spaceship";
 import type { SystemEntity } from "../systemEntity/systemEntity";
 import type { OrbitalObject } from "../universe/architecture/orbitalObject";
-import type { ILandingPad } from "../universe/orbitalFacility/landingPadProvider";
 import type { StarSystemController } from "../universe/starSystemController";
 import type { SystemTarget } from "../universe/systemTarget";
 import type { Vehicle } from "../vehicle/vehicle";
 import { TargetType } from "./target";
-import type { Target, PadTarget } from "./target";
+import type { Target } from "./target";
+import { createDefaultTargetContact } from "./targetContact";
+import type { TargetContribution } from "./targetContact";
 
-export type SystemEntityTargetFactory = (entity: SystemEntity) => Array<Target>;
+export type SystemEntityTargetFactory = (entity: SystemEntity) => Array<TargetContribution>;
 
 /** Consumer-side contract for missions supplying guidance target identifiers; `Mission` implements it. */
 interface MissionGuidanceSource {
@@ -48,35 +49,26 @@ interface MissionGuidanceStarSystem {
 
 /**
  * Collects targetable bodies, entities, and system-defined targets.
+ * Module entity contributions carry their own acquisition policy and optional cursor factory.
  * @param starSystem System whose objects are converted into targets.
- * @param systemEntityTargetFactory Converts each system entity into its targets.
- * @returns All targets available in the current star system.
+ * @param systemEntityTargetFactory Converts each system entity into its target contributions.
+ * @returns All target contributions available in the current star system.
  */
 export function getSystemTargets(
     starSystem: StarSystemController,
     systemEntityTargetFactory: SystemEntityTargetFactory,
-): Array<Target> {
-    const out: Array<Target> = [];
+): Array<TargetContribution> {
+    const out: Array<TargetContribution> = [];
 
     const orbitalObjects = starSystem.getOrbitalObjects();
     const orbitalObjectTargets = orbitalObjects.flatMap((object) => createOrbitalObjectTarget(object));
-    out.push(...orbitalObjectTargets);
+    out.push(...orbitalObjectTargets.map(createDefaultTargetContact));
 
     const systemEntities = starSystem.getSystemEntities();
     const systemEntityTargets = systemEntities.flatMap((entity) => systemEntityTargetFactory(entity));
     out.push(...systemEntityTargets);
 
-    const targetTransforms = new Set(out.map((target) => target.getTransform()));
-    for (const facility of starSystem.getLandableFacilities()) {
-        for (const pad of facility.getLandingPadProvider().getLandingPads()) {
-            if (!targetTransforms.has(pad.getTransform())) {
-                out.push(...createLandingPadTargets(pad));
-                targetTransforms.add(pad.getTransform());
-            }
-        }
-    }
-
-    out.push(...starSystem.getSystemTargets().map(createSystemTarget));
+    out.push(...starSystem.getSystemTargets().map(createSystemTarget).map(createDefaultTargetContact));
 
     return out;
 }
@@ -169,7 +161,7 @@ export function createVehicleTarget(vehicle: Vehicle): Target {
 /**
  * @param missions Active missions supplying guidance identifiers.
  * @param starSystem Current system containing the guidance objects.
- * @param systemEntityTargetFactory Module targets for an entity.
+ * @param systemEntityTargetFactory Module target contributions for an entity.
  * @returns Guidance targets available in the current system.
  */
 export function getMissionKnownTargets(
@@ -187,22 +179,6 @@ export function getMissionKnownTargets(
             return [createOrbitalObjectTarget(body)];
         }
         const entity = starSystem.getSystemEntities().find((candidate) => candidate.model.id === objectId.idInSystem);
-        return entity === undefined ? [] : systemEntityTargetFactory(entity);
+        return entity === undefined ? [] : systemEntityTargetFactory(entity).map((contribution) => contribution.target);
     });
-}
-
-/**
- * Creates a target for a landing pad while preserving its identifier.
- * @param landingPad Landing pad to represent.
- * @returns Target data used to select the pad for landing.
- */
-export function createLandingPadTargets(landingPad: ILandingPad): Array<PadTarget> {
-    return [
-        {
-            getTransform: () => landingPad.getTransform(),
-            getBoundingRadius: () => landingPad.getBoundingRadius(),
-            type: TargetType.LANDING_PAD,
-            padIdentifier: landingPad.getIdentifier(),
-        },
-    ];
 }

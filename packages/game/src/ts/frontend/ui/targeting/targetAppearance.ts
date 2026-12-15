@@ -24,28 +24,20 @@ import { smoothstep } from "@/utils/math";
 
 import { TargetType } from "../../targeting/target";
 import type { Target } from "../../targeting/target";
-
-export type TargetCursorAppearance = {
-    readonly shape: "rotated" | "rounded";
-    readonly minSize: number;
-    readonly maxSize: number;
-};
+import type { TargetCursorAppearance, TargetCursorPresentation } from "../../targeting/targetCursor";
 
 /**
- * Returns the localized name shown for a target, including landing pad IDs.
+ * Returns the localized name shown for a core target.
  * @param target Target whose name is displayed.
  * @param t Translation function for object type labels.
  * @returns The proper name or localized target type name.
  */
 export function getTargetDisplayName(target: Target, t: TFunction): string {
-    if (target.type === TargetType.LANDING_PAD) {
-        return t("objectTypes:landingPadName", { padIdentifier: target.padIdentifier });
-    }
     return target.properName ?? getTargetTypeName(target, t);
 }
 
 /**
- * Returns the localized label for a target's type.
+ * Returns the localized label for a core target's type.
  * @param target Target whose type is translated.
  * @param t Translation function for object type labels.
  * @returns Localized object type name.
@@ -66,20 +58,10 @@ export function getTargetTypeName(target: Target, t: TFunction): string {
             return t("objectTypes:telluricPlanet");
         case TargetType.TELLURIC_SATELLITE:
             return t("objectTypes:telluricMoon");
-        case TargetType.SPACE_STATION:
-            return t("objectTypes:spaceStation");
-        case TargetType.SPACE_ELEVATOR:
-            return t("objectTypes:spaceElevator");
         case TargetType.CUSTOM:
             return t("objectTypes:custom");
         case TargetType.ANOMALY:
             return t("objectTypes:anomaly");
-        case TargetType.SPACE_ELEVATOR_CLIMBER:
-            return t("objectTypes:spaceElevatorClimber");
-        case TargetType.LANDING_BAY:
-            return t("objectTypes:landingBay");
-        case TargetType.LANDING_PAD:
-            return t("objectTypes:landingPad");
         case TargetType.SPACESHIP:
             return t("objectTypes:spaceship");
         case TargetType.VEHICLE:
@@ -90,7 +72,7 @@ export function getTargetTypeName(target: Target, t: TFunction): string {
 }
 
 /**
- * Selects the cursor shape and size range used for a target type.
+ * Selects the cursor shape and size range used for a core target.
  * @param target Target whose cursor appearance is needed.
  * @returns Shape and size limits for the target cursor.
  */
@@ -102,31 +84,6 @@ export function getTargetCursorAppearance(target: Target): TargetCursorAppearanc
                 minSize: 5,
                 maxSize: 0,
             };
-        case TargetType.SPACE_STATION:
-        case TargetType.SPACE_ELEVATOR:
-            return {
-                shape: "rotated",
-                minSize: 3,
-                maxSize: 0,
-            };
-        case TargetType.SPACE_ELEVATOR_CLIMBER:
-            return {
-                shape: "rotated",
-                minSize: 3,
-                maxSize: 0,
-            };
-        case TargetType.LANDING_BAY:
-            return {
-                shape: "rotated",
-                minSize: 2,
-                maxSize: 0,
-            };
-        case TargetType.LANDING_PAD:
-            return {
-                shape: "rotated",
-                minSize: 1.5,
-                maxSize: 1.5,
-            };
         case TargetType.STAR_SYSTEM:
             return {
                 shape: "rounded",
@@ -134,11 +91,6 @@ export function getTargetCursorAppearance(target: Target): TargetCursorAppearanc
                 maxSize: 1.5,
             };
         case TargetType.SPACESHIP:
-            return {
-                shape: "rotated",
-                minSize: 1.5,
-                maxSize: 1.5,
-            };
         case TargetType.VEHICLE:
             return {
                 shape: "rotated",
@@ -168,10 +120,26 @@ export function getTargetCursorAppearance(target: Target): TargetCursorAppearanc
 }
 
 /**
+ * Builds the default cursor presentation for a core target type.
+ * @param target Target represented by the cursor.
+ * @param t Translation function for object type labels.
+ * @returns Display name, type label, appearance and proximity fade for the cursor.
+ */
+export function getDefaultTargetCursorPresentation(target: Target, t: TFunction): TargetCursorPresentation {
+    return {
+        displayName: getTargetDisplayName(target, t),
+        typeName: getTargetTypeName(target, t),
+        appearance: getTargetCursorAppearance(target),
+        getMinDistance: getTargetMinDistance,
+    };
+}
+
+/**
  * Computes presentation opacity from proximity and sensor detection.
  * @param target Target represented by the cursor.
  * @param distance Distance from the viewer to the target.
  * @param sensorRange Detection range, or `null` when no sensor fade applies.
+ * @param proximityOpacity Cursor-supplied proximity fade in [0, 1].
  * @param isSelected Whether the target is currently selected.
  * @param hasKnownOverride Whether gameplay explicitly marks the target as known.
  * @returns Cursor opacity from zero (hidden) to one (fully visible).
@@ -180,6 +148,7 @@ export function getTargetCursorOpacity(
     target: Target,
     distance: Meters,
     sensorRange: Meters | null,
+    proximityOpacity: number,
     isSelected: boolean,
     hasKnownOverride: boolean,
 ): number {
@@ -192,28 +161,23 @@ export function getTargetCursorOpacity(
             : 1;
     const detectionOpacity =
         sensorRange === null ? 1 : sensorRange > 0 ? 1 - smoothstep(sensorRange * 0.8, sensorRange, distance) : 0;
-    return getTargetProximityOpacity(target, distance) * detectionOpacity * localOpacity;
+    return proximityOpacity * detectionOpacity * localOpacity;
 }
 
 /**
- * Fades target cursors as the viewer approaches their physical bounds.
+ * Fades core target cursors as the viewer approaches their physical bounds.
  * @param target Target represented by the cursor.
- * @param distance Distance from the viewer to the target.
- * @returns Proximity-based opacity from zero (hidden) to one (fully visible).
+ * @returns Distance below which the cursor fades out, in meters.
  */
-function getTargetProximityOpacity(target: Target, distance: Meters): number {
+function getTargetMinDistance(target: Target): Meters {
     const radius = target.getBoundingRadius();
-    let minDistance: Meters;
     switch (target.type) {
         case TargetType.CUSTOM:
-            minDistance = meters(0);
-            break;
+            return meters(0);
         case TargetType.STAR_SYSTEM:
-            minDistance = lightYearsToMeters(lightYears(2));
-            break;
+            return lightYearsToMeters(lightYears(2));
         case TargetType.SPACESHIP:
-            minDistance = meters(radius * 15);
-            break;
+            return meters(radius * 15);
         case TargetType.VEHICLE:
         case TargetType.STAR:
         case TargetType.NEUTRON_STAR:
@@ -222,23 +186,8 @@ function getTargetProximityOpacity(target: Target, distance: Meters): number {
         case TargetType.TELLURIC_PLANET:
         case TargetType.TELLURIC_SATELLITE:
         case TargetType.ANOMALY:
-            minDistance = meters(radius * 10);
-            break;
-        case TargetType.SPACE_STATION:
-        case TargetType.SPACE_ELEVATOR:
-            minDistance = meters(radius * 6);
-            break;
-        case TargetType.SPACE_ELEVATOR_CLIMBER:
-            minDistance = meters(radius * 7);
-            break;
-        case TargetType.LANDING_BAY:
-            minDistance = meters(8000);
-            break;
-        case TargetType.LANDING_PAD:
-            minDistance = meters(radius * 4);
-            break;
+            return meters(radius * 10);
         default:
             return assertUnreachable(target);
     }
-    return minDistance > 0 ? smoothstep(minDistance * 0.5, minDistance, distance) : 1;
 }

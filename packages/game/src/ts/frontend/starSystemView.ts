@@ -938,7 +938,7 @@ export class StarSystemView implements View {
         const shipTarget = createSpaceshipTarget(spaceship);
 
         targetingSystem.reset();
-        targetingSystem.addContacts(systemTargets.map(createDefaultTargetContact));
+        targetingSystem.addContacts(systemTargets);
         targetingSystem.addContacts([createTargetContact(shipTarget, TargetAcquisition.KNOWN)]);
     }
 

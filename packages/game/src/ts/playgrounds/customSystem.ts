@@ -175,7 +175,7 @@ export async function createCustomSystemScene(
         .getSystemEntities()
         .find((entity) => entity.model.id === spawnEntityId);
     const entityTarget =
-        spawnEntity === undefined ? undefined : systemEntityProcessors.targeting.dispatch(spawnEntity)[0];
+        spawnEntity === undefined ? undefined : systemEntityProcessors.targeting.dispatch(spawnEntity)[0]?.target;
     positionNearObjectBrightSide(
         starSystemView.getSpaceshipControls(),
         entityTarget ?? starSystemView.getStarSystem().getStellarObjects()[0],

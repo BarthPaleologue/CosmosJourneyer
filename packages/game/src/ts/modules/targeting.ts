@@ -16,13 +16,13 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { AnySystemContentType, SystemEntity } from "@/frontend/systemEntity/systemEntity";
-import type { Target } from "@/frontend/targeting/target";
+import type { TargetContribution } from "@/frontend/targeting/targetContact";
 
 export type TargetingExtensionPoint = {
     systemEntities: {
         register<T extends AnySystemContentType>(
             type: T,
-            createTargets: (entity: SystemEntity<T>) => Array<Target>,
+            contributeTargets: (entity: SystemEntity<T>) => Array<TargetContribution>,
         ): void;
     };
 };
