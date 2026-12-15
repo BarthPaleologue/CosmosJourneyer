@@ -1,18 +1,18 @@
 import { EventEmitter } from "node:events";
 
-import type { ProgressInfo, UpdateInfo } from "electron-updater";
+import type { ProgressInfo } from "electron-updater";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DesktopAutoUpdateService } from "./autoUpdate.js";
 import type { AutoUpdaterClient } from "./autoUpdate.js";
-import type { DesktopUpdateState } from "./updateContract.js";
+import type { DesktopUpdateInfo, DesktopUpdateState } from "./updateContract.js";
 
 /** @returns An updater double with real event delivery and stubbed network operations. */
 function createUpdater() {
     return Object.assign(new EventEmitter(), {
         autoDownload: true,
         autoInstallOnAppQuit: true,
-        isUpdateSupported: vi.fn<AutoUpdaterClient["isUpdateSupported"]>().mockReturnValue(true),
+        isUpdateSupported: vi.fn<(info: DesktopUpdateInfo) => boolean | Promise<boolean>>().mockReturnValue(true),
         checkForUpdates: vi.fn<AutoUpdaterClient["checkForUpdates"]>().mockResolvedValue(null),
         downloadUpdate: vi.fn<AutoUpdaterClient["downloadUpdate"]>().mockResolvedValue(["update"]),
         quitAndInstall: vi.fn<AutoUpdaterClient["quitAndInstall"]>(),
@@ -38,6 +38,20 @@ describe("DesktopAutoUpdateService", () => {
 
         new DesktopAutoUpdateService(updater, () => {});
         expect(await updater.isUpdateSupported(createUpdateInfo())).toBe(false);
+    });
+
+    it("preserves the built-in compatibility check without contacting GitHub", async () => {
+        const updater = createUpdater();
+        const originalCheck = updater.isUpdateSupported.mockResolvedValue(false);
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        const updateInfo = createUpdateInfo();
+
+        new DesktopAutoUpdateService(updater, () => {});
+
+        expect(await updater.isUpdateSupported(updateInfo)).toBe(false);
+        expect(originalCheck).toHaveBeenCalledWith(updateInfo);
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it("waits for explicit consent before downloading and installing", async () => {
@@ -115,12 +129,6 @@ describe("DesktopAutoUpdateService", () => {
  * Creates release metadata for the desktop updater tests.
  * @returns The release metadata fixture.
  */
-function createUpdateInfo(): UpdateInfo {
-    return {
-        version: "1.12.0",
-        files: [],
-        path: "",
-        sha512: "",
-        releaseDate: "2026-07-28",
-    };
+function createUpdateInfo(): DesktopUpdateInfo {
+    return { version: "1.12.0" };
 }

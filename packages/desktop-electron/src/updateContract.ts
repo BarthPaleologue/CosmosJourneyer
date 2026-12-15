@@ -1,3 +1,7 @@
+export type DesktopUpdateInfo = {
+    readonly version: string;
+};
+
 export type DesktopUpdateState =
     | { readonly type: "idle" }
     | { readonly type: "available"; readonly version: string }

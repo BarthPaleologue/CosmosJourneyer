@@ -1,8 +1,8 @@
 import { autoUpdater, CancellationToken } from "electron-updater";
 import type { ProgressInfo, UpdateInfo } from "electron-updater";
 
-import { requireMinimumReleaseAge } from "./releaseAge.js";
-import type { DesktopUpdateState } from "./updateContract.js";
+import { isReleaseOldEnough } from "./releaseAge.js";
+import type { DesktopUpdateInfo, DesktopUpdateState } from "./updateContract.js";
 
 const updateCheckIntervalMs = 4 * 60 * 60 * 1_000;
 
@@ -13,7 +13,7 @@ export interface AutoUpdaterClient {
     checkForUpdates(): Promise<unknown>;
     downloadUpdate(cancellationToken: CancellationToken): Promise<Array<string>>;
     quitAndInstall(isSilent: boolean, isForceRunAfter: boolean): void;
-    on(event: "update-available", listener: (info: UpdateInfo) => void): void;
+    on(event: "update-available", listener: (info: DesktopUpdateInfo) => void): void;
     on(event: "download-progress", listener: (progress: ProgressInfo) => void): void;
     on(event: "error", listener: (error: Error) => void): void;
 }
@@ -31,7 +31,9 @@ export class DesktopAutoUpdateService {
         this.onStateChanged = onStateChanged;
         this.updater.autoDownload = false;
         this.updater.autoInstallOnAppQuit = false;
-        this.updater.isUpdateSupported = requireMinimumReleaseAge(this.updater.isUpdateSupported.bind(this.updater));
+        const originalCheck = this.updater.isUpdateSupported.bind(this.updater);
+        this.updater.isUpdateSupported = async (info) =>
+            (await originalCheck(info)) && (await isReleaseOldEnough(info.version));
     }
 
     public start(): void {
@@ -122,7 +124,7 @@ export class DesktopAutoUpdateService {
         }
     };
 
-    private readonly handleUpdateAvailable = (info: UpdateInfo): void => {
+    private readonly handleUpdateAvailable = (info: DesktopUpdateInfo): void => {
         this.setState({
             type: "available",
             version: info.version,
