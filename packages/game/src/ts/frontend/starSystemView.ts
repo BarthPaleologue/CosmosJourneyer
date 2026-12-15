@@ -1311,6 +1311,7 @@ export class StarSystemView implements View {
         const spaceship = this.spaceshipControls.getSpaceship();
         spaceship.setNearestCelestialBody(nearestCelestialBody);
         spaceship.setClosestWalkableObject(nearestCelestialBody);
+        spaceship.setWarpInfluences(starSystem.getWarpInfluences());
 
         const nearestObject = starSystem.getNearestSystemObject(spaceship.getTransform().getAbsolutePosition());
         spaceship.setNearestObject(

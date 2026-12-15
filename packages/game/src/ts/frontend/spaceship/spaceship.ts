@@ -50,7 +50,11 @@ import { CollisionMask } from "@/settings";
 
 import { SpaceDots } from "../assets/procedural/spaceDots";
 import { Altimeter } from "./altimeter";
-import { canEngageWarpDrive } from "./components/warpDriveUtils";
+import {
+    canClearNearestObject,
+    canEngageWarpDriveThroughInfluences,
+    predictWarpPath,
+} from "./components/warpDriveUtils";
 import type { WarpInfluence } from "./components/warpInfluence";
 import { LandingComputer, LandingComputerStatusBit } from "./landingComputer";
 import { SpaceshipInternals } from "./spaceshipInternals";
@@ -98,6 +102,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
 
     private nearestObject: SpaceObject | null = null;
     private nearestCelestialBody: CelestialBody | null = null;
+    private warpInfluences: ReadonlyArray<WarpInfluence> = [];
 
     readonly spaceDots: SpaceDots;
     readonly hyperSpaceTunnel: HyperSpaceTunnel;
@@ -304,6 +309,14 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
         this.nearestCelestialBody = celestialBody;
     }
 
+    /**
+     * Stores warp influences contributed by loaded system entities for the next update.
+     * @param influences Spatial volumes that constrain warp clearance and speed.
+     */
+    public setWarpInfluences(influences: ReadonlyArray<WarpInfluence>): void {
+        this.warpInfluences = [...influences];
+    }
+
     public enableWarpDrive(): void {
         const warpDrive = this.getInternals().getWarpDrive();
         if (warpDrive === null) {
@@ -424,17 +437,19 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
      */
     public canEngageWarpDrive(currentVelocity: MetersPerSecond): boolean {
         const transform = this.getTransform();
-        const altimeter = this.getAltimeter();
-        return (
-            (this.nearestObject === null ||
-                canEngageWarpDrive(transform, altimeter.getAltitude(), currentVelocity, this.nearestObject)) &&
-            (this.nearestCelestialBody === null ||
-                this.nearestCelestialBody === this.nearestObject?.object ||
-                canEngageWarpDrive(transform, null, currentVelocity, {
-                    kind: "orbitalObject",
-                    object: this.nearestCelestialBody,
-                }))
-        );
+        const path = predictWarpPath(transform, currentVelocity);
+        const clearsNearestObject =
+            this.nearestObject === null ||
+            canClearNearestObject(path, this.getAltimeter().getAltitude(), this.nearestObject);
+        const clearsWarpInfluences = canEngageWarpDriveThroughInfluences(path, this.warpInfluences);
+        const clearsNearestCelestialBody =
+            this.nearestCelestialBody === null ||
+            this.nearestCelestialBody === this.nearestObject?.object ||
+            canClearNearestObject(path, null, {
+                kind: "orbitalObject",
+                object: this.nearestCelestialBody,
+            });
+        return clearsNearestObject && clearsWarpInfluences && clearsNearestCelestialBody;
     }
 
     public engageSurfaceLanding(landingTarget: TransformNode): void {
@@ -613,17 +628,7 @@ export class Spaceship implements Transformable, ClusteredLightingRegion {
                 });
             }
 
-            if (this.nearestCelestialBody !== null) {
-                // if the spaceship goes too close to planetary rings, stop the warp drive to avoid collision with asteroids
-                const asteroidField = this.nearestCelestialBody.asteroidField;
-
-                if (asteroidField !== null) {
-                    warpInfluences.push({
-                        type: "ring",
-                        volume: asteroidField.getRingVolume(),
-                    });
-                }
-            }
+            warpInfluences.push(...this.warpInfluences);
 
             this.mainThrusters.forEach((thruster) => {
                 thruster.setThrottle(0);

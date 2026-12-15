@@ -20,9 +20,12 @@ import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
+import type { RingVolume } from "@/utils/ringVolume";
+
 import type { Musics } from "../assets/audio/musics";
 import type { SystemEntityMusicContext } from "../audio/musicSystem";
 import type { ClusteredLightingRegion } from "../helpers/clusteredLightingSystem";
+import type { WarpInfluence } from "../spaceship/components/warpInfluence";
 import type { Target } from "../targeting/target";
 import type { HasBoundingSphere } from "../universe/architecture/hasBoundingSphere";
 import type { Transformable } from "../universe/architecture/transformable";
@@ -52,6 +55,8 @@ export class SystemEntityProcessors {
     readonly sphereOccluders: SystemEntityProcessorRegistry<void, Array<Transformable & HasBoundingSphere>>;
     readonly landingPadProviders: SystemEntityProcessorRegistry<void, LandingPadProvider | null>;
     readonly lightingRegions: SystemEntityProcessorRegistry<void, ClusteredLightingRegion | null>;
+    readonly warpInfluences: SystemEntityProcessorRegistry<void, Array<WarpInfluence>>;
+    readonly ringVolumes: SystemEntityProcessorRegistry<void, Array<RingVolume>>;
 
     constructor() {
         this.spatialGeometry = new SystemEntityProcessorRegistry(() => null);
@@ -66,6 +71,8 @@ export class SystemEntityProcessors {
         this.sphereOccluders = new SystemEntityProcessorRegistry(() => []);
         this.landingPadProviders = new SystemEntityProcessorRegistry(() => null);
         this.lightingRegions = new SystemEntityProcessorRegistry(() => null);
+        this.warpInfluences = new SystemEntityProcessorRegistry(() => []);
+        this.ringVolumes = new SystemEntityProcessorRegistry(() => []);
     }
 
     registerUpdate<T extends AnySystemContentType>(
@@ -92,5 +99,7 @@ export class SystemEntityProcessors {
         this.sphereOccluders.dispose();
         this.landingPadProviders.dispose();
         this.lightingRegions.dispose();
+        this.warpInfluences.dispose();
+        this.ringVolumes.dispose();
     }
 }

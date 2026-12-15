@@ -24,13 +24,14 @@ import type { Mission } from "@/frontend/missions/mission";
 import { createMission } from "@/frontend/missions/missionCreation";
 import type { MissionGenerationContext } from "@/frontend/missions/missionProvider";
 
+import { findAsteroidFieldEntityForBody } from "../asteroidFieldModel";
 import { MissionAsteroidFieldNode } from "./missionAsteroidFieldNode";
 
 /** Mission category identifier preserved from existing saves. */
 export const AsteroidFieldMissionType = LegacyAsteroidFieldMissionTypeId;
 
 /**
- * Proposes asteroid field trek missions for ring-bearing planets in the local system.
+ * Proposes asteroid field trek missions for asteroid field entities hosted by planets in the local system.
  * @param context Generation context for a candidate system.
  * @returns Asteroid field missions targeting the parent planet IDs used by existing saves.
  */
@@ -41,8 +42,9 @@ export function generateAsteroidFieldMissions(context: MissionGenerationContext)
     }
 
     const missions: Array<Mission> = [];
+
     for (const planet of context.targetSystem.system.planets) {
-        if (planet.rings === null) {
+        if (findAsteroidFieldEntityForBody(context.targetSystem.entities, planet.id) === null) {
             continue;
         }
 

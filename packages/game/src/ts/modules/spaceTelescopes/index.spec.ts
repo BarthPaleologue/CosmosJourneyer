@@ -103,6 +103,8 @@ describe("space telescope module in Vesta", () => {
                 registerAuthored: vi.fn(),
                 registerProcedural,
                 registerUpdate,
+                registerWarpInfluence: vi.fn(),
+                registerRingVolume: vi.fn(),
                 registerSpatialGeometry: (type, getGeometry) => {
                     processors.spatialGeometry.register(type, getGeometry);
                 },

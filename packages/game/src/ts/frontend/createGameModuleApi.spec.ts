@@ -302,6 +302,21 @@ describe("module entity capabilities", () => {
         }).not.toThrow();
     });
 
+    it("collects ring volumes from in-frame entities owned by a body", async () => {
+        const ringVolume = {
+            center: new Vector3(1, 2, 3),
+            normal: Vector3.Up(),
+            innerRadius: meters(100),
+            outerRadius: meters(200),
+            halfThickness: meters(10),
+        };
+        api.systemEntities.registerRingVolume(type, () => [ringVolume]);
+        const controller = await createController();
+        const [star] = controller.getStellarObjects();
+        expect(controller.getRingVolumesForBody(star.model.id)).toEqual([ringVolume]);
+        expect(controller.getRingVolumesForBody("other")).toEqual([]);
+    });
+
     it("shares module information registrations with the game's star-map registry", () => {
         api.starMapSystemInfo.register(({ system }) => system.name);
         const content = { system: getVestaModel().starSystem, entities: [] };

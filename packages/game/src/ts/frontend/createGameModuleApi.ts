@@ -101,6 +101,12 @@ export function createGameModuleApi(
             registerUpdate: (type, update) => {
                 systemEntityProcessors.registerUpdate(type, update);
             },
+            registerWarpInfluence: (type, getInfluences) => {
+                systemEntityProcessors.warpInfluences.register(type, getInfluences);
+            },
+            registerRingVolume: (type, getVolumes) => {
+                systemEntityProcessors.ringVolumes.register(type, getVolumes);
+            },
         },
         music: {
             systemEntities: {

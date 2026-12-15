@@ -15,7 +15,14 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { ok } from "@cosmos-journeyer/typescript";
+
+import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
+
 import type { GameModule } from "../gameModule";
+import { AsteroidField } from "./asteroidField";
+import { generateAsteroidFieldModels } from "./asteroidFieldModel";
+import type { AsteroidFieldModel } from "./asteroidFieldModel";
 import enUS from "./locales/en-US.json";
 import frFR from "./locales/fr-FR.json";
 import { generateAsteroidFieldMissions, AsteroidFieldMissionType } from "./missions/generateAsteroidFieldMissions";
@@ -29,6 +36,32 @@ export const AsteroidFieldsModule: GameModule = {
     id: asteroidFieldsModuleId,
     setup: (api) => {
         api.i18n.registerLocales(asteroidFieldsModuleId, { "en-US": enUS, "fr-FR": frFR });
+
+        const type = makeSystemContentType<AsteroidFieldModel, AsteroidField>("asteroidField");
+        api.systemEntities.registerProcedural(({ system }) => generateAsteroidFieldModels(system));
+        api.systemEntities.registerContentFactory(type, (model, { scene, assets }) => {
+            const content = model.content;
+            return ok(
+                new AsteroidField(
+                    content.seed,
+                    content.innerRadius,
+                    content.outerRadius,
+                    scene,
+                    assets.objects.asteroids,
+                    model.id,
+                ),
+            );
+        });
+        api.systemEntities.registerUpdate(type, (entity, { observerPosition, deltaSeconds }) => {
+            entity.content.update(observerPosition, deltaSeconds);
+        });
+        api.systemEntities.registerRingVolume(type, (entity) => [entity.content.getRingVolume()]);
+        api.systemEntities.registerWarpInfluence(type, (entity) => [
+            {
+                type: "ring",
+                volume: entity.content.getRingVolume(),
+            },
+        ]);
 
         api.missions.registerNodeType("asteroid_field", {
             schema: MissionAsteroidFieldNodeSerializedSchema,

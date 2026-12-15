@@ -40,7 +40,7 @@ import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
 import { CollisionMask } from "@/settings";
 
-import { canEngageWarpDrive } from "./components/warpDriveUtils";
+import { canClearNearestObject, predictWarpPath } from "./components/warpDriveUtils";
 import { Spaceship } from "./spaceship";
 
 /**
@@ -212,15 +212,23 @@ describe("spaceship warp clearance with entity geometry and celestial rings", ()
             const ringedStar = createRingedStar(scene, textures, 100);
             ship.setNearestObject(nearestObject);
             ship.setNearestCelestialBody(ringedStar);
+            ship.setWarpInfluences([
+                {
+                    type: "ring",
+                    volume: {
+                        center: ringedStar.getTransform().getAbsolutePosition().clone(),
+                        normal: Vector3.Up(),
+                        innerRadius: meters(200),
+                        outerRadius: meters(300),
+                        halfThickness: meters(1000),
+                    },
+                },
+            ]);
             try {
-                expect(
-                    canEngageWarpDrive(
-                        shipTransform,
-                        ship.getAltimeter().getAltitude(),
-                        metersPerSecond(speed),
-                        nearestObject,
-                    ),
-                ).toBe(entityDistance > 0);
+                const path = predictWarpPath(shipTransform, metersPerSecond(speed));
+                expect(canClearNearestObject(path, ship.getAltimeter().getAltitude(), nearestObject)).toBe(
+                    entityDistance > 0,
+                );
                 expect(ship.canEngageWarpDrive(metersPerSecond(speed))).toBe(allowed);
             } finally {
                 scene.dispose();

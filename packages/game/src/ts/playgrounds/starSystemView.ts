@@ -46,6 +46,7 @@ import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadPr
 import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
 
 import { I18n } from "@/i18n";
+import { AsteroidFieldsModule } from "@/modules/asteroidFields";
 import { OrbitalFacilitiesModule } from "@/modules/orbitalFacilities";
 import { Settings } from "@/settings";
 
@@ -71,17 +72,17 @@ export async function createStarSystemViewScene(
     const systemEntityLoader = new SystemEntityLoader();
     const systemEntityProcessors = new SystemEntityProcessors();
     const missions = new MissionService();
-    OrbitalFacilitiesModule.setup(
-        createGameModuleApi(
-            universeBackend,
-            systemEntityLoader,
-            systemEntityProcessors,
-            new ModuleAssetRegistry(),
-            new StarMapSystemInfoRegistry(),
-            i18n,
-            missions,
-        ),
+    const gameModuleApi = createGameModuleApi(
+        universeBackend,
+        systemEntityLoader,
+        systemEntityProcessors,
+        new ModuleAssetRegistry(),
+        new StarMapSystemInfoRegistry(),
+        i18n,
+        missions,
     );
+    OrbitalFacilitiesModule.setup(gameModuleApi);
+    AsteroidFieldsModule.setup(gameModuleApi);
     const authoredSystem = getAlphaTestisSystemModel();
     universeBackend.registerAuthoredSystem(authoredSystem.system);
     universeBackend.registerAuthoredEntities(authoredSystem.system.coordinates, authoredSystem.entities);
