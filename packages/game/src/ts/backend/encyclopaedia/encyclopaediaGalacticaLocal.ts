@@ -27,8 +27,18 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
     private readonly universeBackend: UniverseBackend;
 
+    private readonly discoveryValueMultipliers = new Map<string, number>();
+
     constructor(universeBackend: UniverseBackend) {
         this.universeBackend = universeBackend;
+    }
+
+    /**
+     * @param type Content type of the discoverable system entity.
+     * @param multiplier Factor applied to its distance-based discovery value.
+     */
+    public registerDiscoveryValueMultiplier(type: string, multiplier: number): void {
+        this.discoveryValueMultipliers.set(type, multiplier);
     }
 
     public async contributeDiscoveryIfNew(data: SpaceDiscoveryData): Promise<boolean> {
@@ -83,9 +93,18 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
         }
 
         const model = this.universeBackend.getObjectModel(object);
-        if (model === null || model.type === "systemEntity") {
+        if (model === null) {
             return err("Object model not found for object ID");
         }
+
+        const multiplier =
+            model.type === "systemEntity"
+                ? this.discoveryValueMultipliers.get(model.object.content.type)
+                : this.evaluateOrbitalObjectMultiplier(model.object);
+        if (multiplier === undefined) {
+            return err("Object is not registered for discovery valuation");
+        }
+
         const systemGalacticPosition = this.universeBackend.getSystemGalacticPosition(object.systemCoordinates);
 
         const distanceFromSolLy = Math.hypot(
@@ -96,7 +115,6 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
         const valueFromDistance = distanceFromSolLy * 100;
 
-        const multiplier = this.evaluateOrbitalObjectMultiplier(model.object);
         return ok(Math.ceil(valueFromDistance * multiplier));
     }
 

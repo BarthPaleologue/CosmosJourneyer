@@ -509,14 +509,13 @@ export class CosmosJourneyer {
         });
 
         const systemEntityLoader = new SystemEntityLoader();
-
         const systemEntityProcessors = new SystemEntityProcessors();
 
         const moduleAssetRegistry = new ModuleAssetRegistry();
 
         const starMapSystemInfo = new StarMapSystemInfoRegistry();
         const gameModuleApi = createGameModuleApi(
-            backend.universe,
+            backend,
             systemEntityLoader,
             systemEntityProcessors,
             moduleAssetRegistry,

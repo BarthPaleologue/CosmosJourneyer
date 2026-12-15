@@ -71,7 +71,7 @@ export async function createStarSystemViewScene(
     const systemEntityProcessors = new SystemEntityProcessors();
     OrbitalFacilitiesModule.setup(
         createGameModuleApi(
-            universeBackend,
+            { universe: universeBackend, encyclopaedia },
             systemEntityLoader,
             systemEntityProcessors,
             new ModuleAssetRegistry(),

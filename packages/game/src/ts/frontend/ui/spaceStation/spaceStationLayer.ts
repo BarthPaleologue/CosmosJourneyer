@@ -29,6 +29,7 @@ import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { Player } from "@/frontend/player/player";
 import { alertModal, promptModalString } from "@/frontend/ui/dialogModal";
 
+import type { DiscoveryCategories } from "@/modules/discovery";
 import { Settings } from "@/settings";
 
 import type { INotificationManager } from "../notificationManager";
@@ -83,6 +84,7 @@ export class SpaceStationLayer {
         player: Player,
         encyclopaedia: EncyclopaediaGalactica,
         universeBackend: UniverseBackend,
+        discoveryCategories: DiscoveryCategories,
         soundPlayer: ISoundPlayer,
         notificationManager: INotificationManager,
         t: TFunction,
@@ -161,6 +163,7 @@ export class SpaceStationLayer {
             encyclopaedia,
             player,
             universeBackend,
+            discoveryCategories,
             this.soundPlayer,
             notificationManager,
             this.t,

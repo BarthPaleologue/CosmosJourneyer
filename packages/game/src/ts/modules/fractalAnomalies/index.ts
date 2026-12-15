@@ -35,7 +35,7 @@ import { toFractalEntity } from "./toFractalEntity";
 
 export const FractalAnomalyModule: GameModule = {
     id: "fractal-anomalies",
-    setup: ({ systemEntities, targeting, music, rendering }) => {
+    setup: ({ systemEntities, targeting, music, rendering, discovery }) => {
         systemEntities.registerProcedural(({ system }) => system.anomalies.map(toFractalEntity));
         const mandelbulb = makeSystemContentType<MandelbulbContentModel, Mandelbulb>("mandelbulb");
         systemEntities.registerContentFactory(mandelbulb, (model, { scene, depthRendererManager }) =>
@@ -79,13 +79,11 @@ export const FractalAnomalyModule: GameModule = {
                     radius: content.getBoundingRadius(),
                 };
             });
-            systemEntities.registerDiscovery(type, (entity) => ({
-                id: entity.model.id,
-                name: entity.model.name,
-                getTransform: () => entity.content.getTransform(),
-                getBoundingRadius: () => entity.content.getBoundingRadius(),
+            discovery.systemEntities.register(type, {
+                valueMultiplier: 2,
+                getCategory: (t) => t("objectTypes:anomaly"),
                 scanRangeMultiplier: 1,
-            }));
+            });
             targeting.systemEntities.register(type, (entity) => [
                 {
                     type: TargetType.ANOMALY,

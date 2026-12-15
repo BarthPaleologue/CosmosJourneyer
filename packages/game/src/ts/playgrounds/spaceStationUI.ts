@@ -98,6 +98,7 @@ export async function createSpaceStationUIScene(
         player,
         encyclopaedia,
         systemDatabase,
+        new Map(),
         soundPlayer,
         notificationManager,
         t,

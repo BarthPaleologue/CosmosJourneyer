@@ -30,6 +30,7 @@ describe("station service identity", () => {
             player,
             new EncyclopaediaGalacticaLocal(backend),
             backend,
+            new Map(),
             new SoundPlayerMock(),
             new NotificationManagerMock(),
             i18n.t,

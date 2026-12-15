@@ -12,6 +12,7 @@ import {
 } from "@cosmos-journeyer/universe-generation";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
@@ -49,10 +50,11 @@ describe("fractal anomaly module", () => {
     let processors: SystemEntityProcessors;
     beforeEach(async () => {
         backend = new SystemEntityBackend();
+        const universe = new UniverseBackend(backend);
         processors = new SystemEntityProcessors();
         FractalAnomalyModule.setup(
             createGameModuleApi(
-                new UniverseBackend(backend),
+                { universe, encyclopaedia: new EncyclopaediaGalacticaLocal(universe) },
                 new SystemEntityLoader(),
                 processors,
                 new ModuleAssetRegistry(),
@@ -131,7 +133,7 @@ describe("fractal anomaly module", () => {
         };
         try {
             expect(processors.targeting.dispatch(entity)[0]?.type).toBe(TargetType.ANOMALY);
-            const discovery = processors.discovery.dispatch(entity);
+            const discovery = processors.scannableObjects.dispatch(entity);
             expect(discovery?.id).toBe(model.id);
             if (discovery === null) {
                 throw new Error("Missing discovery registration");

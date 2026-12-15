@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
@@ -27,8 +28,9 @@ describe("module localization", () => {
         translations = await I18n.New();
         info = new StarMapSystemInfoRegistry();
         processors = new SystemEntityProcessors();
+        const universe = new UniverseBackend(new SystemEntityBackend());
         api = createGameModuleApi(
-            new UniverseBackend(new SystemEntityBackend()),
+            { universe, encyclopaedia: new EncyclopaediaGalacticaLocal(universe) },
             new SystemEntityLoader(),
             processors,
             new ModuleAssetRegistry(),
@@ -116,8 +118,9 @@ describe("module localization", () => {
         const secondTranslations = await I18n.New();
         const secondProcessors = new SystemEntityProcessors();
         const secondInfo = new StarMapSystemInfoRegistry();
+        const universe = new UniverseBackend(new SystemEntityBackend());
         const secondApi = createGameModuleApi(
-            new UniverseBackend(new SystemEntityBackend()),
+            { universe, encyclopaedia: new EncyclopaediaGalacticaLocal(universe) },
             new SystemEntityLoader(),
             secondProcessors,
             new ModuleAssetRegistry(),

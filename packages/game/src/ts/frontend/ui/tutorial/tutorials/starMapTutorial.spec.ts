@@ -18,6 +18,7 @@
 import { createInstance } from "i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
@@ -44,7 +45,7 @@ describe("StarMapTutorial", () => {
         universeBackend = new UniverseBackend(new SystemEntityBackend());
         OrbitalFacilitiesModule.setup(
             createGameModuleApi(
-                universeBackend,
+                { universe: universeBackend, encyclopaedia: new EncyclopaediaGalacticaLocal(universeBackend) },
                 new SystemEntityLoader(),
                 processors,
                 new ModuleAssetRegistry(),
