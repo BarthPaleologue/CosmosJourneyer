@@ -17,6 +17,7 @@ const projectConfigs = [
     "./packages/random/tsconfig.json",
     "./packages/slang-compiler/tsconfig.json",
     "./packages/slang-typegen/tsconfig.json",
+    "./packages/slang-vite-loader/tsconfig.json",
     "./packages/typescript/tsconfig.json",
     "./packages/universe-generation/tsconfig.json",
     "./packages/universe-model/tsconfig.json",

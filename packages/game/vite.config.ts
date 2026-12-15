@@ -7,6 +7,7 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import glsl from "vite-plugin-glsl";
 import wasm from "vite-plugin-wasm";
+import slang from "slang-vite-loader";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,6 +66,7 @@ export default defineConfig(({ mode }) => {
             basicSsl({
                 name: "cosmos-journeyer",
             }),
+            slang({ target: "WGSL" }),
             glsl(),
             // eslint-disable-next-line @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unsafe-type-assertion -- The wasm plugin ships its own Plugin type from a different Vite copy.
             wasm() as Plugin,
@@ -80,7 +82,7 @@ export default defineConfig(({ mode }) => {
             emptyOutDir: true,
             sourcemap: true,
             target: "es2025",
-            rollupOptions: {
+            rolldownOptions: {
                 input: {
                     main: path.resolve(__dirname, "index.html"),
                     playground: path.resolve(__dirname, "playground.html"),

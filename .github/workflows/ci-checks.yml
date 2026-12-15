@@ -71,6 +71,9 @@ jobs:
               with:
                   tool: wasm-pack
 
+            - name: Check committed Slang declarations
+              run: pnpm --filter @cosmos-journeyer/game shaders:typegen:check
+
             - name: Format check
               run: pnpm format:check
 
