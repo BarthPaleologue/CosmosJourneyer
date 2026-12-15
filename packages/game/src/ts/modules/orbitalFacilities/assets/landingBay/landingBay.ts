@@ -50,9 +50,12 @@ import { LandingPadSize, LandingPadStatus } from "@/frontend/universe/orbitalFac
 import type { LandingBayModel } from "@/modules/orbitalFacilities/sections/landingBay";
 import { Settings } from "@/settings";
 
+import { getFacilityLightIntensity } from "../facilityLight";
 import { LandingPad } from "../landingPad/landingPad";
 import { createMetalSectionMaterial } from "../metalSectionMaterial";
 import { createLandingBayMaterial } from "./landingBayMaterial";
+
+const SmallPadSpotlightIntensity = 500;
 
 export class LandingBay {
     private readonly root: TransformNode;
@@ -74,7 +77,7 @@ export class LandingBay {
 
     private readonly lights: Array<Light> = [];
 
-    private readonly lightIntensity = 10;
+    private readonly lightColorScale = 10;
 
     constructor(model: LandingBayModel, displayName: string, assets: RenderingAssets, scene: Scene) {
         this.root = new TransformNode("LandingBayRoot", scene);
@@ -151,11 +154,12 @@ export class LandingBay {
             const y = lightMatrixBuffer[bufferOffset + 13];
             const z = lightMatrixBuffer[bufferOffset + 14];
 
+            const lightRange = meters(deltaRadius * 2);
             const light = new PointLight(`LandingBayLightCaps${i}`, new Vector3(x, y, z), scene, true);
-            light.range = deltaRadius * 2;
+            light.range = lightRange;
             light.parent = lightMeshInstances;
             light.diffuse = Color3.FromHexString(Settings.FACILITY_LIGHT_COLOR);
-            light.intensity = Settings.FACILITY_LIGHT_INTENSITY;
+            light.intensity = getFacilityLightIntensity(lightRange);
 
             this.lights.push(light);
         }
@@ -251,16 +255,18 @@ export class LandingBay {
 
                 const landingPadCenter = landingPad.getTransform().position;
                 const landingPadUp = landingPad.getTransform().up;
+                const padSize = landingPad.getPadSize();
                 for (const corner of landingPad.getCorners()) {
                     lightInstanceData.push({
                         rootPosition: corner,
                         lookAtTarget: landingPadCenter,
-                        color: new Color3(1, 1, 0.8).scaleInPlace(this.lightIntensity),
+                        color: new Color3(1, 1, 0.8).scaleInPlace(this.lightColorScale),
                         upDirection: landingPadUp,
-                        range: 50 * landingPad.getPadSize(),
-                        lampSize: landingPad.getPadSize(),
-                        postHeight: 10 * landingPad.getPadSize(),
-                        postDiameter: 0.4 * landingPad.getPadSize(),
+                        range: 50 * padSize,
+                        intensity: SmallPadSpotlightIntensity * padSize ** 2,
+                        lampSize: padSize,
+                        postHeight: 10 * padSize,
+                        postDiameter: 0.4 * padSize,
                     });
                 }
             }
@@ -284,7 +290,7 @@ export class LandingBay {
             default:
                 assertUnreachable(status);
         }
-        statusColor.scaleInPlace(this.lightIntensity);
+        statusColor.scaleInPlace(this.lightColorScale);
         this.landingPadLights.setColorAt(landingPadIndex * 4, statusColor);
         this.landingPadLights.setColorAt(landingPadIndex * 4 + 1, statusColor);
         this.landingPadLights.setColorAt(landingPadIndex * 4 + 2, statusColor);

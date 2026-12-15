@@ -33,6 +33,7 @@ export type ProceduralSpotLightInstanceData = {
     upDirection?: Vector3;
     lookAtTarget: Vector3;
     color: Color3;
+    intensity: number;
     range?: number;
     lampSize?: number;
     postHeight?: number;
@@ -119,7 +120,7 @@ export class ProceduralSpotLightInstances implements Transformable {
         const lightColors = new Float32Array(instanceCount * 4);
         for (const [
             i,
-            { rootPosition, upDirection, lookAtTarget, color, range, lampSize, postHeight, postDiameter },
+            { rootPosition, upDirection, lookAtTarget, color, intensity, range, lampSize, postHeight, postDiameter },
         ] of instanceData.entries()) {
             const upDirectionFinal = upDirection ?? Vector3.UpReadOnly;
             const postScaling = new Vector3(postDiameter ?? 0.4, postHeight ?? 1, postDiameter ?? 0.4);
@@ -132,13 +133,10 @@ export class ProceduralSpotLightInstances implements Transformable {
 
             const lampScaling = Vector3.One().scaleInPlace(lampSize ?? 0.5);
             const lampPosition = rootPosition.add(upDirectionFinal.scale(postHeight ?? 1));
+            const lightDirection = lookAtTarget.subtract(lampPosition).normalize();
             const lampTransform = Matrix.Compose(
                 lampScaling,
-                Quaternion.FromUnitVectorsToRef(
-                    Vector3.UpReadOnly,
-                    lookAtTarget.subtract(lampPosition).normalize(),
-                    Quaternion.Identity(),
-                ),
+                Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, lightDirection, Quaternion.Identity()),
                 lampPosition,
             );
             lampTransform.copyToArray(lampTransforms, i * 16);
@@ -151,7 +149,7 @@ export class ProceduralSpotLightInstances implements Transformable {
             const light = new SpotLight(
                 "ProceduralSpotLight",
                 lampPosition,
-                lookAtTarget.subtract(lampPosition).normalize(),
+                lightDirection,
                 this.aperture,
                 2,
                 this.scene,
@@ -159,6 +157,7 @@ export class ProceduralSpotLightInstances implements Transformable {
             );
             light.diffuse = color;
             light.range = range ?? 10;
+            light.intensity = intensity;
             light.parent = this.root;
             this.lights.push(light);
         }

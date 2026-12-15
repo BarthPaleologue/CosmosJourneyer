@@ -37,6 +37,7 @@ import { getRgbFromTemperature } from "@/utils/specrend";
 import type { FusionSectionModel } from "@/modules/orbitalFacilities/sections/fusion";
 import type { StationSection } from "@/modules/orbitalFacilities/stationSection";
 
+import { getFacilityLightIntensity } from "./facilityLight";
 import { createRingHabitatMaterial } from "./habitats/ring/ringHabitatMaterial";
 
 export class TokamakSection implements StationSection {
@@ -170,11 +171,12 @@ export class TokamakSection implements StationSection {
             radiator.material = this.radiatorMaterial;
             this.radiators.push(radiator);
 
+            const lightRange = meters(radiatorDepth * 5);
             const light = new PointLight(`RadiatorLight${i}`, radiator.position, scene, true);
             light.parent = this.attachment;
             light.diffuse = this.radiatorMaterial.emissiveColor;
-            light.range = radiatorDepth * 5;
-            light.intensity = this.radiatorMaterial.emissiveIntensity;
+            light.range = lightRange;
+            light.intensity = getFacilityLightIntensity(lightRange);
             this.lights.push(light);
         }
     }

@@ -69,6 +69,7 @@ export async function createLandingPadScene(
 
     const spotLights = new ProceduralSpotLightInstances(Math.PI / 2, scene);
 
+    const padSize = landingPad.getPadSize();
     const instanceData: Array<ProceduralSpotLightInstanceData> = [];
     for (const corner of landingPad.getCorners()) {
         instanceData.push({
@@ -76,8 +77,9 @@ export async function createLandingPadScene(
             lookAtTarget: landingPad.getTransform().position,
             color: Color3.White(),
             upDirection: landingPad.getTransform().up,
-            range: 50 * landingPad.getPadSize(),
-            postHeight: 10 * landingPad.getPadSize(),
+            range: 50 * padSize,
+            intensity: 3_500,
+            postHeight: 10 * padSize,
             lampSize: 2,
         });
     }
