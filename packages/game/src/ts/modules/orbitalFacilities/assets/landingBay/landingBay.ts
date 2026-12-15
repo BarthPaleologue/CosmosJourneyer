@@ -45,13 +45,13 @@ import type { ProceduralSpotLightInstanceData } from "@/frontend/assets/procedur
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { createEnvironmentAggregate } from "@/frontend/helpers/havok";
 import { createCircleInstanceBuffer } from "@/frontend/helpers/instancing";
+import { LandingPad } from "@/frontend/universe/orbitalFacility/landingPad";
 import { LandingPadSize, LandingPadStatus } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
 import type { LandingBayModel } from "@/modules/orbitalFacilities/sections/landingBay";
 import { Settings } from "@/settings";
 
 import { getFacilityLightIntensity } from "../facilityLight";
-import { LandingPad } from "../landingPad/landingPad";
 import { createMetalSectionMaterial } from "../metalSectionMaterial";
 import { createLandingBayMaterial } from "./landingBayMaterial";
 

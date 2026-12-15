@@ -37,11 +37,11 @@ import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSys
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
+import { LandingPad } from "@/frontend/universe/orbitalFacility/landingPad";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 
 import { getPhysicsEngineV2 } from "@/utils/physicsEngineV2";
 
-import { LandingPad } from "@/modules/orbitalFacilities/assets/landingPad/landingPad";
 import { CollisionMask } from "@/settings";
 
 import { createSky, enablePhysics, enablePointerLock, enableShadows } from "./utils";

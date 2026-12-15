@@ -27,10 +27,9 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
+import { LandingPad } from "@/frontend/universe/orbitalFacility/landingPad";
+import { createLandingPadMaterial } from "@/frontend/universe/orbitalFacility/landingPadMaterial";
 import { LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
-
-import { LandingPad } from "@/modules/orbitalFacilities/assets/landingPad/landingPad";
-import { createLandingPadMaterial } from "@/modules/orbitalFacilities/assets/landingPad/landingPadMaterial";
 
 import { enablePhysics } from "./utils";
 
