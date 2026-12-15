@@ -64,6 +64,7 @@ import { alignRotationToRef } from "@/frontend/helpers/rotation";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion, lookAt, setRotationQuaternion } from "@/frontend/helpers/transform";
 import { StarSystemInputs } from "@/frontend/inputs/starSystemInputs";
+import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
 import type { Mission } from "@/frontend/missions/mission";
 import type { MissionContext } from "@/frontend/missions/missionContext";
 import { PostProcessManager } from "@/frontend/postProcesses/postProcessManager";
@@ -89,6 +90,7 @@ import type { View } from "@/frontend/view";
 
 import { getGlobalKeyboardLayoutMap } from "@/utils/keyboardAPI";
 
+import type { EntityMissionGenerator } from "@/modules/missions";
 import { CollisionMask, Settings } from "@/settings";
 
 import type { Controls } from "./controls";
@@ -273,6 +275,7 @@ export class StarSystemView implements View {
      * @param universeBackend The universe backend
      * @param systemEntityLoader Loads runtime content for system entities.
      * @param systemEntityProcessors Handles render and gameplay behavior for entities.
+     * @param missionGenerators Mission offers by target content type.
      * @param soundPlayer The sound player
      * @param tts The text-to-speech system
      * @param notificationManager The notification manager
@@ -291,6 +294,7 @@ export class StarSystemView implements View {
         universeBackend: UniverseBackend,
         systemEntityLoader: SystemEntityLoader,
         systemEntityProcessors: SystemEntityProcessors,
+        missionGenerators: ReadonlyMap<string, EntityMissionGenerator>,
         soundPlayer: ISoundPlayer,
         tts: ITts,
         notificationManager: INotificationManager,
@@ -521,6 +525,15 @@ export class StarSystemView implements View {
             this.player,
             this.encyclopaedia,
             this.universeBackend,
+            this.systemEntityProcessors.discoveryCategories,
+            (stationId) =>
+                generateSightseeingMissions(
+                    stationId,
+                    this.universeBackend,
+                    this.player,
+                    missionGenerators,
+                    Date.now(),
+                ),
             this.soundPlayer,
             this.notificationManager,
             this.t,
@@ -1317,7 +1330,7 @@ export class StarSystemView implements View {
         const shipDiscoveryScanner = spaceship.getInternals().getDiscoveryScanner();
         const scannableObjects = starSystem.getCelestialBodies().map(toScannableObject);
         for (const entity of starSystem.getSystemEntities()) {
-            const scannable = this.systemEntityProcessors.discovery.dispatch(entity);
+            const scannable = this.systemEntityProcessors.scannableObjects.dispatch(entity);
             if (scannable !== null) {
                 scannableObjects.push(scannable);
             }

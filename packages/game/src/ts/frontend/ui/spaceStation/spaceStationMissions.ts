@@ -15,42 +15,31 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { ok } from "@cosmos-journeyer/typescript";
-import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
-import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
-import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
+import type { Mission } from "@/frontend/missions/mission";
 import type { Player } from "@/frontend/player/player";
 
 import { MissionContainer } from "./missionContainer";
 
 /**
- * Generates all missions available at the given space station for the player. Missions are generated based on the current timestamp (hourly basis).
- * @param stationId Universe identifier of the station offering the missions
- * @param player The player for which the missions are generated
- * @param universeBackend Backend used to resolve the station's star system.
- * @param soundPlayer Sound player passed to each mission entry.
- * @param t Translation function for mission labels and actions.
- * @returns Mission entries, or an error when the station system cannot be resolved.
+ * @param missions Offers available at this station.
+ * @param player Player accepting the missions.
+ * @param universeBackend Universe used to describe mission targets.
+ * @param soundPlayer Sound player for mission actions.
+ * @param t Translation function for mission labels.
+ * @returns The station's mission list.
  */
 export function generateMissionsDom(
-    stationId: DeepReadonly<UniverseObjectId>,
+    missions: ReadonlyArray<Mission>,
     player: Player,
     universeBackend: UniverseBackend,
     soundPlayer: ISoundPlayer,
     t: TFunction,
-): Result<HTMLDivElement, Error> {
-    const sightSeeingMissionsResult = generateSightseeingMissions(stationId, universeBackend, player, Date.now());
-    if (!sightSeeingMissionsResult.success) {
-        return sightSeeingMissionsResult;
-    }
-
-    const sightSeeingMissions = sightSeeingMissionsResult.value;
-
+): HTMLDivElement {
     const htmlRoot = document.createElement("div");
 
     const missionH2 = document.createElement("h2");
@@ -65,7 +54,7 @@ export function generateMissionsDom(
     missionList.className = "missionList";
     htmlRoot.appendChild(missionList);
 
-    sightSeeingMissions.forEach((mission) => {
+    missions.forEach((mission) => {
         const missionContainer = new MissionContainer(mission, player, universeBackend, soundPlayer, t);
         missionList.appendChild(missionContainer.rootNode);
     });
@@ -78,5 +67,5 @@ export function generateMissionsDom(
     tradingMissionH3.innerText = "Trading";
     htmlRoot.appendChild(tradingMissionH3);
 
-    return ok(htmlRoot);
+    return htmlRoot;
 }

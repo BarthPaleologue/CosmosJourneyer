@@ -3,6 +3,7 @@ import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { serializeUniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type {
     GasPlanetModel,
+    OrbitalObjectModel,
     TelluricPlanetModel,
     TelluricSatelliteModel,
     UniverseObjectId,
@@ -26,8 +27,18 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
     private readonly universeBackend: UniverseBackend;
 
+    private readonly discoveryValueMultipliers = new Map<string, number>();
+
     constructor(universeBackend: UniverseBackend) {
         this.universeBackend = universeBackend;
+    }
+
+    /**
+     * @param type Content type of the discoverable system entity.
+     * @param multiplier Factor applied to its distance-based discovery value.
+     */
+    public registerDiscoveryValueMultiplier(type: string, multiplier: number): void {
+        this.discoveryValueMultipliers.set(type, multiplier);
     }
 
     public async contributeDiscoveryIfNew(data: SpaceDiscoveryData): Promise<boolean> {
@@ -82,9 +93,18 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
         }
 
         const model = this.universeBackend.getObjectModel(object);
-        if (model === null || model.type === "systemEntity") {
+        if (model === null) {
             return err("Object model not found for object ID");
         }
+
+        const multiplier =
+            model.type === "systemEntity"
+                ? this.discoveryValueMultipliers.get(model.object.content.type)
+                : this.evaluateOrbitalObjectMultiplier(model.object);
+        if (multiplier === undefined) {
+            return err("Object is not registered for discovery valuation");
+        }
+
         const systemGalacticPosition = this.universeBackend.getSystemGalacticPosition(object.systemCoordinates);
 
         const distanceFromSolLy = Math.hypot(
@@ -95,43 +115,28 @@ export class EncyclopaediaGalacticaLocal implements EncyclopaediaGalactica {
 
         const valueFromDistance = distanceFromSolLy * 100;
 
-        const objectModel = model.object;
+        return ok(Math.ceil(valueFromDistance * multiplier));
+    }
 
-        let objectTypeMultiplier: number;
-        switch (objectModel.type) {
+    private evaluateOrbitalObjectMultiplier(model: DeepReadonly<OrbitalObjectModel>): number {
+        switch (model.type) {
             case "star":
-                objectTypeMultiplier = 1;
-                break;
+                return 1;
             case "neutronStar":
-                objectTypeMultiplier = 8;
-                break;
+                return 8;
             case "blackHole":
-                objectTypeMultiplier = 10;
-                break;
+                return 10;
             case "telluricPlanet":
-                objectTypeMultiplier = this.evaluateTelluricPlanetMultiplier(objectModel);
-                break;
+                return this.evaluateTelluricPlanetMultiplier(model);
             case "telluricSatellite":
-                objectTypeMultiplier = this.evaluateTelluricSatelliteMultiplier(objectModel);
-                break;
+                return this.evaluateTelluricSatelliteMultiplier(model);
             case "gasPlanet":
-                objectTypeMultiplier = this.evaluateGasPlanetMultiplier(objectModel);
-                break;
-            case "mandelbulb":
-            case "juliaSet":
-            case "mandelbox":
-            case "sierpinskiPyramid":
-            case "mengerSponge":
-                objectTypeMultiplier = 2;
-                break;
+                return this.evaluateGasPlanetMultiplier(model);
             case "custom":
-                objectTypeMultiplier = 0;
-                break;
+                return 0;
             default:
-                return assertUnreachable(objectModel);
+                return assertUnreachable(model);
         }
-
-        return ok(Math.ceil(valueFromDistance * objectTypeMultiplier));
     }
 
     public reset(): void {

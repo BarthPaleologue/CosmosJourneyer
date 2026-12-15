@@ -128,13 +128,23 @@ export class MissionFlyByNode implements MissionNodeBase<MissionFlyByNodeSeriali
         );
         const objectModel = universeBackend.getObjectModel(this.objectId);
         const systemModel = universeBackend.getSystemContentModelAt(this.targetSystemCoordinates);
-        if (objectModel === null || systemModel === null || objectModel.type === "systemEntity") {
+        if (objectModel === null || systemModel === null) {
             return "ERROR: object or system model is null";
         }
-        return t("missions:sightseeing:describeFlyBy", {
-            objectType: getOrbitalObjectTypeToI18nString(objectModel.object, t),
+
+        const destination = {
             systemName: systemModel.system.name,
             distance: distanceLy > 0 ? parseDistance(lightYearsToMeters(distanceLy), t) : t("missions:common:here"),
+        };
+        if (objectModel.type === "systemEntity") {
+            return t("missions:sightseeing:describeNamedFlyBy", {
+                ...destination,
+                objectName: objectModel.object.name,
+            });
+        }
+        return t("missions:sightseeing:describeFlyBy", {
+            ...destination,
+            objectType: getOrbitalObjectTypeToI18nString(objectModel.object, t),
         });
     }
 

@@ -44,6 +44,7 @@ import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/ter
 
 import { I18n } from "@/i18n";
 import { getChronosModel } from "@/modules/chronos/chronos";
+import type { EntityMissionGenerator } from "@/modules/missions";
 import { getBuiltinModules, setupModules } from "@/modules/moduleLoader";
 import { getVestaModel } from "@/modules/vesta/vesta";
 import { Settings } from "@/settings";
@@ -65,6 +66,7 @@ export async function createCustomSystemScene(
     const urlParams = new URLSearchParams(window.location.search);
     const systemKey = urlParams.get("system");
 
+    const systemEntityProcessors = new SystemEntityProcessors();
     const backendResult = await CosmosJourneyerBackendLocal.New();
     if (!backendResult.success) {
         throw backendResult.error;
@@ -73,7 +75,6 @@ export async function createCustomSystemScene(
     const backend = backendResult.value;
 
     const systemEntityLoader = new SystemEntityLoader();
-    const systemEntityProcessors = new SystemEntityProcessors();
 
     const scene = new Scene(engine, { useFloatingOrigin: true });
     scene.useRightHandedSystem = true;
@@ -81,12 +82,14 @@ export async function createCustomSystemScene(
 
     const moduleAssetRegistry = new ModuleAssetRegistry();
 
+    const missionGenerators = new Map<string, EntityMissionGenerator>();
     const gameModuleApi = createGameModuleApi(
-        backend.universe,
+        backend,
         systemEntityLoader,
         systemEntityProcessors,
         moduleAssetRegistry,
         new StarMapSystemInfoRegistry(),
+        missionGenerators,
         i18n,
     );
     const moduleSetupResult = setupModules(getBuiltinModules(), gameModuleApi);
@@ -148,6 +151,7 @@ export async function createCustomSystemScene(
         backend.universe,
         systemEntityLoader,
         systemEntityProcessors,
+        missionGenerators,
         soundPlayerMock,
         ttsMock,
         notificationManager,

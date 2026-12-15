@@ -19,6 +19,7 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Seconds } from "@cosmos-journeyer/physics";
+import type { TFunction } from "i18next";
 
 import type { Musics } from "../assets/audio/musics";
 import type { SystemEntityMusicContext } from "../audio/musicSystem";
@@ -28,7 +29,7 @@ import type { HasBoundingSphere } from "../universe/architecture/hasBoundingSphe
 import type { Transformable } from "../universe/architecture/transformable";
 import type { GravitySource } from "../universe/gravitySystem";
 import type { LandingPadProvider } from "../universe/orbitalFacility/landingPadProvider";
-import type { ScannableObject, SpatialGeometry } from "../universe/systemObject";
+import type { ScannableObject, SpatialGeometry, SystemObject } from "../universe/systemObject";
 import type { SystemView } from "../universe/systemView";
 import type { AnySystemContentType, SystemEntity } from "./systemEntity";
 import { SystemEntityProcessorRegistry } from "./systemEntityProcessor";
@@ -44,7 +45,8 @@ export type SystemEntityUpdateContext = {
 export class SystemEntityProcessors {
     readonly spatialGeometry: SystemEntityProcessorRegistry<void, SpatialGeometry | null>;
     readonly gravitySources: SystemEntityProcessorRegistry<void, GravitySource | null>;
-    readonly discovery: SystemEntityProcessorRegistry<void, ScannableObject | null>;
+    readonly scannableObjects: SystemEntityProcessorRegistry<void, ScannableObject | null>;
+    readonly discoveryCategories = new Map<string, (t: TFunction) => string>();
     readonly targeting: SystemEntityProcessorRegistry<void, Array<Target>>;
     readonly music: SystemEntityProcessorRegistry<SystemEntityMusicContext, Array<keyof Musics>>;
     private readonly update: SystemEntityProcessorRegistry<SystemEntityUpdateContext, void>;
@@ -56,7 +58,7 @@ export class SystemEntityProcessors {
     constructor() {
         this.spatialGeometry = new SystemEntityProcessorRegistry(() => null);
         this.gravitySources = new SystemEntityProcessorRegistry(() => null);
-        this.discovery = new SystemEntityProcessorRegistry(() => null);
+        this.scannableObjects = new SystemEntityProcessorRegistry(() => null);
         this.targeting = new SystemEntityProcessorRegistry(() => []);
         this.music = new SystemEntityProcessorRegistry(() => []);
         this.update = new SystemEntityProcessorRegistry(() => {
@@ -66,6 +68,19 @@ export class SystemEntityProcessors {
         this.sphereOccluders = new SystemEntityProcessorRegistry(() => []);
         this.landingPadProviders = new SystemEntityProcessorRegistry(() => null);
         this.lightingRegions = new SystemEntityProcessorRegistry(() => null);
+    }
+
+    getSystemObject(entity: SystemEntity): SystemObject | null {
+        const geometry = this.spatialGeometry.dispatch(entity);
+        if (geometry === null) {
+            return null;
+        }
+        return {
+            id: entity.model.id,
+            name: entity.model.name,
+            getTransform: () => geometry.getTransform(),
+            getBoundingRadius: () => geometry.getBoundingRadius(),
+        };
     }
 
     registerUpdate<T extends AnySystemContentType>(
@@ -84,7 +99,8 @@ export class SystemEntityProcessors {
     dispose() {
         this.spatialGeometry.dispose();
         this.gravitySources.dispose();
-        this.discovery.dispose();
+        this.scannableObjects.dispose();
+        this.discoveryCategories.clear();
         this.targeting.dispose();
         this.music.dispose();
         this.update.dispose();

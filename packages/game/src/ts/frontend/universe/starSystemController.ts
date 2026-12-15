@@ -303,16 +303,10 @@ export class StarSystemController {
             getBoundingRadius: () => object.getBoundingRadius(),
         }));
         for (const entity of this.systemEntities) {
-            const geometry = this.systemEntityProcessors.spatialGeometry.dispatch(entity);
-            if (geometry === null) {
-                continue;
+            const object = this.systemEntityProcessors.getSystemObject(entity);
+            if (object !== null) {
+                objects.push(object);
             }
-            objects.push({
-                id: entity.model.id,
-                name: entity.model.name,
-                getTransform: () => geometry.getTransform(),
-                getBoundingRadius: () => geometry.getBoundingRadius(),
-            });
         }
         return objects;
     }
@@ -348,15 +342,12 @@ export class StarSystemController {
             if (provider === null) {
                 continue;
             }
-            const geometry = this.systemEntityProcessors.spatialGeometry.dispatch(entity);
-            if (geometry === null) {
+            const object = this.systemEntityProcessors.getSystemObject(entity);
+            if (object === null) {
                 continue;
             }
             facilities.push({
-                id: entity.model.id,
-                name: entity.model.name,
-                getTransform: () => geometry.getTransform(),
-                getBoundingRadius: () => geometry.getBoundingRadius(),
+                ...object,
                 getLandingPadProvider: () => provider,
             });
         }

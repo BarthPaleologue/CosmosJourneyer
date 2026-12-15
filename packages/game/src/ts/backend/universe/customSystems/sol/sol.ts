@@ -443,6 +443,5 @@ export function getSolSystemModel(): StarSystemModel {
         stellarObjects: [sun],
         planets: [mercury, venus, earth, mars, jupiter, saturn, uranus, neptune],
         satellites: [moon],
-        anomalies: [],
     };
 }
