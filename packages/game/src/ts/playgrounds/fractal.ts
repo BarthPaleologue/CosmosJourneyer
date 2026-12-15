@@ -17,23 +17,21 @@
 
 import { ArcRotateCamera, DirectionalLight, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
-import {
-    generateJuliaSetModel,
-    generateMandelboxModel,
-    generateMandelbulbModel,
-    generateMengerSpongeModel,
-    generateSierpinskiPyramidModel,
-} from "@cosmos-journeyer/universe-generation";
 
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 import { JuliaSet } from "@/modules/fractalAnomalies/juliaSet/juliaSet";
+import { generateJuliaSetModel } from "@/modules/fractalAnomalies/juliaSet/juliaSetModel";
 import { Mandelbox } from "@/modules/fractalAnomalies/mandelbox/mandelbox";
+import { generateMandelboxModel } from "@/modules/fractalAnomalies/mandelbox/mandelboxModel";
 import { Mandelbulb } from "@/modules/fractalAnomalies/mandelbulb/mandelbulb";
+import { generateMandelbulbModel } from "@/modules/fractalAnomalies/mandelbulb/mandelbulbModel";
 import { MengerSponge } from "@/modules/fractalAnomalies/mengerSponge/mengerSponge";
+import { generateMengerSpongeModel } from "@/modules/fractalAnomalies/mengerSponge/mengerSpongeModel";
 import { SierpinskiPyramid } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramid";
+import { generateSierpinskiPyramidModel } from "@/modules/fractalAnomalies/sierpinskiPyramid/sierpinskiPyramidModel";
 
 import { enableShadows } from "./utils";
 
@@ -60,8 +58,7 @@ const fractalPreviews = new Map<string, FractalPreview>([
             kind: "raymarched",
             cameraRadius: 3000e3,
             wheelPrecisionDivisor: 30e3,
-            create: (seed, scene, depth) =>
-                new JuliaSet(generateJuliaSetModel("juliaSet", seed, "Julia Set", []), scene, depth),
+            create: (seed, scene, depth) => new JuliaSet(generateJuliaSetModel(seed), scene, depth),
         },
     ],
     [
@@ -70,8 +67,7 @@ const fractalPreviews = new Map<string, FractalPreview>([
             kind: "raymarched",
             cameraRadius: 500e3,
             wheelPrecisionDivisor: 1e3,
-            create: (seed, scene, depth) =>
-                new Mandelbox(generateMandelboxModel("mandelbox", seed, "Mandelbox", []), scene, depth),
+            create: (seed, scene, depth) => new Mandelbox(generateMandelboxModel(seed), scene, depth),
         },
     ],
     [
@@ -80,8 +76,7 @@ const fractalPreviews = new Map<string, FractalPreview>([
             kind: "raymarched",
             cameraRadius: 3000e3,
             wheelPrecisionDivisor: 30e3,
-            create: (seed, scene, depth) =>
-                new Mandelbulb(generateMandelbulbModel("mandelbulb", seed, "Mandelbulb", []), scene, depth),
+            create: (seed, scene, depth) => new Mandelbulb(generateMandelbulbModel(seed), scene, depth),
         },
     ],
     [
@@ -90,8 +85,7 @@ const fractalPreviews = new Map<string, FractalPreview>([
             kind: "raymarched",
             cameraRadius: 500e3,
             wheelPrecisionDivisor: 1e3,
-            create: (seed, scene, depth) =>
-                new MengerSponge(generateMengerSpongeModel("mengerSponge", seed, "Menger Sponge", []), scene, depth),
+            create: (seed, scene, depth) => new MengerSponge(generateMengerSpongeModel(seed), scene, depth),
         },
     ],
     [
@@ -100,11 +94,7 @@ const fractalPreviews = new Map<string, FractalPreview>([
             kind: "mesh",
             cameraRadius: 500e3,
             wheelPrecisionDivisor: 1e3,
-            create: (seed, scene) =>
-                new SierpinskiPyramid(
-                    generateSierpinskiPyramidModel("sierpinski", seed, "Sierpinski Pyramid", []),
-                    scene,
-                ),
+            create: (seed, scene) => new SierpinskiPyramid(generateSierpinskiPyramidModel(seed), scene),
         },
     ],
 ]);

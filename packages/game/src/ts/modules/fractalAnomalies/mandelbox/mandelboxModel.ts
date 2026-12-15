@@ -15,7 +15,11 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { meters } from "@cosmos-journeyer/physics";
 import type { LinearSrgbColor, Meters } from "@cosmos-journeyer/physics";
+import { getRngFromSeed, randRange } from "@cosmos-journeyer/random";
+
+import { generateFractalAccentColor } from "../proceduralGeneration/fractalAccentColor";
 
 export type MandelboxContentModel = {
     type: "mandelbox";
@@ -24,3 +28,20 @@ export type MandelboxContentModel = {
     spread: number;
     color: LinearSrgbColor;
 };
+
+const ShapeStep = 300;
+
+/**
+ * @param seed Seed for reproducible procedural choices.
+ * @returns The generated Mandelbox content.
+ */
+export function generateMandelboxModel(seed: number): MandelboxContentModel {
+    const rng = getRngFromSeed(seed);
+    return {
+        type: "mandelbox",
+        radius: meters(200e3),
+        mr2: randRange(0, 1, rng, ShapeStep),
+        spread: randRange(1, 1.5, rng, ShapeStep + 1),
+        color: generateFractalAccentColor(rng),
+    };
+}
