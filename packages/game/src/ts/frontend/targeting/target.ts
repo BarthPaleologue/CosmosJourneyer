@@ -2,6 +2,7 @@ import type { StellarType } from "@cosmos-journeyer/physics";
 
 import type { HasBoundingSphere } from "../universe/architecture/hasBoundingSphere";
 import type { Transformable } from "../universe/architecture/transformable";
+import type { ElectromagneticSpectrum } from "./spectrum";
 
 export const TargetType = {
     BLACK_HOLE: "blackHole",
@@ -26,6 +27,8 @@ export type TargetType = (typeof TargetType)[keyof typeof TargetType];
 
 interface TargetBase extends Transformable, HasBoundingSphere {
     readonly properName?: string;
+    /** Isotropic electromagnetic emission, when the target emits more than its reflected light. */
+    readonly spectrum?: ElectromagneticSpectrum;
 }
 
 type StarTarget = TargetBase & {
