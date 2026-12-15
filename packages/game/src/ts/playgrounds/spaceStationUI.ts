@@ -29,6 +29,7 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
+import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
 import { Player } from "@/frontend/player/player";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
@@ -99,6 +100,7 @@ export async function createSpaceStationUIScene(
         encyclopaedia,
         systemDatabase,
         new Map(),
+        (stationId) => generateSightseeingMissions(stationId, systemDatabase, player, new Map(), Date.now()),
         soundPlayer,
         notificationManager,
         t,

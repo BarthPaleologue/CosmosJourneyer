@@ -147,6 +147,7 @@ async function createTestView(options?: {
         universeBackend,
         entityLoader,
         entityProcessors,
+        new Map(),
         soundPlayer,
         tts,
         notificationManager,

@@ -7,6 +7,7 @@ import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
+import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
 import { Player } from "@/frontend/player/player";
 import { installTestDialogSupport } from "@/frontend/test/dialog";
 import { NotificationManagerMock } from "@/frontend/ui/notificationManager";
@@ -31,6 +32,7 @@ describe("station service identity", () => {
             new EncyclopaediaGalacticaLocal(backend),
             backend,
             new Map(),
+            (giver) => generateSightseeingMissions(giver, backend, player, new Map(), Date.now()),
             new SoundPlayerMock(),
             new NotificationManagerMock(),
             i18n.t,

@@ -20,6 +20,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { GameModuleApi } from "@/modules/gameModuleApi";
 import type { I18nExtensionPoint } from "@/modules/i18n";
+import type { EntityMissionGenerator } from "@/modules/missions";
 import type { StarMapSystemInfoExtensionPoint } from "@/modules/starMapSystemInfo";
 
 import type { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
@@ -38,6 +39,7 @@ type GameModuleBackend = {
  * @param systemEntityProcessors Registries for entity runtime processors.
  * @param moduleAssetRegistry Registry for assets shared by game modules.
  * @param starMapSystemInfo Registry for system information supplied by modules.
+ * @param missionGenerators Mission offers by target content type.
  * @param i18n Translation service owned by the game.
  * @returns API exposed to game modules during registration.
  */
@@ -47,6 +49,7 @@ export function createGameModuleApi(
     systemEntityProcessors: SystemEntityProcessors,
     moduleAssetRegistry: ModuleAssetRegistry,
     starMapSystemInfo: StarMapSystemInfoExtensionPoint,
+    missionGenerators: Map<string, EntityMissionGenerator>,
     i18n: I18nExtensionPoint,
 ): GameModuleApi {
     return {
@@ -102,6 +105,13 @@ export function createGameModuleApi(
             systemEntities: {
                 register: (type, getMusics) => {
                     systemEntityProcessors.music.register(type, getMusics);
+                },
+            },
+        },
+        missions: {
+            systemEntities: {
+                register: (type, generate) => {
+                    missionGenerators.set(type, generate);
                 },
             },
         },

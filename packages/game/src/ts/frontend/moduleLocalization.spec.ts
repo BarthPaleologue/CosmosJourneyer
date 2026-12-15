@@ -35,6 +35,7 @@ describe("module localization", () => {
             processors,
             new ModuleAssetRegistry(),
             info,
+            new Map(),
             translations,
         );
     });
@@ -125,6 +126,7 @@ describe("module localization", () => {
             secondProcessors,
             new ModuleAssetRegistry(),
             secondInfo,
+            new Map(),
             secondTranslations,
         );
         const id = "alpha";

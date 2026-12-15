@@ -49,6 +49,7 @@ describe("StationLandingTutorial", () => {
                 processors,
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
+                new Map(),
                 i18n,
             ),
         );

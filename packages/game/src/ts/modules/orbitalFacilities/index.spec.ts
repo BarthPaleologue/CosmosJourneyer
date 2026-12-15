@@ -50,6 +50,7 @@ describe("orbital facilities module", () => {
                 processors,
                 new ModuleAssetRegistry(),
                 info,
+                new Map(),
                 i18n,
             ),
         );
