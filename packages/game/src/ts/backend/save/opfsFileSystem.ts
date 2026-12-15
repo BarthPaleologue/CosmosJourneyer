@@ -33,7 +33,7 @@ const opfsStorageManagerSchema = z.looseObject({
 
 /**
  * Implementation of IFileSystem using the Origin Private File System (OPFS) API.
- * This provides persistent file storage that survives browser restarts and is private to the origin.
+ * Files survive browser restarts and are private to the origin.
  */
 export class OPFSFileSystem implements IFileSystem {
     private readonly rootHandle: FileSystemDirectoryHandle;
@@ -56,11 +56,27 @@ export class OPFSFileSystem implements IFileSystem {
         }
 
         try {
-            const rootHandle = await navigator.storage.getDirectory();
+            const storage = navigator.storage;
+            const rootHandle = await storage.getDirectory();
+            await OPFSFileSystem.RequestPersistenceAsync(storage);
             return ok(new OPFSFileSystem(rootHandle));
         } catch (error) {
             console.error("Failed to create OPFSFileSystem:", error);
             return err(error);
+        }
+    }
+
+    /**
+     * Requests protection against automatic eviction.
+     * A failed request does not prevent the use of OPFS.
+     * @param storage - Storage manager for the game's origin.
+     */
+    private static async RequestPersistenceAsync(storage: StorageManager): Promise<void> {
+        try {
+            const persistent = (await storage.persisted()) || (await storage.persist());
+            console.info("Persistent storage:", persistent);
+        } catch (error) {
+            console.warn("Failed to request persistent storage:", error);
         }
     }
 
