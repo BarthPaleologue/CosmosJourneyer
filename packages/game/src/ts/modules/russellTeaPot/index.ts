@@ -53,7 +53,7 @@ export const RussellTeaPotModule: GameModule = {
                     getTransform: () => entity.content.getTransform(),
                     getBoundingRadius: () => entity.content.radius,
                 },
-                acquisition: TargetAcquisition.KNOWN,
+                acquisition: TargetAcquisition.SENSOR,
             },
         ]);
     },
