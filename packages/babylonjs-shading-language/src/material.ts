@@ -20,13 +20,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Light } from "@babylonjs/core/Lights/light";
 import { PerturbNormalBlock } from "@babylonjs/core/Materials/Node/Blocks/Fragment/perturbNormalBlock";
 import { PBRMetallicRoughnessBlock } from "@babylonjs/core/Materials/Node/Blocks/PBR/pbrMetallicRoughnessBlock";
 import { ReflectionBlock } from "@babylonjs/core/Materials/Node/Blocks/PBR/reflectionBlock";
 import { SubSurfaceBlock } from "@babylonjs/core/Materials/Node/Blocks/PBR/subSurfaceBlock";
 import { NodeMaterialBlockTargets } from "@babylonjs/core/Materials/Node/Enums/nodeMaterialBlockTargets";
 import type { NodeMaterialConnectionPoint } from "@babylonjs/core/Materials/Node/nodeMaterialBlockConnectionPoint";
+import { PBRBaseMaterial } from "@babylonjs/core/Materials/PBR/pbrBaseMaterial";
 
 import { parse } from "./bslInput";
 import type { BslInput } from "./bslInput";
@@ -132,7 +132,10 @@ export type PBROptions = {
     perturbedNormal: BslInput;
     subSurfaceScattering: PBRMetallicRoughnessBlock["subsurface"];
     reflection: PBRMetallicRoughnessBlock["reflection"];
-    lightFalloff: typeof Light.FALLOFF_PHYSICAL | typeof Light.FALLOFF_GLTF | typeof Light.FALLOFF_STANDARD;
+    lightFalloff:
+        | typeof PBRBaseMaterial.LIGHTFALLOFF_PHYSICAL
+        | typeof PBRBaseMaterial.LIGHTFALLOFF_GLTF
+        | typeof PBRBaseMaterial.LIGHTFALLOFF_STANDARD;
 };
 
 export type PBROutput = {
@@ -166,7 +169,7 @@ export function pbr(
     PBRMetallicRoughness.useEnergyConservation = options?.useEnergyConservation ?? true;
     PBRMetallicRoughness.useRadianceOcclusion = options?.useRadianceOcclusion ?? true;
     PBRMetallicRoughness.useHorizonOcclusion = options?.useHorizonOcclusion ?? true;
-    PBRMetallicRoughness.lightFalloff = options?.lightFalloff ?? Light.FALLOFF_GLTF;
+    PBRMetallicRoughness.lightFalloff = options?.lightFalloff ?? PBRBaseMaterial.LIGHTFALLOFF_GLTF;
 
     parse(metallicFloat).connectTo(PBRMetallicRoughness.metallic);
     parse(roughnessFloat).connectTo(PBRMetallicRoughness.roughness);
