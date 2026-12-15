@@ -972,14 +972,21 @@ export class StarSystemView implements View {
         this.postProcessManager.reset();
 
         const infiniteFarPlane = 0;
+        const nearPlane = 0.1;
 
         if (this.defaultControls === null) {
             this.defaultControls = new DefaultControls(this.scene);
             this.defaultControls.speed = 0.2 * Settings.EARTH_RADIUS;
-            this.defaultControls.getCameras().forEach((camera) => (camera.maxZ = infiniteFarPlane));
+            this.defaultControls.getCameras().forEach((camera) => {
+                camera.minZ = nearPlane;
+                camera.maxZ = infiniteFarPlane;
+            });
         }
 
-        this.vehicleControls.getCameras().forEach((camera) => (camera.maxZ = infiniteFarPlane));
+        this.vehicleControls.getCameras().forEach((camera) => {
+            camera.minZ = nearPlane;
+            camera.maxZ = infiniteFarPlane;
+        });
 
         if (nextPlayer !== this.player) {
             this.player.copyFrom(nextPlayer, this.universeBackend);
@@ -1047,7 +1054,10 @@ export class StarSystemView implements View {
                 this.notificationManager,
                 this.t,
             );
-            this.spaceshipControls.getCameras().forEach((camera) => (camera.maxZ = infiniteFarPlane));
+            this.spaceshipControls.getCameras().forEach((camera) => {
+                camera.minZ = nearPlane;
+                camera.maxZ = infiniteFarPlane;
+            });
             this.clusteredLightingSystem.registerRegion(spaceship);
         } else {
             const oldSpaceship = this.spaceshipControls.getSpaceship();
@@ -1065,7 +1075,10 @@ export class StarSystemView implements View {
                 setCollisionsEnabled(humanoidAvatar.aggregate, false);
                 this.characterControls = new CharacterControls(humanoidAvatar, this.scene);
                 this.characterControls.getTransform().setEnabled(false);
-                this.characterControls.getCameras().forEach((camera) => (camera.maxZ = infiniteFarPlane));
+                this.characterControls.getCameras().forEach((camera) => {
+                    camera.minZ = nearPlane;
+                    camera.maxZ = infiniteFarPlane;
+                });
                 this.interactionSystem.enableForCamera(
                     this.characterControls.firstPersonCamera,
                     Settings.CHARACTER_FIRST_PERSON_INTERACTION_RANGE,

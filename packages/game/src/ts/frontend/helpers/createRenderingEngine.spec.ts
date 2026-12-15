@@ -19,10 +19,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createRenderingEngine } from "./createRenderingEngine";
 
-const { supportsClipControl, supportsFloatRender, dispose } = vi.hoisted(() => ({
+const { supportsClipControl, supportsFloatRender, dispose, depthFormat, readDepth, target } = vi.hoisted(() => ({
     supportsClipControl: vi.fn<() => boolean>(),
     supportsFloatRender: vi.fn<() => boolean>(),
     dispose: vi.fn(),
+    depthFormat: { componentType: 0x1406, size: 32 },
+    readDepth: vi.fn<() => void>(),
+    target: { bound: false, disposed: false },
 }));
 
 // eslint-disable-next-line cosmos/test-observable-behavior -- jsdom cannot create a WebGL context with selectable driver capabilities. Simulate startup failures to verify the diagnostic and release of unusable engines.
@@ -31,6 +34,47 @@ vi.mock("@babylonjs/core/Engines/engine", () => ({
         readonly webGLVersion = 2;
         readonly isNDCHalfZRange: boolean;
         readonly dispose = dispose;
+        readonly _gl = {
+            DRAW_FRAMEBUFFER: 0x8ca9,
+            DEPTH_ATTACHMENT: 0x8d00,
+            FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE: 0x8211,
+            FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE: 0x8216,
+            FLOAT: 0x1406,
+            getFramebufferAttachmentParameter(
+                binding: number,
+                attachment: number,
+                parameter: number,
+            ): number | undefined {
+                if (!target.bound || binding !== this.DRAW_FRAMEBUFFER || attachment !== this.DEPTH_ATTACHMENT) {
+                    return undefined;
+                }
+                readDepth();
+                switch (parameter) {
+                    case this.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE:
+                        return depthFormat.componentType;
+                    case this.FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE:
+                        return depthFormat.size;
+                    default:
+                        return undefined;
+                }
+            },
+        };
+
+        createRenderTargetTexture() {
+            return {
+                dispose(): void {
+                    target.disposed = true;
+                },
+            };
+        }
+
+        bindFramebuffer(): void {
+            target.bound = true;
+        }
+
+        restoreDefaultFramebuffer(): void {
+            target.bound = false;
+        }
 
         constructor(_canvas: HTMLCanvasElement, _antialias: boolean, options: { useNDCHalfZRange: boolean }) {
             this.isNDCHalfZRange = options.useNDCHalfZRange && supportsClipControl();
@@ -45,7 +89,12 @@ vi.mock("@babylonjs/core/Engines/engine", () => ({
 describe("createRenderingEngine", () => {
     beforeEach(() => {
         dispose.mockClear();
+        readDepth.mockReset();
         supportsFloatRender.mockReturnValue(true);
+        depthFormat.componentType = 0x1406;
+        depthFormat.size = 32;
+        target.bound = false;
+        target.disposed = false;
     });
 
     it("starts with the half-range depth convention when the context supports it", () => {
@@ -53,6 +102,7 @@ describe("createRenderingEngine", () => {
         const result = createRenderingEngine(document.createElement("canvas"));
         expect(result).toMatchObject({ success: true, value: { isNDCHalfZRange: true } });
         expect(dispose).not.toHaveBeenCalled();
+        expect(target).toEqual({ bound: false, disposed: true });
     });
 
     it("releases the engine and fails startup when the half-range convention is unavailable", () => {
@@ -68,6 +118,34 @@ describe("createRenderingEngine", () => {
         const result = createRenderingEngine(document.createElement("canvas"));
         expect(result.success).toBe(false);
         expect(result.success ? undefined : result.error.message).toContain("32-bit floating-point");
+        expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it.each([
+        { componentType: 0x8c17, size: 32 },
+        { componentType: 0x1406, size: 24 },
+    ])("rejects a depth attachment with component type $componentType and $size bits", (format) => {
+        supportsClipControl.mockReturnValue(true);
+        Object.assign(depthFormat, format);
+
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result.success ? undefined : result.error.message).toContain(
+            "32-bit floating-point WebGL depth attachment",
+        );
+        expect(target).toEqual({ bound: false, disposed: true });
+        expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it("returns a depth probe failure and releases the framebuffer and engine", () => {
+        supportsClipControl.mockReturnValue(true);
+        const cause = new Error("Framebuffer query failed");
+        readDepth.mockImplementationOnce(() => {
+            throw cause;
+        });
+
+        const result = createRenderingEngine(document.createElement("canvas"));
+        expect(result.success ? undefined : result.error.cause).toBe(cause);
+        expect(target).toEqual({ bound: false, disposed: true });
         expect(dispose).toHaveBeenCalledOnce();
     });
 
