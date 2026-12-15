@@ -29,6 +29,7 @@ import { loadRenderingAssets } from "@/frontend/assets/renderingAssets";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { TtsMock } from "@/frontend/audio/tts";
 import { ClusteredLightingSystem } from "@/frontend/helpers/clusteredLightingSystem";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
@@ -67,7 +68,8 @@ export async function createSpaceStationUIScene(
     const systemEntityBackend = new SystemEntityBackend();
     const systemDatabase = new UniverseBackend(systemEntityBackend);
 
-    const player = Player.Default(systemDatabase);
+    const missions = new MissionService();
+    const player = Player.Default(systemDatabase, missions);
 
     const serializedSpaceship = player.serializedSpaceships.shift();
     if (serializedSpaceship === undefined) {
@@ -98,6 +100,7 @@ export async function createSpaceStationUIScene(
         player,
         encyclopaedia,
         systemDatabase,
+        missions,
         soundPlayer,
         notificationManager,
         t,

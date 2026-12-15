@@ -8,6 +8,7 @@ import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 
 import { getVestaModel } from "@/modules/vesta/vesta";
@@ -26,7 +27,14 @@ describe("star-map module information", () => {
         info = new StarMapSystemInfoRegistry();
         const i18n = createInstance();
         await i18n.init({ lng: "en-US", resources: {} });
-        ui = new StarMapUI(scene, Player.Default(backend), backend, new SoundPlayerMock(), info, i18n.t);
+        ui = new StarMapUI(
+            scene,
+            Player.Default(backend, new MissionService()),
+            backend,
+            new SoundPlayerMock(),
+            info,
+            i18n.t,
+        );
     });
     afterEach(() => {
         ui.dispose();

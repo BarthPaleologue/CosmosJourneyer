@@ -64,7 +64,7 @@ import { alignRotationToRef } from "@/frontend/helpers/rotation";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { getRotationQuaternion, lookAt, setRotationQuaternion } from "@/frontend/helpers/transform";
 import { StarSystemInputs } from "@/frontend/inputs/starSystemInputs";
-import type { Mission } from "@/frontend/missions/mission";
+import type { Mission, MissionBoardService } from "@/frontend/missions/mission";
 import type { MissionContext } from "@/frontend/missions/missionContext";
 import { PostProcessManager } from "@/frontend/postProcesses/postProcessManager";
 import { ShipControls } from "@/frontend/spaceship/shipControls";
@@ -156,6 +156,8 @@ export class StarSystemView implements View {
     private readonly encyclopaedia: EncyclopaediaGalactica;
 
     private readonly universeBackend: UniverseBackend;
+
+    private readonly missions: MissionBoardService;
 
     /**
      * The BabylonJS scene, upgraded with some helper methods and properties
@@ -271,6 +273,7 @@ export class StarSystemView implements View {
      * @param physicsEngine The physics engine V2 instance
      * @param encyclopaedia The encyclopaedia manager
      * @param universeBackend The universe backend
+     * @param missions Mission service owning mission node, category, and provider registries.
      * @param systemEntityLoader Loads runtime content for system entities.
      * @param systemEntityProcessors Handles render and gameplay behavior for entities.
      * @param soundPlayer The sound player
@@ -289,6 +292,7 @@ export class StarSystemView implements View {
         physicsEngine: PhysicsEngineV2,
         encyclopaedia: EncyclopaediaGalactica,
         universeBackend: UniverseBackend,
+        missions: MissionBoardService,
         systemEntityLoader: SystemEntityLoader,
         systemEntityProcessors: SystemEntityProcessors,
         soundPlayer: ISoundPlayer,
@@ -303,6 +307,7 @@ export class StarSystemView implements View {
         this.player = player;
         this.encyclopaedia = encyclopaedia;
         this.universeBackend = universeBackend;
+        this.missions = missions;
         this.systemEntityLoader = systemEntityLoader;
         this.systemEntityProcessors = systemEntityProcessors;
 
@@ -521,6 +526,7 @@ export class StarSystemView implements View {
             this.player,
             this.encyclopaedia,
             this.universeBackend,
+            this.missions,
             this.soundPlayer,
             this.notificationManager,
             this.t,
@@ -536,6 +542,7 @@ export class StarSystemView implements View {
             this.player,
             this.targetingSystem,
             this.universeBackend,
+            this.missions,
             soundPlayer,
             t,
         );

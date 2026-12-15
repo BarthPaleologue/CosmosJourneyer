@@ -19,6 +19,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { GameModuleApi } from "@/modules/gameModuleApi";
 import type { I18nExtensionPoint } from "@/modules/i18n";
+import type { MissionsExtensionPoint } from "@/modules/missions";
 import type { StarMapSystemInfoExtensionPoint } from "@/modules/starMapSystemInfo";
 
 import type { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
@@ -33,6 +34,7 @@ import type { SystemEntityProcessors } from "./systemEntity/systemEntityProcesso
  * @param moduleAssetRegistry Registry for assets shared by game modules.
  * @param starMapSystemInfo Registry for system information supplied by modules.
  * @param i18n Translation service owned by the game.
+ * @param missions Mission service owned by the game.
  * @returns API exposed to game modules during registration.
  */
 export function createGameModuleApi(
@@ -42,10 +44,31 @@ export function createGameModuleApi(
     moduleAssetRegistry: ModuleAssetRegistry,
     starMapSystemInfo: StarMapSystemInfoExtensionPoint,
     i18n: I18nExtensionPoint,
+    missions: MissionsExtensionPoint,
 ): GameModuleApi {
     return {
         i18n,
         starMapSystemInfo,
+        missions: {
+            registerNodeType: (type, registration) => {
+                missions.registerNodeType(type, registration);
+            },
+            unregisterNodeType: (type) => {
+                missions.unregisterNodeType(type);
+            },
+            registerType: (type, descriptor) => {
+                missions.registerType(type, descriptor);
+            },
+            unregisterType: (type) => {
+                missions.unregisterType(type);
+            },
+            registerProvider: (id, provider) => {
+                missions.registerProvider(id, provider);
+            },
+            unregisterProvider: (id) => {
+                missions.unregisterProvider(id);
+            },
+        },
         starSystems: {
             registerAuthored: (model) => {
                 universeBackend.registerAuthoredSystem(model);

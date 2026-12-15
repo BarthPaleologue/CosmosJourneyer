@@ -18,16 +18,15 @@
 import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
+import type { MissionNodeSerialized } from "@/backend/missions/missionNodeSerialized";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { MissionContext } from "../missionContext";
-import type { MissionNode } from "./missionNode";
 
 /**
  * Contract shared by mission task and logic nodes.
  */
-
-export interface MissionNodeBase<TSerialized> {
+export interface MissionNodeBase<TSerialized = unknown> {
     /**
      * @returns Whether this node is complete.
      */
@@ -81,3 +80,11 @@ export interface MissionNodeBase<TSerialized> {
      */
     serialize(): TSerialized;
 }
+
+/**
+ * Open structural contract for runtime mission nodes.
+ *
+ * Concrete mission node implementations may live in game modules and are
+ * registered with the mission node registry for deserialization.
+ */
+export type MissionNode = MissionNodeBase<MissionNodeSerialized>;

@@ -17,12 +17,18 @@
 
 import { z } from "zod";
 
-import { MissionAsteroidFieldNodeSerializedSchema } from "./missionAsteroidFieldNodeSerialized";
-import type { MissionAsteroidFieldNodeSerialized } from "./missionAsteroidFieldNodeSerialized";
-import { MissionFlyByNodeSerializedSchema } from "./missionFlyByNodeSerialized";
-import type { MissionFlyByNodeSerialized } from "./missionFlyByNodeSerialized";
-import { MissionTerminatorLandingNodeSerializedSchema } from "./missionTerminatorLandingNodeSerialized";
-import type { MissionTerminatorLandingNodeSerialized } from "./missionTerminatorLandingNodeSerialized";
+/**
+ * Structural representation shared by every serialized mission node.
+ *
+ * The `type` field is the registry discriminator. Concrete payload fields are
+ * intentionally left open so modules can register their own node types without
+ * changing core serialization. Registered node schemas validate their own payload
+ * during mission restoration.
+ */
+export type MissionNodeSerialized = {
+    type: string;
+    [key: string]: unknown;
+};
 
 /**
  * @param type - Legacy numeric node tag or current string discriminator.
@@ -67,8 +73,13 @@ function preprocessLegacyMissionNode(node: unknown): unknown {
 
     const candidate = parsed.data;
     const normalizedType = preprocessLegacyMissionNodeType(candidate["type"]);
+    const isLogicalNode =
+        normalizedType === "and" ||
+        normalizedType === "or" ||
+        normalizedType === "xor" ||
+        normalizedType === "sequence";
 
-    if (!Array.isArray(candidate["children"])) {
+    if (!isLogicalNode || !Array.isArray(candidate["children"])) {
         if (normalizedType === candidate["type"]) {
             return node;
         }
@@ -85,64 +96,59 @@ function preprocessLegacyMissionNode(node: unknown): unknown {
     };
 }
 
-export type MissionNodeSerializedShape =
-    | MissionFlyByNodeSerialized
-    | MissionTerminatorLandingNodeSerialized
-    | MissionAsteroidFieldNodeSerialized
-    | {
-          type: "and";
-          children: Array<MissionNodeSerializedShape>;
-      }
-    | {
-          type: "or";
-          children: Array<MissionNodeSerializedShape>;
-      }
-    | {
-          type: "xor";
-          children: Array<MissionNodeSerializedShape>;
-      }
-    | {
-          type: "sequence";
-          activeChildIndex: number;
-          children: Array<MissionNodeSerializedShape>;
-      };
+export type MissionAndNodeSerialized = {
+    type: "and";
+    children: Array<MissionNodeSerialized>;
+};
 
-export const MissionOrNodeSerializedSchema = z.object({
+export type MissionOrNodeSerialized = {
+    type: "or";
+    children: Array<MissionNodeSerialized>;
+};
+
+export type MissionXorNodeSerialized = {
+    type: "xor";
+    children: Array<MissionNodeSerialized>;
+};
+
+export type MissionSequenceNodeSerialized = {
+    type: "sequence";
+    activeChildIndex: number;
+    children: Array<MissionNodeSerialized>;
+};
+
+const missionNodeRecordSchema = z.looseObject({
+    type: z.string(),
+});
+
+/**
+ * Structural mission node validation.
+ *
+ * Unknown fields are preserved by the loose object schema and nested legacy
+ * numeric discriminators are normalized before validation.
+ */
+export const MissionNodeSerializedSchema: z.ZodType<MissionNodeSerialized> = z.preprocess(
+    (value) => preprocessLegacyMissionNode(value),
+    missionNodeRecordSchema,
+);
+
+export const MissionOrNodeSerializedSchema = z.looseObject({
     type: z.literal("or"),
     children: z.lazy(() => z.array(MissionNodeSerializedSchema)),
 });
 
-export const MissionAndNodeSerializedSchema = z.object({
+export const MissionAndNodeSerializedSchema = z.looseObject({
     type: z.literal("and"),
     children: z.lazy(() => z.array(MissionNodeSerializedSchema)),
 });
 
-export const MissionXorNodeSerializedSchema = z.object({
+export const MissionXorNodeSerializedSchema = z.looseObject({
     type: z.literal("xor"),
     children: z.lazy(() => z.array(MissionNodeSerializedSchema)),
 });
 
-export const MissionSequenceNodeSerializedSchema = z.object({
+export const MissionSequenceNodeSerializedSchema = z.looseObject({
     type: z.literal("sequence"),
     activeChildIndex: z.number(),
     children: z.lazy(() => z.array(MissionNodeSerializedSchema)),
 });
-
-export const MissionNodeSerializedSchema: z.ZodType<MissionNodeSerializedShape> = z.preprocess(
-    (value) => preprocessLegacyMissionNode(value),
-    z.discriminatedUnion("type", [
-        MissionFlyByNodeSerializedSchema,
-        MissionTerminatorLandingNodeSerializedSchema,
-        MissionAsteroidFieldNodeSerializedSchema,
-        MissionAndNodeSerializedSchema,
-        MissionOrNodeSerializedSchema,
-        MissionXorNodeSerializedSchema,
-        MissionSequenceNodeSerializedSchema,
-    ]),
-);
-
-export type MissionNodeSerialized = z.infer<typeof MissionNodeSerializedSchema>;
-export type MissionAndNodeSerialized = z.infer<typeof MissionAndNodeSerializedSchema>;
-export type MissionOrNodeSerialized = z.infer<typeof MissionOrNodeSerializedSchema>;
-export type MissionXorNodeSerialized = z.infer<typeof MissionXorNodeSerializedSchema>;
-export type MissionSequenceNodeSerialized = z.infer<typeof MissionSequenceNodeSerializedSchema>;

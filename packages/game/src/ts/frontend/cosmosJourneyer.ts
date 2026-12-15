@@ -51,6 +51,7 @@ import { LoadingScreen } from "@/frontend/helpers/loadingScreen";
 import { bytesToDataUrl, downloadPng, makeScreenshotPng } from "@/frontend/helpers/screenshot";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { GeneralInputs } from "@/frontend/inputs/generalInputs";
+import { MissionService } from "@/frontend/missions/missionService";
 import { capturePlayerSave } from "@/frontend/player/capturePlayerSave";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
@@ -137,6 +138,8 @@ export class CosmosJourneyer {
 
     readonly backend: ICosmosJourneyerBackend;
 
+    private readonly missions: MissionService;
+
     /**
      * The number of seconds elapsed since the start of the engine
      */
@@ -167,6 +170,7 @@ export class CosmosJourneyer {
         notificationManager: INotificationManager,
         loadingProgressMonitor: ILoadingProgressMonitor,
         t: TFunction,
+        missions: MissionService,
     ) {
         this.engine = engine;
 
@@ -175,6 +179,7 @@ export class CosmosJourneyer {
         this.player = player;
 
         this.backend = backend;
+        this.missions = missions;
 
         this.t = t;
 
@@ -487,7 +492,8 @@ export class CosmosJourneyer {
             return err(new Error("Failed to init geometry engine", { cause: csgResult.error }));
         }
 
-        const player = Player.Default(backend.universe);
+        const missions = new MissionService();
+        const player = Player.Default(backend.universe, missions);
 
         const starSystemViewScene = new Scene(engine, { useFloatingOrigin: true });
         starSystemViewScene.useRightHandedSystem = true;
@@ -522,6 +528,7 @@ export class CosmosJourneyer {
             moduleAssetRegistry,
             starMapSystemInfo,
             i18n,
+            missions,
         );
 
         const builtinModules = getBuiltinModules();
@@ -555,6 +562,7 @@ export class CosmosJourneyer {
             starSystemViewPhysicsEngine,
             backend.encyclopaedia,
             backend.universe,
+            missions,
             systemEntityLoader,
             systemEntityProcessors,
             soundPlayer,
@@ -608,6 +616,7 @@ export class CosmosJourneyer {
                 notificationManager,
                 loadingProgressMonitor,
                 t,
+                missions,
             ),
         );
     }
@@ -1064,7 +1073,7 @@ export class CosmosJourneyer {
         this.loadingProgressMonitor.reset();
         this.engine.loadingScreen.displayLoadingUI();
 
-        await this.starSystemView.resetPlayer(Player.Default(this.backend.universe));
+        await this.starSystemView.resetPlayer(Player.Default(this.backend.universe, this.missions));
         this.starSystemView.setUIEnabled(false);
         const mainMenuInitResult = await this.mainMenu.init();
         if (!mainMenuInitResult.success) {
@@ -1117,7 +1126,7 @@ export class CosmosJourneyer {
             return;
         }
 
-        const newPlayer = Player.Deserialize(saveData.player, this.backend.universe);
+        const newPlayer = Player.Deserialize(saveData.player, this.backend.universe, this.missions);
         await this.starSystemView.resetPlayer(newPlayer);
         this.player.discoveries.uploaded.forEach(async (discovery) => {
             await this.backend.encyclopaedia.contributeDiscoveryIfNew(discovery);

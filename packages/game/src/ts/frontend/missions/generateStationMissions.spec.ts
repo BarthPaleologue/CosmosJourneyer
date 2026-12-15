@@ -7,12 +7,12 @@ import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
-
-import { generateSightseeingMissions } from "./generateSightSeeingMissions";
 
 describe("station mission generation by universe ID", () => {
     let backend: UniverseBackend;
+    let missions: MissionService;
     let player: Player;
     let stationId: UniverseObjectId;
     const timestamp = Date.UTC(2026, 10, 12, 12);
@@ -26,7 +26,8 @@ describe("station mission generation by universe ID", () => {
         );
         backend.registerAuthoredSystem(system);
         backend.registerAuthoredSystem(neighbor);
-        player = Player.Default(backend);
+        missions = new MissionService();
+        player = Player.Default(backend, missions);
         stationId = { systemCoordinates: system.coordinates, idInSystem: "module-station" };
     });
 
@@ -36,7 +37,7 @@ describe("station mission generation by universe ID", () => {
      * @returns Missions generated without requiring an orbital facility model.
      */
     function generate(id: UniverseObjectId, time: number) {
-        const result = generateSightseeingMissions(id, backend, player, time);
+        const result = missions.generateMissions(id, backend, player, time);
         if (!result.success) {
             throw result.error;
         }
@@ -44,9 +45,9 @@ describe("station mission generation by universe ID", () => {
     }
 
     it("uses the supplied universe ID as the mission giver without a station model", () => {
-        const missions = generate(stationId, timestamp);
-        expect(missions.length).toBeGreaterThan(0);
-        for (const mission of missions) {
+        const offers = generate(stationId, timestamp);
+        expect(offers.length).toBeGreaterThan(0);
+        for (const mission of offers) {
             expect(mission.serialize().missionGiver).toEqual(stationId);
         }
     });
@@ -86,7 +87,7 @@ describe("station mission generation by universe ID", () => {
             systemCoordinates: { ...stationId.systemCoordinates, starSectorX: 12345 },
         };
         expect(backend.getSystemContentModelAt(unknownStation.systemCoordinates)).toBeNull();
-        const result = generateSightseeingMissions(unknownStation, backend, player, timestamp);
+        const result = missions.generateMissions(unknownStation, backend, player, timestamp);
         expect(result.success).toBe(false);
         if (!result.success) {
             expect(result.error.message).toContain(stationId.idInSystem);

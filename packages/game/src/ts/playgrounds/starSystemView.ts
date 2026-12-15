@@ -34,6 +34,7 @@ import { TtsMock } from "@/frontend/audio/tts";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
 import { positionNearObjectBrightSide } from "@/frontend/helpers/positionNearObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { StarSystemView } from "@/frontend/starSystemView";
@@ -69,6 +70,7 @@ export async function createStarSystemViewScene(
 
     const systemEntityLoader = new SystemEntityLoader();
     const systemEntityProcessors = new SystemEntityProcessors();
+    const missions = new MissionService();
     OrbitalFacilitiesModule.setup(
         createGameModuleApi(
             universeBackend,
@@ -77,13 +79,14 @@ export async function createStarSystemViewScene(
             new ModuleAssetRegistry(),
             new StarMapSystemInfoRegistry(),
             i18n,
+            missions,
         ),
     );
     const authoredSystem = getAlphaTestisSystemModel();
     universeBackend.registerAuthoredSystem(authoredSystem.system);
     universeBackend.registerAuthoredEntities(authoredSystem.system.coordinates, authoredSystem.entities);
 
-    const player = Player.Default(universeBackend);
+    const player = Player.Default(universeBackend, missions);
 
     const soundPlayerMock = new SoundPlayerMock();
 
@@ -111,6 +114,7 @@ export async function createStarSystemViewScene(
         havokPlugin,
         encyclopaedia,
         universeBackend,
+        missions,
         systemEntityLoader,
         systemEntityProcessors,
         soundPlayerMock,

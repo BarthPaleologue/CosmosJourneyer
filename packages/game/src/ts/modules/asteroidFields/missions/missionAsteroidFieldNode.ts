@@ -22,19 +22,20 @@ import { starSystemCoordinatesEquals, universeObjectIdEquals } from "@cosmos-jou
 import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
-import { AsteroidFieldMissionState } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
-import type { MissionAsteroidFieldNodeSerialized } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { wrapVector3 } from "@/frontend/helpers/algebra";
+import { getGoToSystemInstructions } from "@/frontend/missions/common";
+import type { MissionContext } from "@/frontend/missions/missionContext";
+import type { MissionNode } from "@/frontend/missions/nodes/missionNode";
+import type { MissionNodeBase } from "@/frontend/missions/nodes/missionNodeBase";
 
 import { clamp } from "@/utils/math";
 import { parseDistance } from "@/utils/strings/parseToStrings";
 
-import { getGoToSystemInstructions } from "../../../common";
-import type { MissionContext } from "../../../missionContext";
-import type { MissionNode } from "../../missionNode";
-import type { MissionNodeBase } from "../../missionNodeBase";
+import { asteroidFieldsI18nNamespace } from "../moduleId";
+import { AsteroidFieldMissionState } from "./missionAsteroidFieldNodeSerialized";
+import type { MissionAsteroidFieldNodeSerialized } from "./missionAsteroidFieldNodeSerialized";
 
 /**
  * Node used to describe a trek to an asteroid field
@@ -153,7 +154,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         if (objectModel === null || systemModel === null) {
             return "ERROR: objectModel or systemModel is null";
         }
-        return t("missions:sightseeing:describeAsteroidFieldTrek", {
+        return t(`${asteroidFieldsI18nNamespace}:describeAsteroidFieldTrek`, {
             objectName: objectModel.object.name,
             systemName: systemModel.system.name,
             distance: distanceLy > 0 ? parseDistance(lightYearsToMeters(distanceLy), t) : t("missions:common:here"),
@@ -167,7 +168,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         t: TFunction,
     ): string {
         if (this.isCompleted()) {
-            return t("missions:asteroidField:missionCompleted");
+            return t(`${asteroidFieldsI18nNamespace}:missionCompleted`);
         }
 
         const targetObject = universeBackend.getObjectModel(this.objectId);
@@ -189,7 +190,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
                     objectName: targetObject.object.name,
                 });
             case AsteroidFieldMissionState.CLOSE_ENOUGH:
-                return t("missions:asteroidField:missionCompleted");
+                return t(`${asteroidFieldsI18nNamespace}:missionCompleted`);
             default:
                 return assertUnreachable(this.state);
         }

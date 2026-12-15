@@ -26,10 +26,10 @@ describe("MissionAsteroidFieldNode", () => {
             lng: "en-US",
             resources: {
                 "en-US": {
-                    missions: {
-                        sightseeing: { describeAsteroidFieldTrek: "{{objectName}} in {{systemName}} ({{distance}})" },
-                        common: { here: "here" },
+                    "module/asteroid-fields": {
+                        describeAsteroidFieldTrek: "{{objectName}} in {{systemName}} ({{distance}})",
                     },
+                    missions: { common: { here: "here" } },
                 },
             },
         });

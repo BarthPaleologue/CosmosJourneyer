@@ -33,6 +33,7 @@ import { TtsMock } from "@/frontend/audio/tts";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
 import { positionNearObjectBrightSide } from "@/frontend/helpers/positionNearObject";
 import { getDeltaSeconds } from "@/frontend/helpers/time";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { StarSystemView } from "@/frontend/starSystemView";
@@ -80,6 +81,7 @@ export async function createCustomSystemScene(
     scene.clearColor.set(0, 0, 0, 1);
 
     const moduleAssetRegistry = new ModuleAssetRegistry();
+    const missions = new MissionService();
 
     const gameModuleApi = createGameModuleApi(
         backend.universe,
@@ -88,6 +90,7 @@ export async function createCustomSystemScene(
         moduleAssetRegistry,
         new StarMapSystemInfoRegistry(),
         i18n,
+        missions,
     );
     const moduleSetupResult = setupModules(getBuiltinModules(), gameModuleApi);
     if (!moduleSetupResult.success) {
@@ -116,7 +119,7 @@ export async function createCustomSystemScene(
     }
     const entityModels = systemContentModel.entities;
 
-    const player = Player.Default(backend.universe);
+    const player = Player.Default(backend.universe, missions);
 
     const soundPlayerMock = new SoundPlayerMock();
 
@@ -146,6 +149,7 @@ export async function createCustomSystemScene(
         havokPlugin,
         backend.encyclopaedia,
         backend.universe,
+        missions,
         systemEntityLoader,
         systemEntityProcessors,
         soundPlayerMock,
