@@ -54,5 +54,55 @@ export function createRenderingEngine(canvas: HTMLCanvasElement): Result<Engine,
         return err(new Error("Cosmos Journeyer requires 32-bit floating-point render targets for depth effects."));
     }
 
+    const depthAttachment = assertFloat32DepthAttachment(engine);
+    if (!depthAttachment.success) {
+        engine.dispose();
+        return depthAttachment;
+    }
+
     return ok(engine);
+}
+
+/**
+ * Checks the depth storage that Babylon allocates for an offscreen render target.
+ * @param engine The initialized WebGL 2 engine, before the first scene is rendered.
+ * @returns Success when the depth attachment is a 32-bit float or a diagnostic when the probe fails.
+ */
+function assertFloat32DepthAttachment(engine: Engine): Result<void, Error> {
+    try {
+        // The canvas framebuffer is browser-owned. Probe Babylon's render-target allocation instead.
+        const target = engine.createRenderTargetTexture(1, { generateDepthBuffer: true, generateStencilBuffer: false });
+        try {
+            engine.bindFramebuffer(target);
+            return hasFloat32DepthAttachment(engine._gl)
+                ? ok(undefined)
+                : err(new Error("Cosmos Journeyer requires a 32-bit floating-point WebGL depth attachment."));
+        } finally {
+            engine.restoreDefaultFramebuffer();
+            target.dispose();
+        }
+    } catch (cause) {
+        return err(new Error("Cosmos Journeyer could not check the WebGL depth attachment.", { cause }));
+    }
+}
+
+/**
+ * Reads the component type and precision of the bound draw framebuffer's depth attachment.
+ * @param gl A WebGL 2 context with an application-created draw framebuffer bound.
+ * @returns Whether its depth attachment stores 32-bit floating-point values.
+ */
+function hasFloat32DepthAttachment(gl: WebGL2RenderingContext): boolean {
+    const componentType: unknown = gl.getFramebufferAttachmentParameter(
+        gl.DRAW_FRAMEBUFFER,
+        gl.DEPTH_ATTACHMENT,
+        gl.FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE,
+    );
+
+    const depthSize: unknown = gl.getFramebufferAttachmentParameter(
+        gl.DRAW_FRAMEBUFFER,
+        gl.DEPTH_ATTACHMENT,
+        gl.FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE,
+    );
+
+    return componentType === gl.FLOAT && depthSize === 32;
 }
