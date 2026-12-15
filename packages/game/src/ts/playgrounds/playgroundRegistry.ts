@@ -69,6 +69,7 @@ import { createTelluricPlanetScene } from "./telluricPlanet";
 import { createThrusterExhaustScene } from "./thrusterExhaust";
 import { createTriPlanarNormalScene } from "./triPlanarNormal";
 import { createTutorialScene } from "./tutorial";
+import { createUplinkScene } from "./uplink";
 
 export class PlaygroundRegistry {
     private readonly map = new Map<
@@ -124,6 +125,7 @@ export class PlaygroundRegistry {
         ["qrScan", createQrScanScene],
         ["teapot", createTeapotScene],
         ["aurora", createAuroraScene],
+        ["uplink", createUplinkScene],
     ]);
 
     register(
