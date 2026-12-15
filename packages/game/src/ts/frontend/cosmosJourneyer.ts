@@ -93,13 +93,6 @@ import type { Tutorial } from "./ui/tutorial/tutorials/tutorial";
 
 type EngineState = "uninitialized" | "running" | "paused";
 
-// register cosmos journeyer as part of window object
-declare global {
-    interface Window {
-        CosmosJourneyer: CosmosJourneyer;
-    }
-}
-
 /**
  * Main class of Cosmos Journeyer. It handles the underlying BabylonJS engine, and the communication between
  * the starmap view and the star system view. It also provides utility methods to take screenshots and record videos.
@@ -421,8 +414,6 @@ export class CosmosJourneyer {
                 this.pause();
             }
         });
-
-        window.CosmosJourneyer = this;
     }
 
     /**

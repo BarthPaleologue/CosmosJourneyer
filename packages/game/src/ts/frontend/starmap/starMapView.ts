@@ -64,13 +64,6 @@ import type { StarMapSystemInfoLookup } from "./starMapSystemInfoRegistry";
 import { StarMapUI } from "./starMapUI";
 import { StellarPathfinder } from "./stellarPathfinder";
 
-// register cosmos journeyer as part of window object
-declare global {
-    interface Window {
-        StarMap: StarMapView;
-    }
-}
-
 export class StarMapView implements View {
     readonly scene: Scene;
     private readonly controls: StarMapControls;
@@ -287,8 +280,6 @@ export class StarMapView implements View {
             }
             this.starMapUI.update(activeCamera.globalPosition);
         });
-
-        window.StarMap = this;
     }
 
     private updateControlsAnimations(deltaSeconds: Seconds): void {
