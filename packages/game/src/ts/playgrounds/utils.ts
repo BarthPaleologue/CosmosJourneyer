@@ -185,12 +185,3 @@ export async function renderQrCodeOverlay(qrUrl: string): Promise<void> {
         qrOverlay.remove();
     }
 }
-
-/**
- * Exposes a value for browser-console inspection.
- * @param name - Window property name.
- * @param value - Debug value.
- */
-export function addToWindow(name: string, value: unknown): void {
-    Object.assign(window, { [name]: value });
-}

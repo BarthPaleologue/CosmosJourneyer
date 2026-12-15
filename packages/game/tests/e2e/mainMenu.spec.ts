@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+import type { CosmosJourneyer } from "@/frontend/cosmosJourneyer";
+
+type GameWindow = Window & { CosmosJourneyer?: CosmosJourneyer };
+
 test.use({
     screenshot: "only-on-failure",
 });
@@ -15,7 +19,10 @@ test("The main menu renders after loading the game", async ({ page }, testInfo) 
     page.on("download", (download) => errors.push(`Unexpected download: ${download.suggestedFilename()}`));
 
     await page.goto("/?lang=en-US");
-    await page.waitForFunction(() => typeof window.CosmosJourneyer !== "undefined");
+    await page.waitForFunction(() => {
+        const gameWindow: GameWindow = window;
+        return gameWindow.CosmosJourneyer !== undefined;
+    });
 
     await expect(page.locator("#babylonjsLoadingDiv")).toBeHidden({ timeout: 120_000 });
     await expect(page.locator(".mainMenu")).toBeVisible();
@@ -27,7 +34,13 @@ test("The main menu renders after loading the game", async ({ page }, testInfo) 
             throw error;
         }),
         page.evaluate(async () => {
-            const { engine, starSystemView } = window.CosmosJourneyer;
+            const gameWindow: GameWindow = window;
+            const game = gameWindow.CosmosJourneyer;
+            if (game === undefined) {
+                throw new Error("CosmosJourneyer is missing from window");
+            }
+
+            const { engine, starSystemView } = game;
             const scene = starSystemView.getMainScene();
             return await new Promise<number>((resolve) => {
                 scene.onAfterRenderObservable.addOnce(() => {

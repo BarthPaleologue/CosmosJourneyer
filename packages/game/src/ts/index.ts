@@ -23,6 +23,7 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import { CosmosJourneyer } from "@/frontend/cosmosJourneyer";
 import { alertModal } from "@/frontend/ui/dialogModal";
 
+import { addToWindow } from "@/utils/addToWindow";
 import { decodeBase64 } from "@/utils/base64";
 import { jsonSafeParse } from "@/utils/json";
 
@@ -87,6 +88,7 @@ async function startCosmosJourneyer(): Promise<void> {
     }
 
     const engine = engineResult.value;
+    addToWindow("CosmosJourneyer", engine);
 
     const urlParams = new URLSearchParams(window.location.search);
 

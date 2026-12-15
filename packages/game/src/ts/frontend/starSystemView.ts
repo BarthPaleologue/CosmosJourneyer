@@ -119,13 +119,6 @@ import { VehicleControls } from "./vehicle/vehicleControls";
 import { VehicleInputs } from "./vehicle/vehicleControlsInputs";
 import { createWolfMk2 } from "./vehicle/wolfMk2";
 
-// register cosmos journeyer as part of window object
-declare global {
-    interface Window {
-        StarSystemView: StarSystemView;
-    }
-}
-
 /**
  * The star system view is the part of Cosmos Journeyer responsible to display the current star system, along with the
  * player's spaceship, character and GUI. It also handles the loading of the star system and its initialization.
@@ -541,8 +534,6 @@ export class StarSystemView implements View {
         );
         this.spaceShipLayer.setVisibility(false);
         document.body.appendChild(this.spaceShipLayer.root);
-
-        window.StarSystemView = this;
     }
 
     /**

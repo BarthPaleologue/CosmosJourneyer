@@ -35,11 +35,12 @@ import { TelluricPlanet } from "@/frontend/universe/planets/telluricPlanet/tellu
 import { ScatteringSystem } from "@/frontend/universe/planets/telluricPlanet/terrain/chunks/scatteringSystem";
 import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
 
+import { addToWindow } from "@/utils/addToWindow";
 import { getRgbFromTemperature } from "@/utils/specrend";
 
 import { Settings } from "@/settings";
 
-import { addToWindow, enablePhysics } from "./utils";
+import { enablePhysics } from "./utils";
 
 /**
  * @param engine - Rendering engine.
