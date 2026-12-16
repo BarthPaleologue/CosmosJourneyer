@@ -51,7 +51,9 @@ import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
-import type { Target } from "@/frontend/targeting/target";
+import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
+import type { TargetContribution } from "@/frontend/targeting/targetContact";
 import type { INotificationManager } from "@/frontend/ui/notificationManager";
 import { LandingPadProvider, LandingPadSize } from "@/frontend/universe/orbitalFacility/landingPadProvider";
 import type { ILandingPad } from "@/frontend/universe/orbitalFacility/landingPadProvider";
@@ -220,11 +222,14 @@ function registerStation(context: TestViewContext): TransformNode {
         getTransform: () => entity.content.getTransform(),
         getBoundingRadius: () => meters(100),
     }));
-    entityProcessors.targeting.register(stationType, (entity): Array<Target> => [
+    entityProcessors.targeting.register(stationType, (entity): Array<TargetContribution> => [
         {
-            type: "spaceStation",
-            getTransform: () => entity.content.getTransform(),
-            getBoundingRadius: () => meters(100),
+            target: {
+                type: TargetType.CUSTOM,
+                getTransform: () => entity.content.getTransform(),
+                getBoundingRadius: () => meters(100),
+            },
+            acquisition: TargetAcquisition.KNOWN,
         },
     ]);
     return transform;

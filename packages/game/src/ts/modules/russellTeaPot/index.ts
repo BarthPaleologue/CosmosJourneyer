@@ -19,6 +19,7 @@ import { LoadAssetContainerAsync } from "@babylonjs/core/Loading";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 
 import type { GameModule } from "../gameModule";
 import teapotPath from "./assets/teapot.glb";
@@ -46,10 +47,13 @@ export const RussellTeaPotModule: GameModule = {
 
         targeting.systemEntities.register(type, (entity) => [
             {
-                type: TargetType.CUSTOM,
-                properName: entity.model.name,
-                getTransform: () => entity.content.getTransform(),
-                getBoundingRadius: () => entity.content.radius,
+                target: {
+                    type: TargetType.CUSTOM,
+                    properName: entity.model.name,
+                    getTransform: () => entity.content.getTransform(),
+                    getBoundingRadius: () => entity.content.radius,
+                },
+                acquisition: TargetAcquisition.SENSOR,
             },
         ]);
     },

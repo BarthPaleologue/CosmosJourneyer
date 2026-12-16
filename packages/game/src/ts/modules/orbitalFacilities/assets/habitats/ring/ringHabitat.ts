@@ -39,6 +39,7 @@ import type { Transformable } from "@/frontend/universe/architecture/transformab
 import type { RingHabitatModel } from "@/modules/orbitalFacilities/sections/habitats/ring";
 import { Settings } from "@/settings";
 
+import { getFacilityLightIntensity } from "../../facilityLight";
 import { createMetalSectionMaterial } from "../../metalSectionMaterial";
 import { createRingHabitatMaterial } from "./ringHabitatMaterial";
 
@@ -249,10 +250,11 @@ export class RingHabitat implements Transformable {
         for (const [i, { position, rotation }] of lightPoints.entries()) {
             lightInstanceBuffer.set(Matrix.Compose(Vector3.OneReadOnly, rotation, position).asArray(), i * 16);
 
+            const lightRange = meters(deltaRadius * 0.8);
             const light = new PointLight("RingHabitatLight", position, scene, true);
-            light.range = deltaRadius * 0.8;
+            light.range = lightRange;
             light.diffuse = Color3.FromHexString(Settings.FACILITY_LIGHT_COLOR);
-            light.intensity = Settings.FACILITY_LIGHT_INTENSITY;
+            light.intensity = getFacilityLightIntensity(lightRange);
             light.parent = this.getTransform();
             this.lights.push(light);
         }

@@ -23,13 +23,12 @@ import type { Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import type { Target } from "../../targeting/target";
-import { getSensorRange } from "../../targeting/targetingSystem";
 import type { TargetingSystem } from "../../targeting/targetingSystem";
 import type { Transformable } from "../../universe/architecture/transformable";
 import { findBestTarget } from "./findBestTarget";
 import type { Ray } from "./findBestTarget";
 import { ObjectTargetCursor } from "./objectTargetCursor";
-import { getTargetCursorOpacity } from "./targetAppearance";
+import { getDefaultTargetCursorPresentation, getTargetCursorOpacity } from "./targetAppearance";
 
 export class TargetCursorLayer {
     private hoveredTarget: Target | null = null;
@@ -75,7 +74,12 @@ export class TargetCursorLayer {
 
     private addTargets(targets: Iterable<Target>): void {
         for (const target of targets) {
-            const cursor = new ObjectTargetCursor(target, this.t);
+            const createPresentation = this.targetingSystem.getCursorPresentationFactory(target);
+            const presentation =
+                createPresentation !== undefined
+                    ? createPresentation(target, this.t)
+                    : getDefaultTargetCursorPresentation(target, this.t);
+            const cursor = new ObjectTargetCursor(target, this.t, presentation);
             this.targetCursors.set(target, cursor);
             this.root.appendChild(cursor.htmlRoot);
         }
@@ -101,7 +105,10 @@ export class TargetCursorLayer {
         const projected = Vector3.Zero();
         const frame = [...this.targetCursors].map(([target, cursor]) => {
             const isSelected = target === selected;
-            const sensorRange = this.targetingSystem.isKnown(target) || isSelected ? null : getSensorRange(target);
+            const sensorRange =
+                this.targetingSystem.isKnown(target) || isSelected
+                    ? null
+                    : this.targetingSystem.getDetectionRange(target);
             target.getTransform().computeWorldMatrix(true);
             const position = target.getTransform().getAbsolutePosition();
             const offset = position.subtract(camera.globalPosition);
@@ -119,6 +126,7 @@ export class TargetCursorLayer {
                           target,
                           distance,
                           sensorRange,
+                          cursor.getProximityOpacity(distance),
                           isSelected,
                           this.targetingSystem.hasKnownOverride(target),
                       )

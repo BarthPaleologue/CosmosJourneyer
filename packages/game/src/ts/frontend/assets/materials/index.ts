@@ -22,9 +22,9 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Scene } from "@babylonjs/core/scene";
 
+import { createLandingPadMaterial } from "@/frontend/universe/orbitalFacility/landingPadMaterial";
 import { TireMaterial } from "@/frontend/vehicle/tireMaterial";
 
-import { createLandingPadMaterial } from "@/modules/orbitalFacilities/assets/landingPad/landingPadMaterial";
 import { createMetalSectionMaterial } from "@/modules/orbitalFacilities/assets/metalSectionMaterial";
 
 import { ButterflyMaterial } from "../procedural/butterfly/butterflyMaterial";

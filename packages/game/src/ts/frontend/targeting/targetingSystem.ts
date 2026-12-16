@@ -22,29 +22,25 @@ import { meters } from "@cosmos-journeyer/physics";
 import type { Meters } from "@cosmos-journeyer/physics";
 
 import type { Transformable } from "../universe/architecture/transformable";
+import type { Sensor } from "./sensors/sensor";
 import type { Target } from "./target";
 import { TargetAcquisition } from "./targetContact";
 import type { TargetContact } from "./targetContact";
-
-export const sensorRangeFactor = 100;
-
-/**
- * Computes the sensor detection radius from the target's bounding radius.
- * @param target Target whose size determines its sensor range.
- * @returns Detection distance in world units.
- */
-export function getSensorRange(target: Target): Meters {
-    return meters(target.getBoundingRadius() * sensorRangeFactor);
-}
+import type { TargetCursorPresentationFactory } from "./targetCursor";
 
 export class TargetingSystem {
     readonly onTargetsAddedObservable = new Observable<Iterable<Target>>();
     readonly onTargetsRemovedObservable = new Observable<Iterable<Target>>();
 
     private readonly targets = new Map<TransformNode, TargetContact>();
+    private readonly sensors: ReadonlyArray<Sensor>;
     private target: Target | null = null;
     private readonly knownTargets = new Set<TransformNode>();
     private readonly observerPosition = Vector3.Zero();
+
+    constructor(sensors: ReadonlyArray<Sensor>) {
+        this.sensors = sensors;
+    }
 
     public *getTargets(): Iterable<Target> {
         for (const contact of this.targets.values()) {
@@ -122,6 +118,15 @@ export class TargetingSystem {
         return this.targets.get(object.getTransform()) ?? null;
     }
 
+    /**
+     * Returns the module-provided cursor presentation factory attached to a registered target.
+     * @param object Target whose contribution is queried.
+     * @returns The presentation factory, or undefined when the core presentation applies.
+     */
+    public getCursorPresentationFactory(object: Transformable): TargetCursorPresentationFactory | undefined {
+        return this.getContact(object)?.createCursorPresentation;
+    }
+
     public setKnownTargets(objects: Iterable<Target>): void {
         this.knownTargets.clear();
         for (const object of objects) {
@@ -141,6 +146,19 @@ export class TargetingSystem {
     }
 
     /**
+     * Returns the farthest detection distance across all active sensors.
+     * @param target Target whose signature is evaluated.
+     * @returns Detection range in meters, or zero when no sensor can detect the target.
+     */
+    public getDetectionRange(target: Target): Meters {
+        let range = 0;
+        for (const sensor of this.sensors) {
+            range = Math.max(range, sensor.getDetectionRange(target));
+        }
+        return meters(range);
+    }
+
+    /**
      * Checks whether a registered target is known, selected, or within sensor range.
      * @param object Target whose availability is checked.
      * @returns Whether the target can currently be presented as available.
@@ -155,7 +173,7 @@ export class TargetingSystem {
         }
         const transform = contact.target.getTransform();
         transform.computeWorldMatrix(true);
-        const range = getSensorRange(contact.target);
+        const range = this.getDetectionRange(contact.target);
         return Vector3.DistanceSquared(transform.getAbsolutePosition(), this.observerPosition) <= range * range;
     }
 }

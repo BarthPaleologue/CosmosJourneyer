@@ -2,10 +2,12 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { meters } from "@cosmos-journeyer/physics";
+import { meters, watts } from "@cosmos-journeyer/physics";
 import type { Meters } from "@cosmos-journeyer/physics";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { createDefaultSensors } from "./sensors";
+import { createFlatSpectrum, RadioBand } from "./spectrum";
 import { TargetType } from "./target";
 import type { Target } from "./target";
 import { TargetAcquisition } from "./targetContact";
@@ -20,7 +22,7 @@ describe("TargetingSystem", () => {
     beforeEach(() => {
         engine = new NullEngine();
         scene = new Scene(engine);
-        system = new TargetingSystem();
+        system = new TargetingSystem(createDefaultSensors());
     });
 
     afterEach(() => {
@@ -171,11 +173,9 @@ describe("TargetingSystem", () => {
     it("uses the radius-derived inclusive sensor boundary", () => {
         const pad = {
             ...createTarget(0, 201),
-            padIdentifier: "1",
-            type: TargetType.LANDING_PAD,
             getBoundingRadius: (): Meters => meters(2),
         };
-        const facility = { ...createTarget(1, 1000), type: TargetType.SPACE_STATION };
+        const facility = createTarget(1, 1000);
         system.addContacts([
             { target: pad, acquisition: TargetAcquisition.SENSOR },
             { target: facility, acquisition: TargetAcquisition.KNOWN },
@@ -224,5 +224,28 @@ describe("TargetingSystem", () => {
         expect(system.isAvailable(target)).toBe(true);
         parent.position.z++;
         expect(system.isAvailable(target)).toBe(false);
+    });
+
+    it("detects radio emitters beyond view and ignores targets without radio emission", () => {
+        const radioPower = watts(1e-4); // 100 µW isotropic, detectable ~28 km with 1e-20 W/m² sensitivity
+        const radioTarget = {
+            ...createTarget(0, 0),
+            spectrum: createFlatSpectrum(radioPower, RadioBand),
+        };
+        const silentTarget = createTarget(0, 0);
+        silentTarget.getTransform().position.z = 1000;
+        system.addContacts([
+            { target: radioTarget, acquisition: TargetAcquisition.SENSOR },
+            { target: silentTarget, acquisition: TargetAcquisition.SENSOR },
+        ]);
+        system.update(Vector3.Zero());
+        const range = Math.sqrt(radioPower / (4 * Math.PI * 1e-20));
+        radioTarget.getTransform().position.z = range * 0.999;
+        system.update(Vector3.Zero());
+        expect(system.isAvailable(radioTarget)).toBe(true);
+        expect(system.isAvailable(silentTarget)).toBe(false);
+        radioTarget.getTransform().position.z = range * 1.001;
+        system.update(Vector3.Zero());
+        expect(system.isAvailable(radioTarget)).toBe(false);
     });
 });

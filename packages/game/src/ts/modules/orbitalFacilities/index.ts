@@ -15,19 +15,25 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { lightYears } from "@cosmos-journeyer/physics";
+import { lightYears, meters } from "@cosmos-journeyer/physics";
+import type { Meters } from "@cosmos-journeyer/physics";
 import { centeredRand, getRngFromSeed, uniformRandBool } from "@cosmos-journeyer/random";
 import { ok } from "@cosmos-journeyer/typescript";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { SeedHalfRange } from "@cosmos-journeyer/universe-generation";
 import { createOrbitalObjectId, serializeStarSystemCoordinates } from "@cosmos-journeyer/universe-model";
 import type { PlanetModel } from "@cosmos-journeyer/universe-model";
+import type { TFunction } from "i18next";
 
 import type { SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
 import type { Target } from "@/frontend/targeting/target";
+import { createTargetContact, TargetAcquisition } from "@/frontend/targeting/targetContact";
+import type { TargetContribution } from "@/frontend/targeting/targetContact";
+import type { TargetCursorAppearance, TargetCursorPresentationFactory } from "@/frontend/targeting/targetCursor";
+import { createLandingPadTargetContribution } from "@/frontend/ui/targeting/landingPadTarget";
 
 import { hashString } from "@/utils/hash";
 import type { Vector3Like } from "@/utils/types";
@@ -60,8 +66,8 @@ export const OrbitalFacilitiesModule: GameModule = {
             return t(inhabited ? "inhabited" : "uninhabited");
         });
 
-        setupSpaceStation(api);
-        setupSpaceElevator(api);
+        setupSpaceStation(api, t);
+        setupSpaceElevator(api, t);
 
         api.systemEntities.registerProcedural(({ system, galacticPosition, origin }) => {
             const isCivilized = isSystemInHumanBubble(galacticPosition);
@@ -129,8 +135,11 @@ export const OrbitalFacilitiesModule: GameModule = {
     },
 };
 
-/** @param api Module registration API. */
-function setupSpaceStation(api: GameModuleApi) {
+/**
+ * @param api Module registration API.
+ * @param t Module translator.
+ */
+function setupSpaceStation(api: GameModuleApi, t: TFunction) {
     const { systemEntities, landingPad, rendering, targeting, music } = api;
     const type = makeSystemContentType<SpaceStationModel, SpaceStation>("spaceStation");
 
@@ -149,19 +158,36 @@ function setupSpaceStation(api: GameModuleApi) {
 
     rendering.lighting.systemEntities.registerRegion(type, (station) => station.content);
 
+    const facilityCursorPresentation = createCursorPresentationFactory(
+        t("spaceStation"),
+        { shape: "rotated", minSize: 3, maxSize: 0 },
+        (target) => meters(target.getBoundingRadius() * 6),
+    );
+    const landingBayCursorPresentation = createCursorPresentationFactory(
+        t("landingBay"),
+        { shape: "rotated", minSize: 2, maxSize: 0 },
+        () => meters(8000),
+    );
+
     targeting.systemEntities.register(type, (station) => {
-        const out: Array<Target> = [
-            {
-                type: TargetType.SPACE_STATION,
-                getTransform: () => station.content.getTransform(),
-                getBoundingRadius: () => station.content.getBoundingRadius(),
-                properName: station.model.name,
-            },
+        const out: Array<TargetContribution> = [
+            createTargetContact(
+                {
+                    type: TargetType.CUSTOM,
+                    getTransform: () => station.content.getTransform(),
+                    getBoundingRadius: () => station.content.getBoundingRadius(),
+                    properName: station.model.name,
+                },
+                TargetAcquisition.KNOWN,
+                { createCursorPresentation: facilityCursorPresentation },
+            ),
         ];
 
         const landingBays = station.content.getLandingBays();
-        const landingBayTargets = landingBays.flatMap((bay) => createLandingBayTargets(bay));
-        out.push(...landingBayTargets);
+        out.push(...landingBays.map((bay) => createLandingBayContribution(bay, landingBayCursorPresentation)));
+
+        const landingPads = station.content.getLandingPadProvider().getLandingPads();
+        out.push(...landingPads.map((pad) => createLandingPadTargetContribution(pad)));
 
         return out;
     });
@@ -171,8 +197,11 @@ function setupSpaceStation(api: GameModuleApi) {
     });
 }
 
-/** @param api Module registration API. */
-function setupSpaceElevator(api: GameModuleApi) {
+/**
+ * @param api Module registration API.
+ * @param t Module translator.
+ */
+function setupSpaceElevator(api: GameModuleApi, t: TFunction) {
     const { systemEntities, landingPad, rendering, targeting, music } = api;
     const type = makeSystemContentType<SpaceElevatorModel, SpaceElevator>("spaceElevator");
 
@@ -191,28 +220,68 @@ function setupSpaceElevator(api: GameModuleApi) {
 
     rendering.lighting.systemEntities.registerRegion(type, (elevator) => elevator.content);
 
+    const facilityCursorPresentation = createCursorPresentationFactory(
+        t("spaceElevator"),
+        { shape: "rotated", minSize: 3, maxSize: 0 },
+        (target) => meters(target.getBoundingRadius() * 6),
+    );
+    const landingBayCursorPresentation = createCursorPresentationFactory(
+        t("landingBay"),
+        { shape: "rotated", minSize: 2, maxSize: 0 },
+        () => meters(8000),
+    );
+    const climberCursorPresentation = createCursorPresentationFactory(
+        t("spaceElevatorClimber"),
+        { shape: "rotated", minSize: 3, maxSize: 0 },
+        (target) => meters(target.getBoundingRadius() * 7),
+    );
+
     targeting.systemEntities.register(type, (elevator) => {
-        const out: Array<Target> = [
-            {
-                type: TargetType.SPACE_ELEVATOR,
-                getTransform: () => elevator.content.getTransform(),
-                getBoundingRadius: () => elevator.content.getBoundingRadius(),
-                properName: elevator.model.name,
-            },
+        const out: Array<TargetContribution> = [
+            createTargetContact(
+                {
+                    type: TargetType.CUSTOM,
+                    getTransform: () => elevator.content.getTransform(),
+                    getBoundingRadius: () => elevator.content.getBoundingRadius(),
+                    properName: elevator.model.name,
+                },
+                TargetAcquisition.KNOWN,
+                { createCursorPresentation: facilityCursorPresentation },
+            ),
         ];
 
         const landingBays = elevator.content.getLandingBays();
-        const landingBayTargets = landingBays.flatMap((bay) => createLandingBayTargets(bay));
-        out.push(...landingBayTargets);
+        out.push(...landingBays.map((bay) => createLandingBayContribution(bay, landingBayCursorPresentation)));
 
-        const climberTargets = createClimberTargets(elevator.content.getClimber());
-        out.push(...climberTargets);
+        out.push(createClimberContribution(elevator.content.getClimber(), climberCursorPresentation));
+
+        const landingPads = elevator.content.getLandingPadProvider().getLandingPads();
+        out.push(...landingPads.map((pad) => createLandingPadTargetContribution(pad)));
 
         return out;
     });
 
     music.systemEntities.register(type, (entity, { distance }) => {
         return distance < entity.content.getBoundingRadius() * 10 ? ["equatorialComplex"] : [];
+    });
+}
+
+/**
+ * @param typeName Localized target type label.
+ * @param appearance Cursor shape and size limits.
+ * @param getMinDistance Proximity fade distance function.
+ * @returns Cursor presentation factory bound to the module's translated label.
+ */
+function createCursorPresentationFactory(
+    typeName: string,
+    appearance: TargetCursorAppearance,
+    getMinDistance: (target: Target) => Meters,
+): TargetCursorPresentationFactory {
+    return (target) => ({
+        displayName: target.properName ?? typeName,
+        typeName,
+        appearance,
+        getMinDistance,
     });
 }
 
@@ -228,28 +297,40 @@ function isSystemInHumanBubble(systemPosition: Readonly<Vector3Like>): boolean {
 
 /**
  * @param landingBay Bay represented by the target.
- * @returns Bay approach targets.
+ * @param createCursorPresentation Cursor presentation factory for the bay.
+ * @returns Bay approach contribution.
  */
-function createLandingBayTargets(landingBay: LandingBay): Array<Target> {
-    return [
+function createLandingBayContribution(
+    landingBay: LandingBay,
+    createCursorPresentation: TargetCursorPresentationFactory,
+): TargetContribution {
+    return createTargetContact(
         {
             getTransform: () => landingBay.getTransform(),
             getBoundingRadius: () => landingBay.getBoundingRadius(),
-            type: TargetType.LANDING_BAY,
+            type: TargetType.CUSTOM,
         },
-    ];
+        TargetAcquisition.SENSOR,
+        { createCursorPresentation },
+    );
 }
 
 /**
  * @param climber Climber represented by the target.
- * @returns Climber tracking targets.
+ * @param createCursorPresentation Cursor presentation factory for the climber.
+ * @returns Climber tracking contribution.
  */
-function createClimberTargets(climber: SpaceElevatorClimber): Array<Target> {
-    return [
+function createClimberContribution(
+    climber: SpaceElevatorClimber,
+    createCursorPresentation: TargetCursorPresentationFactory,
+): TargetContribution {
+    return createTargetContact(
         {
             getTransform: () => climber.getTransform(),
             getBoundingRadius: () => climber.getBoundingRadius(),
-            type: TargetType.SPACE_ELEVATOR_CLIMBER,
+            type: TargetType.CUSTOM,
         },
-    ];
+        TargetAcquisition.SENSOR,
+        { createCursorPresentation },
+    );
 }

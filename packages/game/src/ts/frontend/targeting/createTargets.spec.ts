@@ -18,6 +18,8 @@ import { getVestaModel } from "@/modules/vesta/vesta";
 import { getMissionKnownTargets } from "./createTargets";
 import { TargetType } from "./target";
 import type { Target } from "./target";
+import { TargetAcquisition } from "./targetContact";
+import type { TargetContribution } from "./targetContact";
 
 describe("mission guidance targets", () => {
     let engine: NullEngine;
@@ -44,21 +46,27 @@ describe("mission guidance targets", () => {
             content: { getTransform: () => transform, dispose: () => {} },
             placement: { type: "onSurface", getTransform: () => transform },
         };
-        const targets: Array<Target> = [
+        const contributions: Array<TargetContribution> = [
             {
-                type: TargetType.CUSTOM,
-                properName: model.name,
-                getTransform: () => transform,
-                getBoundingRadius: () => meters(1),
+                target: {
+                    type: TargetType.CUSTOM,
+                    properName: model.name,
+                    getTransform: () => transform,
+                    getBoundingRadius: () => meters(1),
+                },
+                acquisition: TargetAcquisition.KNOWN,
             },
             {
-                type: TargetType.LANDING_PAD,
-                padIdentifier: "A",
-                getTransform: () => transform,
-                getBoundingRadius: () => meters(1),
+                target: {
+                    type: TargetType.ANOMALY,
+                    getTransform: () => transform,
+                    getBoundingRadius: () => meters(1),
+                },
+                acquisition: TargetAcquisition.SENSOR,
             },
         ];
-        const factory = vi.fn(() => targets);
+        const targets: Array<Target> = contributions.map((contribution) => contribution.target);
+        const factory = vi.fn(() => contributions);
         const system = {
             coordinates: starSystem.coordinates,
             getOrbitalObjectById: vi.fn<() => OrbitalObject | undefined>(() => undefined),

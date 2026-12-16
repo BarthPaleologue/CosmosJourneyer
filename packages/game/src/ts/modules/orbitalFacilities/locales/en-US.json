@@ -1,4 +1,8 @@
 {
     "inhabited": "Inhabited system",
-    "uninhabited": "Uninhabited system"
+    "uninhabited": "Uninhabited system",
+    "spaceStation": "Space Station",
+    "spaceElevator": "Space Elevator",
+    "spaceElevatorClimber": "Space Elevator Climber",
+    "landingBay": "Landing Bay"
 }

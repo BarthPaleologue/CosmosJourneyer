@@ -19,15 +19,15 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Matrix } from "@babylonjs/core/Maths/math";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { meters, metersPerSecond, radians, seconds } from "@cosmos-journeyer/physics";
-import type { Seconds } from "@cosmos-journeyer/physics";
+import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import { getProjectedDiameter01 } from "@/frontend/helpers/isObjectVisibleOnScreen";
 import type { Target } from "@/frontend/targeting/target";
+import type { TargetCursorPresentation } from "@/frontend/targeting/targetCursor";
 
+import { smoothstep } from "@/utils/math";
 import { parseDistance, parseSecondsRough } from "@/utils/strings/parseToStrings";
-
-import { getTargetCursorAppearance, getTargetDisplayName, getTargetTypeName } from "./targetAppearance";
 
 export class ObjectTargetCursor {
     readonly htmlRoot: HTMLDivElement;
@@ -42,6 +42,7 @@ export class ObjectTargetCursor {
 
     readonly object: Target;
     private readonly t: TFunction;
+    private readonly presentation: TargetCursorPresentation;
 
     private lastDistance = meters(0);
 
@@ -56,10 +57,11 @@ export class ObjectTargetCursor {
 
     private isOnScreen = false;
 
-    constructor(object: Target, t: TFunction) {
+    constructor(object: Target, t: TFunction, presentation: TargetCursorPresentation) {
         this.t = t;
-        const name = getTargetDisplayName(object, t);
-        const appearance = getTargetCursorAppearance(object);
+        this.presentation = presentation;
+        const name = presentation.displayName;
+        const appearance = presentation.appearance;
         this.htmlRoot = document.createElement("div");
         this.htmlRoot.classList.add("targetCursorRoot");
         this.htmlRoot.dataset["name"] = name + " Target Cursor Root";
@@ -80,7 +82,7 @@ export class ObjectTargetCursor {
 
         this.typeText = document.createElement("p");
         this.typeText.classList.add("targetCursorType");
-        this.typeText.textContent = getTargetTypeName(object, t);
+        this.typeText.textContent = presentation.typeName;
 
         this.distanceText = document.createElement("p");
         this.distanceText.classList.add("targetCursorDistance");
@@ -111,6 +113,11 @@ export class ObjectTargetCursor {
 
     setInformationEnabled(enabled: boolean): void {
         this.isInformationEnabled = enabled;
+    }
+
+    getProximityOpacity(distance: Meters): number {
+        const minDistance = this.presentation.getMinDistance(this.object);
+        return minDistance > 0 ? smoothstep(minDistance * 0.5, minDistance, distance) : 1;
     }
 
     update(camera: Camera, opacity: number, deltaSeconds: Seconds): void {

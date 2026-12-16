@@ -130,7 +130,7 @@ describe("fractal anomaly module", () => {
             placement: { type: "inFrame", getTransform: () => content.getTransform() },
         };
         try {
-            expect(processors.targeting.dispatch(entity)[0]?.type).toBe(TargetType.ANOMALY);
+            expect(processors.targeting.dispatch(entity)[0]?.target.type).toBe(TargetType.ANOMALY);
             const discovery = processors.discovery.dispatch(entity);
             expect(discovery?.id).toBe(model.id);
             if (discovery === null) {

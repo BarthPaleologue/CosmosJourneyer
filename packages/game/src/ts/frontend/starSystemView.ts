@@ -70,6 +70,7 @@ import { PostProcessManager } from "@/frontend/postProcesses/postProcessManager"
 import { ShipControls } from "@/frontend/spaceship/shipControls";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
 import { SpaceShipControlsInputs } from "@/frontend/spaceship/spaceShipControlsInputs";
+import { createDefaultSensors } from "@/frontend/targeting/sensors";
 import type { Target } from "@/frontend/targeting/target";
 import { TargetingSystem } from "@/frontend/targeting/targetingSystem";
 import { alertModal, radialChoiceModal } from "@/frontend/ui/dialogModal";
@@ -125,7 +126,7 @@ import { createWolfMk2 } from "./vehicle/wolfMk2";
  * While the player may travel to another star system, the star system view stays the same, only the star system controller changes.
  */
 export class StarSystemView implements View {
-    readonly targetingSystem = new TargetingSystem();
+    readonly targetingSystem = new TargetingSystem(createDefaultSensors());
 
     /**
      * The HTML GUI used to display orbital objects cursors and information when targeted.
@@ -937,7 +938,7 @@ export class StarSystemView implements View {
         const shipTarget = createSpaceshipTarget(spaceship);
 
         targetingSystem.reset();
-        targetingSystem.addContacts(systemTargets.map(createDefaultTargetContact));
+        targetingSystem.addContacts(systemTargets);
         targetingSystem.addContacts([createTargetContact(shipTarget, TargetAcquisition.KNOWN)]);
     }
 

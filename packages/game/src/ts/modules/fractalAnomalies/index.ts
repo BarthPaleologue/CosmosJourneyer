@@ -19,6 +19,7 @@ import { ok } from "@cosmos-journeyer/typescript";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 
 import type { GameModule } from "../gameModule";
 import { JuliaSet } from "./juliaSet/juliaSet";
@@ -88,10 +89,13 @@ export const FractalAnomalyModule: GameModule = {
             }));
             targeting.systemEntities.register(type, (entity) => [
                 {
-                    type: TargetType.ANOMALY,
-                    properName: entity.model.name,
-                    getTransform: () => entity.content.getTransform(),
-                    getBoundingRadius: () => entity.content.getBoundingRadius(),
+                    target: {
+                        type: TargetType.ANOMALY,
+                        properName: entity.model.name,
+                        getTransform: () => entity.content.getTransform(),
+                        getBoundingRadius: () => entity.content.getBoundingRadius(),
+                    },
+                    acquisition: TargetAcquisition.SENSOR,
                 },
             ]);
             music.systemEntities.register(type, ({ content }, { distance }) =>

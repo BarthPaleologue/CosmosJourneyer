@@ -20,6 +20,7 @@ import { ok } from "@cosmos-journeyer/typescript";
 
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import { TargetType } from "@/frontend/targeting/target";
+import { TargetAcquisition } from "@/frontend/targeting/targetContact";
 
 import type { GameModule } from "../gameModule";
 import { Monolith } from "./entity";
@@ -43,10 +44,13 @@ export const MonolithModule: GameModule = {
         targeting.systemEntities.register(type, (monolith) => {
             return [
                 {
-                    type: TargetType.ANOMALY,
-                    properName: monolith.model.name,
-                    getTransform: () => monolith.content.getTransform(),
-                    getBoundingRadius: () => meters(10e3),
+                    target: {
+                        type: TargetType.ANOMALY,
+                        properName: monolith.model.name,
+                        getTransform: () => monolith.content.getTransform(),
+                        getBoundingRadius: () => meters(10e3),
+                    },
+                    acquisition: TargetAcquisition.SENSOR,
                 },
             ];
         });
