@@ -275,6 +275,15 @@ export default defineConfig([
         files: ["packages/game/**/*.{ts,tsx,js,jsx,mts}"],
         rules: {
             "@typescript-eslint/no-unsafe-class-instance-assignment": "off",
+            "no-restricted-syntax": [
+                "error",
+                {
+                    selector:
+                        'AssignmentExpression[operator="="][left.type="MemberExpression"][right.value=false]:matches([left.computed=false][left.property.name="usePhysicalLightFalloff"], [left.computed=true][left.property.value="usePhysicalLightFalloff"])',
+                    message:
+                        "Setting usePhysicalLightFalloff to false selects standard falloff. Use useGLTFLightFalloff = true for glTF falloff.",
+                },
+            ],
         },
     },
 ]);
