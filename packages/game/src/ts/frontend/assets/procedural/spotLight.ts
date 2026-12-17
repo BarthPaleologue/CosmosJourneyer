@@ -28,11 +28,14 @@ import type { Transformable } from "@/frontend/universe/architecture/transformab
 
 import { InstanceGlowMaterial } from "../materials/instanceGlow";
 
+const DiskColorStride = 4;
+
 export type ProceduralSpotLightInstanceData = {
     rootPosition: Vector3;
     upDirection?: Vector3;
     lookAtTarget: Vector3;
     color: Color3;
+    intensity: number;
     range?: number;
     lampSize?: number;
     postHeight?: number;
@@ -44,6 +47,8 @@ export class ProceduralSpotLightInstances implements Transformable {
     private readonly lampPost: Mesh;
     private readonly lightCap: Mesh;
     private readonly lightDisk: Mesh;
+    private readonly lightDiskRadius: number;
+    private diskColors = new Float32Array(0);
 
     readonly lights: Array<SpotLight> = [];
 
@@ -92,10 +97,11 @@ export class ProceduralSpotLightInstances implements Transformable {
         lightCapMaterial.roughness = 0.2;
         this.lightCap.material = lightCapMaterial;
 
+        this.lightDiskRadius = Math.tan(lightAperture / 2) * 0.8;
         this.lightDisk = MeshBuilder.CreateDisc(
             "Light Disk",
             {
-                radius: Math.tan(lightAperture / 2) * 0.8,
+                radius: this.lightDiskRadius,
             },
             scene,
         );
@@ -103,8 +109,6 @@ export class ProceduralSpotLightInstances implements Transformable {
         this.lightDisk.translate(Vector3.RightHandedForwardReadOnly, 1);
         this.lightDisk.bakeCurrentTransformIntoVertices();
         this.lightDisk.parent = this.root;
-
-        this.lightDisk.thinInstanceRegisterAttribute("color", 4);
 
         const lightDiskMaterial = new InstanceGlowMaterial(scene).get();
         lightDiskMaterial.zOffset = -2;
@@ -116,10 +120,10 @@ export class ProceduralSpotLightInstances implements Transformable {
         const instanceCount = instanceData.length;
         const postTransforms = new Float32Array(instanceCount * 16);
         const lampTransforms = new Float32Array(instanceCount * 16);
-        const lightColors = new Float32Array(instanceCount * 4);
+        this.diskColors = new Float32Array(instanceCount * DiskColorStride);
         for (const [
             i,
-            { rootPosition, upDirection, lookAtTarget, color, range, lampSize, postHeight, postDiameter },
+            { rootPosition, upDirection, lookAtTarget, color, intensity, range, lampSize, postHeight, postDiameter },
         ] of instanceData.entries()) {
             const upDirectionFinal = upDirection ?? Vector3.UpReadOnly;
             const postScaling = new Vector3(postDiameter ?? 0.4, postHeight ?? 1, postDiameter ?? 0.4);
@@ -130,28 +134,23 @@ export class ProceduralSpotLightInstances implements Transformable {
             );
             postTransform.copyToArray(postTransforms, i * 16);
 
-            const lampScaling = Vector3.One().scaleInPlace(lampSize ?? 0.5);
+            const lampScale = lampSize ?? 0.5;
+            const lampScaling = Vector3.One().scaleInPlace(lampScale);
             const lampPosition = rootPosition.add(upDirectionFinal.scale(postHeight ?? 1));
+            const lightDirection = lookAtTarget.subtract(lampPosition).normalize();
             const lampTransform = Matrix.Compose(
                 lampScaling,
-                Quaternion.FromUnitVectorsToRef(
-                    Vector3.UpReadOnly,
-                    lookAtTarget.subtract(lampPosition).normalize(),
-                    Quaternion.Identity(),
-                ),
+                Quaternion.FromUnitVectorsToRef(Vector3.UpReadOnly, lightDirection, Quaternion.Identity()),
                 lampPosition,
             );
             lampTransform.copyToArray(lampTransforms, i * 16);
 
-            lightColors[i * 4 + 0] = color.r;
-            lightColors[i * 4 + 1] = color.g;
-            lightColors[i * 4 + 2] = color.b;
-            lightColors[i * 4 + 3] = 1;
+            this.writeDiskColor(i, color, intensity, lampScale);
 
             const light = new SpotLight(
                 "ProceduralSpotLight",
                 lampPosition,
-                lookAtTarget.subtract(lampPosition).normalize(),
+                lightDirection,
                 this.aperture,
                 2,
                 this.scene,
@@ -159,6 +158,7 @@ export class ProceduralSpotLightInstances implements Transformable {
             );
             light.diffuse = color;
             light.range = range ?? 10;
+            light.intensity = intensity;
             light.parent = this.root;
             this.lights.push(light);
         }
@@ -166,23 +166,30 @@ export class ProceduralSpotLightInstances implements Transformable {
         this.lampPost.thinInstanceSetBuffer("matrix", postTransforms, 16, true);
         this.lightCap.thinInstanceSetBuffer("matrix", lampTransforms, 16, true);
         this.lightDisk.thinInstanceSetBuffer("matrix", lampTransforms, 16, true);
-        this.lightDisk.thinInstanceSetBuffer("color", lightColors, 4, false);
+        this.lightDisk.thinInstanceSetBuffer("color", this.diskColors, DiskColorStride, false);
     }
 
     getTransform(): TransformNode {
         return this.root;
     }
 
-    setColorAt(index: number, color: Color3): void {
+    setColorAt(index: number, color: Color3, lampScale: number): void {
         const light = this.lights[index];
         if (light === undefined) {
             console.warn(`No light found at index ${index}`);
             return;
         }
 
-        const value = [color.r, color.g, color.b, 1];
-        this.lightDisk.thinInstanceSetAttributeAt("color", index, value);
+        this.writeDiskColor(index, color, light.intensity, lampScale);
+        this.lightDisk.thinInstancePartialBufferUpdate("color", 1, index);
         light.diffuse = color;
+    }
+
+    private writeDiskColor(index: number, tint: Readonly<Color3>, intensity: number, lampScale: number): void {
+        const diskArea = Math.PI * (this.lightDiskRadius * lampScale) ** 2;
+        const diskDataOffset = index * DiskColorStride;
+        tint.scale(Math.fround(intensity / diskArea)).toArray(this.diskColors, diskDataOffset);
+        this.diskColors[diskDataOffset + 3] = 1;
     }
 
     dispose(): void {

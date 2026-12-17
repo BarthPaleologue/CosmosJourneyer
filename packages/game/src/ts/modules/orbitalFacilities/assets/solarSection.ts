@@ -37,6 +37,7 @@ import type { SolarSectionModel } from "@/modules/orbitalFacilities/sections/sol
 import type { StationSection } from "@/modules/orbitalFacilities/stationSection";
 import { Settings } from "@/settings";
 
+import { getFacilityLightIntensity } from "./facilityLight";
 import { createMetalSectionMaterial } from "./metalSectionMaterial";
 
 export class SolarSection implements StationSection {
@@ -197,11 +198,12 @@ export class SolarSection implements StationSection {
                 Matrix.Compose(scale ?? Vector3.OneReadOnly, rotation ?? Quaternion.Identity(), position).asArray(),
                 i * 16,
             );
+            const lightRange = meters(200);
             const light = new PointLight(`SolarSectionLight${i}`, position, scene, true);
-            light.range = 200;
+            light.range = lightRange;
             light.parent = this.getTransform();
             light.diffuse = Color3.FromHexString(Settings.FACILITY_LIGHT_COLOR);
-            light.intensity = Settings.FACILITY_LIGHT_INTENSITY;
+            light.intensity = getFacilityLightIntensity(lightRange);
             this.lights.push(light);
         }
         lightInstances.thinInstanceSetBuffer("matrix", lightInstanceBuffer, 16, true);

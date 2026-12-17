@@ -67,6 +67,7 @@ export async function createSpotLightsScene(
             rootPosition: position,
             lookAtTarget: target,
             color,
+            intensity: 1,
             upDirection: Vector3.UpReadOnly,
             postHeight,
             postDiameter: 0.2,
