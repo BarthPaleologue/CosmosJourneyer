@@ -38,6 +38,7 @@ import { CollisionMask, Settings } from "@/settings";
 
 import type { UtilitySectionModel } from "../sections/utility";
 import type { StationSection } from "../stationSection";
+import { getFacilityLightIntensity } from "./facilityLight";
 import { createMetalSectionMaterial } from "./metalSectionMaterial";
 
 export class UtilitySection implements StationSection {
@@ -126,11 +127,12 @@ export class UtilitySection implements StationSection {
                         Matrix.Translation(lightPosition.x, lightPosition.y, lightPosition.z),
                     );
 
+                    const lightRange = meters(200);
                     const light = new PointLight(`utilitySectionLight${ring}_${sideIndex}`, lightPosition, scene, true);
                     light.parent = this.getTransform();
-                    light.range = 200;
+                    light.range = lightRange;
                     light.diffuse = lightMaterial.emissiveColor;
-                    light.intensity = Settings.FACILITY_LIGHT_INTENSITY;
+                    light.intensity = getFacilityLightIntensity(lightRange);
 
                     this.lights.push(light);
                 }

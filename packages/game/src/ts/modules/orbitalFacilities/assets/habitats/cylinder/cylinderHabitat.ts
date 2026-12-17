@@ -37,6 +37,7 @@ import type { Transformable } from "@/frontend/universe/architecture/transformab
 import type { CylinderHabitatModel } from "@/modules/orbitalFacilities/sections/habitats/cylinder";
 import { Settings } from "@/settings";
 
+import { getFacilityLightIntensity } from "../../facilityLight";
 import { createCylinderHabitatMaterial } from "./cylinderHabitatMaterial";
 
 export class CylinderHabitat implements Transformable {
@@ -145,11 +146,12 @@ export class CylinderHabitat implements Transformable {
         const lightInstanceBuffer = new Float32Array(lightPoints.length * 16);
         for (const [i, { position, rotation }] of lightPoints.entries()) {
             lightInstanceBuffer.set(Matrix.Compose(Vector3.OneReadOnly, rotation, position).asArray(), i * 16);
+            const lightRange = meters(sectorSize * 0.8);
             const light = new PointLight(`CylinderHabitatLight${i}`, position, scene, true);
-            light.range = sectorSize * 0.8;
+            light.range = lightRange;
             light.parent = this.getTransform();
             light.diffuse = Color3.FromHexString(Settings.FACILITY_LIGHT_COLOR);
-            light.intensity = Settings.FACILITY_LIGHT_INTENSITY;
+            light.intensity = getFacilityLightIntensity(lightRange);
             this.lights.push(light);
         }
         lightInstances.thinInstanceSetBuffer("matrix", lightInstanceBuffer, 16, true);
