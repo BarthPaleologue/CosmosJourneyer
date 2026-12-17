@@ -18,6 +18,7 @@
 import { err, ok } from "@cosmos-journeyer/typescript";
 import type { Result } from "@cosmos-journeyer/typescript";
 
+import { AsteroidFieldsModule } from "./asteroidFields";
 import { AuroraModule } from "./aurora";
 import { ChronosModule } from "./chronos";
 import { DarkKnightModule } from "./darkKnight";
@@ -36,6 +37,7 @@ export function getBuiltinModules(): Array<GameModule> {
         OrbitalFacilitiesModule,
         FractalAnomalyModule,
         DarkKnightModule,
+        AsteroidFieldsModule,
         AuroraModule,
         // MagnetosphereGizmoModule,
         MonolithModule,

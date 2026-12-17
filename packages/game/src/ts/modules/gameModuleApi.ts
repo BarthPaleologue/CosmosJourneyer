@@ -20,6 +20,7 @@ import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 import type { AssetsExtensionPoint } from "./assets";
 import type { I18nExtensionPoint } from "./i18n";
 import type { LandingPadExtensionPoint } from "./landingPads";
+import type { MissionsExtensionPoint } from "./missions";
 import type { MusicExtensionPoint } from "./music";
 import type { RenderingExtensionPoint } from "./rendering";
 import type { StarMapSystemInfoExtensionPoint } from "./starMapSystemInfo";
@@ -38,4 +39,5 @@ export type GameModuleApi = Readonly<{
     rendering: RenderingExtensionPoint;
     landingPad: LandingPadExtensionPoint;
     starMapSystemInfo: StarMapSystemInfoExtensionPoint;
+    missions: MissionsExtensionPoint;
 }>;

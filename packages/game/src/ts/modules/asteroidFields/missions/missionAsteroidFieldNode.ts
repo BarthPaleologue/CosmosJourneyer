@@ -18,26 +18,42 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { lightYears, lightYearsToMeters } from "@cosmos-journeyer/physics";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
+import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { starSystemCoordinatesEquals, universeObjectIdEquals } from "@cosmos-journeyer/universe-model";
-import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
+import type { StarSystemCoordinates, StarSystemModel, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
-import { AsteroidFieldMissionState } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
-import type { MissionAsteroidFieldNodeSerialized } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { wrapVector3 } from "@/frontend/helpers/algebra";
+import { getGoToSystemInstructions } from "@/frontend/missions/common";
+import type { MissionContext } from "@/frontend/missions/missionContext";
+import type { MissionNode } from "@/frontend/missions/nodes/missionNode";
+import type { MissionNodeBase } from "@/frontend/missions/nodes/missionNodeBase";
+import type { SystemEntity } from "@/frontend/systemEntity/systemEntity";
 
 import { clamp } from "@/utils/math";
 import { parseDistance } from "@/utils/strings/parseToStrings";
 
-import { getGoToSystemInstructions } from "../../../common";
-import type { MissionContext } from "../../../missionContext";
-import type { MissionNode } from "../../missionNode";
-import type { MissionNodeBase } from "../../missionNodeBase";
+import {
+    findAsteroidFieldEntityForBody,
+    getAsteroidFieldEntityId,
+    parseAsteroidFieldModel,
+} from "../asteroidFieldModel";
+import { asteroidFieldsI18nNamespace } from "../moduleId";
+import { AsteroidFieldMissionState } from "./missionAsteroidFieldNodeSerialized";
+import type { MissionAsteroidFieldNodeSerialized } from "./missionAsteroidFieldNodeSerialized";
+
+type AsteroidFieldMissionContext = {
+    readonly currentSystem: {
+        readonly model: DeepReadonly<StarSystemModel>;
+        getSystemEntities(): ReadonlyArray<SystemEntity>;
+    };
+    readonly playerPosition: Vector3;
+};
 
 /**
- * Node used to describe a trek to an asteroid field
+ * Node used to describe a trek to an asteroid field.
  */
 export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroidFieldNodeSerialized> {
     private state: AsteroidFieldMissionState = AsteroidFieldMissionState.NOT_IN_SYSTEM;
@@ -51,18 +67,27 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         this.targetSystemCoordinates = objectId.systemCoordinates;
     }
 
+    /**
+     * @param objectId Identifier of the ring-bearing orbital body hosting the asteroid field.
+     * @param universeBackend Universe lookup used to verify that an asteroid field entity exists for the target.
+     * @returns The mission node, or null when the target is missing or has no asteroid field entity.
+     */
     public static New(objectId: UniverseObjectId, universeBackend: UniverseBackend): MissionAsteroidFieldNode | null {
+        const systemContentModel = universeBackend.getSystemContentModelAt(objectId.systemCoordinates);
+        if (systemContentModel === null) {
+            return null;
+        }
+
         const model = universeBackend.getObjectModel(objectId);
         if (model === null || model.type !== "orbitalObject") {
             return null;
         }
         const objectModel = model.object;
-
         if (objectModel.type !== "telluricPlanet" && objectModel.type !== "gasPlanet") {
             return null;
         }
 
-        if (objectModel.rings === null) {
+        if (findAsteroidFieldEntityForBody(systemContentModel.entities, objectId.idInSystem) === null) {
             return null;
         }
 
@@ -88,7 +113,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         return universeObjectIdEquals(this.objectId, other.objectId);
     }
 
-    updateState(context: MissionContext): void {
+    updateState(context: AsteroidFieldMissionContext): void {
         if (this.isCompleted()) {
             return;
         }
@@ -102,31 +127,43 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
             return;
         }
 
-        const targetObject = currentSystem.getOrbitalObjectById(this.objectId.idInSystem);
-
-        const celestialBody = currentSystem.getCelestialBodies().find((body) => body === targetObject);
-        if (celestialBody === undefined) {
+        const fieldEntity = currentSystem.getSystemEntities().find((entity) => {
+            const model = entity.model;
+            return (
+                model.id === getAsteroidFieldEntityId(this.objectId.idInSystem) &&
+                model.placement.type === "inFrame" &&
+                model.placement.parentId === this.objectId.idInSystem
+            );
+        });
+        if (fieldEntity === undefined) {
+            return;
+        }
+        const fieldContent = parseAsteroidFieldModel(fieldEntity.model.content);
+        if (fieldContent === null) {
             return;
         }
 
-        const asteroidField = celestialBody.asteroidField;
-        if (asteroidField === null) {
-            return;
-        }
+        const fieldTransform = fieldEntity.content.getTransform();
+        fieldTransform.computeWorldMatrix(true);
 
         const playerPositionWorld = context.playerPosition;
 
         // everything will be computed in local space from here
         const playerPosition = Vector3.TransformCoordinates(
             playerPositionWorld,
-            celestialBody.getTransform().getWorldMatrix().clone().invert(),
+            fieldTransform.getWorldMatrix().clone().invert(),
         );
 
         const projectionOnPlane = new Vector3(playerPosition.x, 0, playerPosition.z);
         const distanceToCenterOfBodyInPlane = projectionOnPlane.length();
 
+        if (distanceToCenterOfBodyInPlane === 0) {
+            this.state = AsteroidFieldMissionState.TOO_FAR_IN_SYSTEM;
+            return;
+        }
+
         const clampedLocalPosition = projectionOnPlane.scaleInPlace(
-            clamp(distanceToCenterOfBodyInPlane, asteroidField.innerRadius, asteroidField.outerRadius) /
+            clamp(distanceToCenterOfBodyInPlane, fieldContent.innerRadius, fieldContent.outerRadius) /
                 distanceToCenterOfBodyInPlane,
         );
 
@@ -153,7 +190,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         if (objectModel === null || systemModel === null) {
             return "ERROR: objectModel or systemModel is null";
         }
-        return t("missions:sightseeing:describeAsteroidFieldTrek", {
+        return t(`${asteroidFieldsI18nNamespace}:describeAsteroidFieldTrek`, {
             objectName: objectModel.object.name,
             systemName: systemModel.system.name,
             distance: distanceLy > 0 ? parseDistance(lightYearsToMeters(distanceLy), t) : t("missions:common:here"),
@@ -167,7 +204,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
         t: TFunction,
     ): string {
         if (this.isCompleted()) {
-            return t("missions:asteroidField:missionCompleted");
+            return t(`${asteroidFieldsI18nNamespace}:missionCompleted`);
         }
 
         const targetObject = universeBackend.getObjectModel(this.objectId);
@@ -189,7 +226,7 @@ export class MissionAsteroidFieldNode implements MissionNodeBase<MissionAsteroid
                     objectName: targetObject.object.name,
                 });
             case AsteroidFieldMissionState.CLOSE_ENOUGH:
-                return t("missions:asteroidField:missionCompleted");
+                return t(`${asteroidFieldsI18nNamespace}:missionCompleted`);
             default:
                 return assertUnreachable(this.state);
         }

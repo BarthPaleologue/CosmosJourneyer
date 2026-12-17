@@ -32,7 +32,6 @@ import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import type { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 import { VolumetricLightUniforms } from "@/frontend/postProcesses/volumetricLight/volumetricLightUniforms";
-import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 
 import type { ItemPool } from "@/utils/itemPool";
 import { getRgbFromTemperature } from "@/utils/specrend";
@@ -57,8 +56,6 @@ export class NeutronStar implements CelestialBodyBase<"neutronStar">, Cullable, 
     readonly volumetricLightUniforms = new VolumetricLightUniforms();
 
     readonly ringsUniforms: RingsUniforms | null;
-
-    readonly asteroidField: AsteroidField | null;
 
     /**
      * Creates a neutron-star presentation from its model and shared textures.
@@ -92,17 +89,8 @@ export class NeutronStar implements CelestialBodyBase<"neutronStar">, Cullable, 
 
         if (this.model.rings !== null) {
             this.ringsUniforms = RingsUniforms.New(this.model.rings, textures, Settings.RINGS_FADE_OUT_DISTANCE, scene);
-
-            this.asteroidField = new AsteroidField(
-                this.model.seed,
-                this.getTransform(),
-                this.model.rings.innerRadius,
-                this.model.rings.outerRadius,
-                scene,
-            );
         } else {
             this.ringsUniforms = null;
-            this.asteroidField = null;
         }
     }
 
@@ -133,7 +121,6 @@ export class NeutronStar implements CelestialBodyBase<"neutronStar">, Cullable, 
     public dispose(ringsLutPool: ItemPool<RingsProceduralPatternLut>): void {
         this.mesh.dispose();
         this.material.dispose();
-        this.asteroidField?.dispose();
         this.ringsUniforms?.dispose(ringsLutPool);
     }
 }

@@ -33,7 +33,10 @@ import type { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { wrapVector3 } from "@/frontend/helpers/algebra";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+import type { WarpInfluence } from "@/frontend/spaceship/components/warpInfluence";
 import { SystemTarget } from "@/frontend/universe/systemTarget";
+
+import type { RingVolume } from "@/utils/ringVolume";
 
 import { Settings } from "@/settings";
 
@@ -376,6 +379,25 @@ export class StarSystemController {
     }
 
     /**
+     * Collects spatial warp-influence volumes contributed by loaded system entities.
+     * @returns Warp influences in entity order.
+     */
+    public getWarpInfluences(): Array<WarpInfluence> {
+        return this.systemEntities.flatMap((entity) => this.systemEntityProcessors.warpInfluences.dispatch(entity));
+    }
+
+    /**
+     * Collects ring volumes contributed by system entities placed in the given body's frame.
+     * @param bodyId Identifier of the parent orbital body.
+     * @returns Ring volumes owned by entities attached to that body.
+     */
+    public getRingVolumesForBody(bodyId: string): Array<RingVolume> {
+        return this.systemEntities
+            .filter((entity) => entity.model.placement.type === "inFrame" && entity.model.placement.parentId === bodyId)
+            .flatMap((entity) => this.systemEntityProcessors.ringVolumes.dispatch(entity));
+    }
+
+    /**
      * Returns the celestial body nearest to the supplied world-space position.
      * @param position - World-space position of the orbital object.
      * @returns The nearest celestial body, or undefined when the system has none.
@@ -499,10 +521,6 @@ export class StarSystemController {
 
         for (const systemTarget of this.systemTargets) {
             systemTarget.updatePosition(this.referencePlaneRotation, this.referenceAnchorPosition);
-        }
-
-        for (const object of this.getCelestialBodies()) {
-            object.asteroidField?.update(cameraPosition, this.assets.objects.asteroids, deltaSeconds);
         }
 
         const entityContext: SystemEntityUpdateContext = {

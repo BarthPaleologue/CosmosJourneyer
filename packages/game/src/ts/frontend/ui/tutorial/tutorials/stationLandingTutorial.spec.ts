@@ -23,6 +23,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { ModuleAssetRegistry } from "@/frontend/assets/moduleAssetRegistry";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
+import { MissionService } from "@/frontend/missions/missionService";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
@@ -37,7 +38,9 @@ const t = createInstance().getFixedT("en-US");
 describe("StationLandingTutorial", () => {
     let universeBackend: UniverseBackend;
     let processors: SystemEntityProcessors;
+    let missions: MissionService;
     beforeEach(async () => {
+        missions = new MissionService();
         processors = new SystemEntityProcessors();
         const i18n = await I18n.New();
         universeBackend = new UniverseBackend(new SystemEntityBackend());
@@ -49,6 +52,7 @@ describe("StationLandingTutorial", () => {
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
                 i18n,
+                missions,
             ),
         );
     });

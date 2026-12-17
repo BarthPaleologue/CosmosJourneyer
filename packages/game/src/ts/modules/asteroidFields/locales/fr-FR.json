@@ -1,0 +1,5 @@
+{
+    "describeAsteroidFieldTrek": "Excursion au sein du champ d'astéroïdes de {{objectName}} dans {{systemName}} ({{distance}})",
+    "missionCompleted": "Mission réussie. Attention aux astéroïdes CMDR !",
+    "missionType": "Excursion au champ d'astéroïdes"
+}

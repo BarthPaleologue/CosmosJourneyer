@@ -46,6 +46,7 @@ import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
 import type { ITts } from "@/frontend/audio/tts";
 import { createHavokForTests } from "@/frontend/helpers/havokTest";
 import { ensureRotationQuaternion, resetRotationQuaternion } from "@/frontend/helpers/transform";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { makeSystemContentType } from "@/frontend/systemEntity/systemEntity";
 import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
@@ -123,7 +124,8 @@ async function createTestView(options?: {
     scene.enablePhysics(Vector3.Zero(), new HavokPlugin(true, havok));
     const physicsEngine = getPhysicsEngineV2(scene);
     const universeBackend = new UniverseBackend(new SystemEntityBackend());
-    const player = Player.Default(universeBackend);
+    const missions = new MissionService();
+    const player = Player.Default(universeBackend, missions);
     const i18n = createInstance();
     await i18n.init({ lng: "en-US", resources: {} });
     const t = i18n.getFixedT("en-US");
@@ -145,6 +147,7 @@ async function createTestView(options?: {
         physicsEngine,
         new EncyclopaediaGalacticaLocal(universeBackend),
         universeBackend,
+        missions,
         entityLoader,
         entityProcessors,
         soundPlayer,
@@ -304,7 +307,7 @@ describe("player replacement", () => {
             await view.resetPlayer(player);
             const currentUuid = player.uuid;
             const oldShip = view.getSpaceshipControls().getSpaceship();
-            const nextPlayer = Player.Default(universeBackend);
+            const nextPlayer = Player.Default(universeBackend, new MissionService());
             const nextSave = [...nextPlayer.serializedSpaceships];
 
             initializeSound.mockImplementationOnce(async () => {
@@ -365,7 +368,7 @@ it("releases the old ship's lights on replacement and lights the new ship", asyn
         });
     }
 
-    await view.resetPlayer(Player.Default(universeBackend));
+    await view.resetPlayer(Player.Default(universeBackend, new MissionService()));
 
     expect(wasEnabledAtDisposal.mock.calls).toEqual(originalLights.map(() => [false]));
     const newShipLights = view.getSpaceshipControls().getSpaceship().getLights();

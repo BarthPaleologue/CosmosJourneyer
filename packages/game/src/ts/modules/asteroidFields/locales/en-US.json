@@ -1,0 +1,5 @@
+{
+    "describeAsteroidFieldTrek": "Trek in the asteroid field of {{objectName}} in {{systemName}} ({{distance}})",
+    "missionCompleted": "Mission completed. Careful with the asteroids CMDR!",
+    "missionType": "Asteroid field trek"
+}

@@ -40,8 +40,6 @@ export class BlackHole implements CelestialBodyBase<"blackHole"> {
 
     readonly ringsUniforms = null;
 
-    readonly asteroidField = null;
-
     readonly blackHoleUniforms: BlackHoleUniforms;
 
     readonly accretionDisk: AccretionDisk | null;

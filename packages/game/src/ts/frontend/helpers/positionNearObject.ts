@@ -23,10 +23,11 @@ import { radians } from "@cosmos-journeyer/physics";
 
 import type { Controls } from "@/frontend/controls";
 import { lookAt, roll, rotateAround, setRotationQuaternion } from "@/frontend/helpers/transform";
-import type { CanHaveRings } from "@/frontend/universe/architecture/canHaveRings";
 import type { HasBoundingSphere } from "@/frontend/universe/architecture/hasBoundingSphere";
 import type { Transformable } from "@/frontend/universe/architecture/transformable";
 import type { StarSystemController } from "@/frontend/universe/starSystemController";
+
+import type { RingVolume } from "@/utils/ringVolume";
 
 /**
  * @param objectPosition - Absolute position from which distances are measured.
@@ -198,32 +199,25 @@ export function positionNearObjectWithStarVisible(
 }
 
 /**
- * Chooses a position along a planet’s asteroid ring on the side perpendicular to its nearest star.
- * @param body - Ring-bearing body to approach.
+ * Chooses a position along a ring volume on the side perpendicular to its nearest star.
+ * @param ring - Ring volume contributed by a system entity.
  * @param starSystem - Current rendered star system.
  * @param t - Fraction between the inner and outer ring radii.
  * @returns A world-space position above the asteroid ring.
  */
 export function positionNearObjectAsteroidField(
-    body: Transformable & CanHaveRings & HasBoundingSphere,
+    ring: RingVolume,
     starSystem: StarSystemController,
     t: number,
 ): Vector3 {
-    const asteroidField = body.asteroidField;
-    if (asteroidField === null) {
-        throw new Error("The body does not have an asteroid field");
-    }
+    const bodyPosition = ring.center;
 
-    const bodyPosition = body.getTransform().getAbsolutePosition();
-
-    const distanceToPlanet = Lerp(asteroidField.innerRadius, asteroidField.outerRadius, t);
+    const distanceToPlanet = Lerp(ring.innerRadius, ring.outerRadius, t);
 
     const nearestStar = nearestObject(bodyPosition, starSystem.getStellarObjects());
     const dirToStar = bodyPosition.subtract(nearestStar.getTransform().getAbsolutePosition()).normalize();
-    const upDirection = body.getTransform().up;
+    const upDirection = ring.normal;
     const lateralDirection = Vector3.Cross(dirToStar, upDirection).normalize();
 
-    return bodyPosition
-        .add(lateralDirection.scale(distanceToPlanet))
-        .add(upDirection.scale(asteroidField.patchThickness));
+    return bodyPosition.add(lateralDirection.scale(distanceToPlanet)).add(upDirection.scale(ring.halfThickness * 2));
 }

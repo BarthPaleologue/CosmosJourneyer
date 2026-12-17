@@ -33,6 +33,7 @@ import { ModuleAssets } from "@/frontend/assets/moduleAssets";
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
 import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
+import { MissionService } from "@/frontend/missions/missionService";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
 import { TargetType } from "@/frontend/targeting/target";
@@ -102,6 +103,8 @@ describe("space telescope module in Vesta", () => {
                 registerAuthored: vi.fn(),
                 registerProcedural,
                 registerUpdate,
+                registerWarpInfluence: vi.fn(),
+                registerRingVolume: vi.fn(),
                 registerSpatialGeometry: (type, getGeometry) => {
                     processors.spatialGeometry.register(type, getGeometry);
                 },
@@ -117,6 +120,7 @@ describe("space telescope module in Vesta", () => {
                 },
             },
             landingPad: { systemEntities: { register: vi.fn() } },
+            missions: new MissionService(),
             music: { systemEntities: { register: vi.fn() } },
             rendering: {
                 lighting: { systemEntities: { registerRegion: vi.fn() } },

@@ -15,7 +15,7 @@ import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { Star } from "@/frontend/universe/stellarObjects/star/star";
 import type { SpaceObject } from "@/frontend/universe/systemObject";
 
-import { canEngageWarpDrive } from "./warpDriveUtils";
+import { canClearNearestObject, canEngageWarpDriveThroughInfluences, predictWarpPath } from "./warpDriveUtils";
 
 /**
  * Builds the texture bundle a ringed star needs, leaving the groups the star never reads unimplemented.
@@ -82,7 +82,10 @@ describe("warp clearance near entity geometry", () => {
             },
         };
         try {
-            expect(canEngageWarpDrive(ship, null, metersPerSecond(speed), object)).toBe(allowed);
+            const path = predictWarpPath(ship, metersPerSecond(speed));
+            expect(canClearNearestObject(path, null, object) && canEngageWarpDriveThroughInfluences(path, [])).toBe(
+                allowed,
+            );
         } finally {
             scene.dispose();
             engine.dispose();
@@ -113,10 +116,75 @@ describe("warp clearance near entity geometry", () => {
             object: planet,
         };
         try {
-            expect(canEngageWarpDrive(ship, null, metersPerSecond(speed), object)).toBe(allowed);
+            const ringInfluence = {
+                type: "ring" as const,
+                volume: {
+                    center: planet.getTransform().getAbsolutePosition().clone(),
+                    normal: Vector3.Up(),
+                    innerRadius: meters(200),
+                    outerRadius: meters(300),
+                    halfThickness: meters(1000),
+                },
+            };
+            const path = predictWarpPath(ship, metersPerSecond(speed));
+            expect(
+                canClearNearestObject(path, null, object) && canEngageWarpDriveThroughInfluences(path, [ringInfluence]),
+            ).toBe(allowed);
         } finally {
             scene.dispose();
             engine.dispose();
         }
     });
+    it("does not restrict warp without a contributed ring influence", () => {
+        const engine = new NullEngine();
+        const scene = new Scene(engine);
+        const ship = new TransformNode("ship", scene);
+        ship.position.set(250, 0, 0);
+        ship.computeWorldMatrix(true);
+        const planet = new Star(
+            {
+                ...getSunModel(),
+                radius: meters(100),
+                rings: { type: "textured", textureId: "saturn", innerRadius: meters(200), outerRadius: meters(300) },
+            } satisfies StarModel,
+            createStarTextures(scene),
+            scene,
+        );
+        const object: SpaceObject = { kind: "orbitalObject", object: planet };
+        try {
+            const path = predictWarpPath(ship, metersPerSecond(0));
+            expect(canClearNearestObject(path, null, object) && canEngageWarpDriveThroughInfluences(path, [])).toBe(
+                true,
+            );
+        } finally {
+            scene.dispose();
+            engine.dispose();
+        }
+    });
+    it.each([
+        { position: -200, yaw: 0, speed: 400, allowed: false },
+        { position: -200, yaw: Math.PI, speed: 400, allowed: true },
+        { position: -50, yaw: Math.PI, speed: 0, allowed: false },
+    ])(
+        "applies solid influence clearance at z=$position with yaw=$yaw and speed=$speed allows warp=$allowed",
+        ({ position, yaw, speed, allowed }) => {
+            const engine = new NullEngine();
+            const scene = new Scene(engine);
+            const ship = new TransformNode("ship", scene);
+            ship.position.z = position;
+            Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, ensureRotationQuaternion(ship));
+            ship.computeWorldMatrix(true);
+            const solidInfluence = {
+                type: "solid" as const,
+                volume: { center: Vector3.Zero(), radius: meters(100) },
+            };
+            try {
+                const path = predictWarpPath(ship, metersPerSecond(speed));
+                expect(canEngageWarpDriveThroughInfluences(path, [solidInfluence])).toBe(allowed);
+            } finally {
+                scene.dispose();
+                engine.dispose();
+            }
+        },
+    );
 });

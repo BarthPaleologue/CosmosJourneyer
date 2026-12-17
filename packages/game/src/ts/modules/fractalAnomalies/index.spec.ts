@@ -18,6 +18,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 import { ModuleAssetRegistry } from "@/frontend/assets/moduleAssetRegistry";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
 import { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { MissionService } from "@/frontend/missions/missionService";
 import { DiscoveryScanner, isScannerInRange } from "@/frontend/spaceship/components/discoveryScanner";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import type { SystemEntity } from "@/frontend/systemEntity/systemEntity";
@@ -58,6 +59,7 @@ describe("fractal anomaly module", () => {
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
                 await I18n.New(),
+                new MissionService(),
             ),
         );
     });

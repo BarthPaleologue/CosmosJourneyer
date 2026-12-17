@@ -15,18 +15,76 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { assertUnreachable } from "@cosmos-journeyer/typescript";
-import type { DeepReadonly } from "@cosmos-journeyer/typescript";
+import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
 
-import { MissionType } from "@/backend/missions/missionSerialized";
-import type { MissionSerialized } from "@/backend/missions/missionSerialized";
+import type { MissionSerialized, MissionType } from "@/backend/missions/missionSerialized";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { MissionContext } from "./missionContext";
-import { deserializeMissionNode } from "./nodes/deserializeNode";
 import type { MissionNode } from "./nodes/missionNode";
+import type { MissionNodeUnavailableReason } from "./nodes/missionNodeRegistry";
+
+/**
+ * Resolves localized presentation metadata for mission categories.
+ */
+export interface MissionTypePresentationLookup {
+    /**
+     * @param type Registered mission category identifier.
+     * @param t Translation function for player-facing text.
+     * @returns Localized category label, or a safe fallback for unavailable categories.
+     */
+    getMissionTypeString(type: MissionType, t: TFunction): string;
+}
+
+export type MissionDeserializationResult =
+    | {
+          readonly type: "available";
+          readonly mission: Mission;
+      }
+    | {
+          readonly type: "unavailable";
+          readonly reason: MissionNodeUnavailableReason;
+          readonly discriminator: string;
+          readonly detail: string;
+      };
+
+/** Mission history consulted by mission generation for duplicate filtering. */
+export type MissionHistory = {
+    readonly currentMissions: ReadonlyArray<Mission>;
+    readonly completedMissions: ReadonlyArray<Mission>;
+};
+
+/** Consumer contract for mission reconstruction and category presentation. */
+export interface MissionRestorationService extends MissionTypePresentationLookup {
+    /**
+     * @param serialized Saved mission data.
+     * @param universeBackend Universe lookup for node targets.
+     * @returns Either an executable mission or the unavailable reason preserving its saved payload.
+     */
+    deserializeMission(
+        serialized: DeepReadonly<MissionSerialized>,
+        universeBackend: UniverseBackend,
+    ): MissionDeserializationResult;
+}
+
+/** Consumer contract for station mission board generation and category presentation. */
+export interface MissionBoardService extends MissionTypePresentationLookup {
+    /**
+     * @param stationId Station offering the missions.
+     * @param universeBackend Universe lookup for target objects.
+     * @param player Player whose accepted and completed missions are excluded.
+     * @param timestampMillis Timestamp in milliseconds used to select the hourly set.
+     * @returns Available missions, or an error when the station system cannot be resolved.
+     */
+    generateMissions(
+        stationId: DeepReadonly<UniverseObjectId>,
+        universeBackend: UniverseBackend,
+        player: MissionHistory,
+        timestampMillis: number,
+    ): Result<ReadonlyArray<Mission>, Error>;
+}
 
 /**
  * Mission with a task tree, reward, issuing station, and display category.
@@ -100,19 +158,11 @@ export class Mission {
 
     /**
      * @param t - Translation function for player-facing text.
-     * @returns The localized mission category.
+     * @param missionTypes - Presentation metadata lookup owned by the mission service.
+     * @returns The localized mission category, or a safe fallback when the category is unavailable.
      */
-    getTypeString(t: TFunction): string {
-        switch (this.missionType) {
-            case MissionType.SIGHT_SEEING_FLY_BY:
-                return t("missions:sightseeing:flyBy");
-            case MissionType.SIGHT_SEEING_TERMINATOR_LANDING:
-                return t("missions:sightseeing:terminatorLanding");
-            case MissionType.SIGHT_SEEING_ASTEROID_FIELD:
-                return t("missions:sightseeing:asteroidFieldTrek");
-            default:
-                return assertUnreachable(this.missionType);
-        }
+    getTypeString(t: TFunction, missionTypes: MissionTypePresentationLookup): string {
+        return missionTypes.getMissionTypeString(this.missionType, t);
     }
 
     /**
@@ -153,28 +203,5 @@ export class Mission {
             return;
         }
         this.tree.updateState(context);
-    }
-
-    static Deserialize(
-        missionSerialized: DeepReadonly<MissionSerialized>,
-        universeBackend: UniverseBackend,
-    ): Mission | null {
-        try {
-            const missionTree = deserializeMissionNode(missionSerialized.tree, universeBackend);
-            if (missionTree === null) {
-                return null;
-            }
-
-            return new Mission(
-                missionTree,
-                missionSerialized.reward,
-                missionSerialized.missionGiver,
-                missionSerialized.type,
-            );
-        } catch (error) {
-            // Handle invalid mission data gracefully
-            console.warn("Failed to deserialize mission:", error);
-            return null;
-        }
     }
 }
