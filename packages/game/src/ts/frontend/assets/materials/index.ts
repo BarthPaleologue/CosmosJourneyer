@@ -68,7 +68,7 @@ export function initMaterials(textures: Textures, scene: Scene): Materials {
     tankMaterial.albedoColor.copyFromFloats(0.2, 0.2, 0.2);
     tankMaterial.metallic = 1;
     tankMaterial.roughness = 0.4;
-    tankMaterial.usePhysicalLightFalloff = false;
+    tankMaterial.useGLTFLightFalloff = true;
 
     const tireMaterial = new TireMaterial(textures.materials.tire, scene);
 

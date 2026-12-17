@@ -98,7 +98,7 @@ export class LandingPad implements ILandingPad {
             decalMaterial.albedoTexture = options.centerDecalTexture;
             decalMaterial.metallic = 0;
             decalMaterial.roughness = 0.2;
-            decalMaterial.usePhysicalLightFalloff = false;
+            decalMaterial.useGLTFLightFalloff = true;
             decalMaterial.zOffset = -2;
             decalMaterial.transparencyMode = Material.MATERIAL_ALPHATEST;
 
