@@ -8,7 +8,9 @@
             "@styles/*": ["./src/styles/*"]
         },
         "lib": ["ES2025", "DOM", "WebWorker"],
-        "types": ["vite/client", "vite-plugin-glsl/ext"]
+        "types": ["vite/client", "vite-plugin-glsl/ext"],
+        "allowArbitraryExtensions": true,
+        "allowImportingTsExtensions": true
     },
     "include": ["src/**/*.ts", "tests/**/*.ts", "vite.config.ts", "playwright.config.ts"]
 }

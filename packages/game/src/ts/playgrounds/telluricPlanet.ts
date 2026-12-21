@@ -33,7 +33,7 @@ import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialB
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { TelluricPlanet } from "@/frontend/universe/planets/telluricPlanet/telluricPlanet";
 import { ScatteringSystem } from "@/frontend/universe/planets/telluricPlanet/terrain/chunks/scatteringSystem";
-import { TerrainSystemCpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemCpu";
+import { TerrainSystemGpu } from "@/frontend/universe/planets/telluricPlanet/terrain/system/terrainSystemGpu";
 
 import { addToWindow } from "@/utils/addToWindow";
 import { getRgbFromTemperature } from "@/utils/specrend";
@@ -57,7 +57,7 @@ export async function createTelluricPlanetScene(
 
     await enablePhysics(scene, { gravity: Vector3.Zero() });
 
-    const terrainSystemResult = await TerrainSystemCpu.New(Settings.VERTEX_RESOLUTION);
+    const terrainSystemResult = TerrainSystemGpu.New(engine, Settings.VERTEX_RESOLUTION);
     if (!terrainSystemResult.success) {
         throw terrainSystemResult.error;
     }

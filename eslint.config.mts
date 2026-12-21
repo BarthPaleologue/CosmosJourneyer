@@ -15,6 +15,9 @@ const projectConfigs = [
     "./packages/gaia-explorer/tsconfig.json",
     "./packages/physics/tsconfig.json",
     "./packages/random/tsconfig.json",
+    "./packages/slang-compiler/tsconfig.json",
+    "./packages/slang-typegen/tsconfig.json",
+    "./packages/slang-vite-loader/tsconfig.json",
     "./packages/typescript/tsconfig.json",
     "./packages/universe-generation/tsconfig.json",
     "./packages/universe-model/tsconfig.json",
@@ -221,6 +224,10 @@ const pureLibraryRules = {
 
 export default defineConfig([
     globalIgnores([
+        "packages/game/src/ts/utils/TWGSL/**",
+        // Generated shader contracts and the unmodified upstream Emscripten runtime.
+        "**/*.d.slang.ts",
+        "packages/slang-compiler/vendor/**",
         "packages/game/rspack.config.js",
         "tsconfig.json",
         "packages/desktop-electron/dist",

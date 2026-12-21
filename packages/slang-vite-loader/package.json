@@ -1,0 +1,31 @@
+{
+    "name": "slang-vite-loader",
+    "version": "0.1.0",
+    "private": true,
+    "license": "MIT",
+    "type": "module",
+    "exports": "./src/index.ts",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test:unit": "vitest run",
+        "lint": "eslint .",
+        "format": "oxfmt . --write",
+        "format:check": "oxfmt . --check"
+    },
+    "dependencies": {
+        "slang-compiler": "workspace:*",
+        "slang-typegen": "workspace:*"
+    },
+    "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+        "vitest": "catalog:"
+    },
+    "peerDependencies": {
+        "vite": "^8.0.0"
+    },
+    "engines": {
+        "node": ">=24.15.0"
+    }
+}

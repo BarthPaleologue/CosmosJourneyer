@@ -34,6 +34,14 @@ Pull request are tested against the linter and the unit tests, make sure you run
 
 Code that does not pass the linter or the unit tests will not be merged, but I will help you fix it don't worry.
 
+## Slang shaders
+
+The game's Vite loader builds Slang shaders and updates their TypeScript interfaces automatically. When changing a shader interface, include its generated `.d.slang.ts` sidecar in the same commit.
+
+Run `pnpm --filter @cosmos-journeyer/game shaders:typegen` to update the declarations independently of Vite. CI checks the committed files with `shaders:typegen:check`. The game's `typecheck:watch` script watches shader interfaces and TypeScript together.
+
+See [slang-compiler](packages/slang-compiler/README.md), [slang-typegen](packages/slang-typegen/README.md) and [slang-vite-loader](packages/slang-vite-loader/README.md).
+
 ## AI Policy
 
 Cosmos Journeyer is a game about what it means to be a small human being confronted to the existential questions raised by space exploration.

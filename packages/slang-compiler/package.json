@@ -1,0 +1,26 @@
+{
+    "name": "slang-compiler",
+    "version": "0.1.0",
+    "private": true,
+    "license": "MIT",
+    "type": "module",
+    "exports": "./src/index.ts",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test:unit": "vitest run",
+        "lint": "eslint .",
+        "format": "oxfmt . --write",
+        "format:check": "oxfmt . --check"
+    },
+    "dependencies": {
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    },
+    "engines": {
+        "node": ">=24.15.0"
+    }
+}

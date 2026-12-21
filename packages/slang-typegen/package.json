@@ -1,0 +1,30 @@
+{
+    "name": "slang-typegen",
+    "version": "0.1.0",
+    "private": true,
+    "license": "MIT",
+    "bin": {
+        "slang-typegen": "./src/cli.ts"
+    },
+    "type": "module",
+    "exports": "./src/index.ts",
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test:unit": "vitest run",
+        "lint": "eslint .",
+        "format": "oxfmt . --write",
+        "format:check": "oxfmt . --check"
+    },
+    "dependencies": {
+        "slang-compiler": "workspace:*",
+        "zod": "catalog:"
+    },
+    "devDependencies": {
+        "@types/node": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:"
+    },
+    "engines": {
+        "node": ">=24.15.0"
+    }
+}
