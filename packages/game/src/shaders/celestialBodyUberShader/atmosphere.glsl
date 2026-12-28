@@ -22,28 +22,22 @@
 
 vec3 celestialBodyUberShaderAtmosphereDensityAtPoint(vec3 densitySamplePoint) {
     float heightAboveSurface = length(densitySamplePoint - object_position) - object_radius;
-
-    vec3 density = vec3(exp(-heightAboveSurface / vec2(atmosphere_rayleighHeight, atmosphere_mieHeight)), 0.0);
-
-    float denom = (atmosphere_ozoneHeight - heightAboveSurface) / atmosphere_ozoneFalloff;
-    density.z = (1.0 / (denom * denom + 1.0)) * density.x;
-
-    return density;
+    return atmosphereDensityAtAltitude(max(0.0, heightAboveSurface));
 }
 
-vec3 celestialBodyUberShaderAtmosphereOpticalDepth(vec3 rayOrigin, vec3 rayDir, float rayLength) {
+vec3 celestialBodyUberShaderAtmosphereIntegrateDensity(vec3 rayOrigin, vec3 rayDir, float rayLength) {
     float stepSize = rayLength / (float(ATMOSPHERE_OPTICAL_DEPTH_POINTS) - 1.0);
 
     vec3 densitySamplePoint = rayOrigin;
-    vec3 accumulatedOpticalDepth = vec3(0.0);
+    vec3 integratedDensity = vec3(0.0);
 
     for (int i = 0; i < ATMOSPHERE_OPTICAL_DEPTH_POINTS; i++) {
         vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(densitySamplePoint);
-        accumulatedOpticalDepth += localDensity * stepSize;
+        integratedDensity += localDensity * stepSize;
         densitySamplePoint += rayDir * stepSize;
     }
 
-    return accumulatedOpticalDepth;
+    return integratedDensity;
 }
 
 bool atmosphereStellarRayHitsGround(float radius, float radialProjection) {
@@ -62,13 +56,13 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
 
     vec3 inScatteredRayleigh = vec3(0.0);
     vec3 inScatteredMie = vec3(0.0);
-    vec3 totalOpticalDepth = vec3(0.0);
+    vec3 totalIntegratedDensity = vec3(0.0);
 
     for (int i = 0; i < ATMOSPHERE_POINTS_FROM_CAMERA; i++) {
         float viewRayLengthInAtm = stepSize * float(i);
         vec3 samplePoint = rayOrigin + rayDir * viewRayLengthInAtm;
         vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(samplePoint);
-        totalOpticalDepth += localDensity * stepSize;
+        totalIntegratedDensity += localDensity * stepSize;
 
         vec3 pointFromPlanetCenter = samplePoint - object_position;
         float radius = length(pointFromPlanetCenter);
@@ -82,15 +76,11 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
             sunRayLengthInAtm = t1;
         }
 
-        vec3 sunRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, starDir, sunRayLengthInAtm);
+        vec3 sunRayIntegratedDensity = celestialBodyUberShaderAtmosphereIntegrateDensity(samplePoint, starDir, sunRayLengthInAtm);
 
-        vec3 viewRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, -rayDir, viewRayLengthInAtm);
+        vec3 viewRayIntegratedDensity = celestialBodyUberShaderAtmosphereIntegrateDensity(samplePoint, -rayDir, viewRayLengthInAtm);
 
-        vec3 transmittance = exp(
-            -atmosphere_rayleighCoeffs * (sunRayOpticalDepth.x + viewRayOpticalDepth.x)
-            - atmosphere_mieCoeffs * (sunRayOpticalDepth.y + viewRayOpticalDepth.y)
-            - atmosphere_ozoneCoeffs * (sunRayOpticalDepth.z + viewRayOpticalDepth.z)
-        );
+        vec3 transmittance = atmosphereTransmittanceFromIntegratedDensity(sunRayIntegratedDensity + viewRayIntegratedDensity);
 
         inScatteredRayleigh += localDensity.x * transmittance * stepSize;
         inScatteredMie += localDensity.y * transmittance * stepSize;
@@ -109,13 +99,9 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
     inScatteredRayleigh *= phaseRayleigh * atmosphere_rayleighCoeffs;
     inScatteredMie *= phaseMie * atmosphere_mieCoeffs;
 
-    vec3 opacity = exp(
-        -(atmosphere_mieCoeffs * totalOpticalDepth.y
-            + atmosphere_rayleighCoeffs * totalOpticalDepth.x
-            + atmosphere_ozoneCoeffs * totalOpticalDepth.z)
-    );
+    vec3 segmentTransmittance = atmosphereTransmittanceFromIntegratedDensity(totalIntegratedDensity);
 
-    return (inScatteredRayleigh + inScatteredMie) * atmosphere_sunIntensity + originalColor * opacity;
+    return (inScatteredRayleigh + inScatteredMie) * atmosphere_sunIntensity + originalColor * segmentTransmittance;
 }
 
 bool celestialBodyUberShaderAtmosphereInterval(
