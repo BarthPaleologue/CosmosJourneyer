@@ -46,6 +46,11 @@ vec3 celestialBodyUberShaderAtmosphereOpticalDepth(vec3 rayOrigin, vec3 rayDir, 
     return accumulatedOpticalDepth;
 }
 
+bool atmosphereStellarRayHitsGround(float radius, float radialProjection) {
+    float horizonDistanceSquared = (radius - object_radius) * (radius + object_radius);
+    return radialProjection < 0.0 && radialProjection * radialProjection >= horizonDistanceSquared;
+}
+
 vec3 celestialBodyUberShaderAtmosphereCalculateLight(
     vec3 rayOrigin,
     vec3 starDir,
@@ -53,7 +58,6 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
     float rayLength,
     vec3 originalColor
 ) {
-    vec3 samplePoint = rayOrigin;
     float stepSize = rayLength / (float(ATMOSPHERE_POINTS_FROM_CAMERA) - 1.0);
 
     vec3 inScatteredRayleigh = vec3(0.0);
@@ -61,7 +65,18 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
     vec3 totalOpticalDepth = vec3(0.0);
 
     for (int i = 0; i < ATMOSPHERE_POINTS_FROM_CAMERA; i++) {
-        float sunRayLengthInAtm = atmosphere_radius - length(samplePoint - object_position);
+        float viewRayLengthInAtm = stepSize * float(i);
+        vec3 samplePoint = rayOrigin + rayDir * viewRayLengthInAtm;
+        vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(samplePoint);
+        totalOpticalDepth += localDensity * stepSize;
+
+        vec3 pointFromPlanetCenter = samplePoint - object_position;
+        float radius = length(pointFromPlanetCenter);
+        if (atmosphereStellarRayHitsGround(radius, dot(pointFromPlanetCenter, starDir))) {
+            continue;
+        }
+
+        float sunRayLengthInAtm = atmosphere_radius - radius;
         float t0, t1;
         if (rayIntersectSphere(samplePoint, starDir, object_position, atmosphere_radius, t0, t1)) {
             sunRayLengthInAtm = t1;
@@ -69,7 +84,6 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
 
         vec3 sunRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, starDir, sunRayLengthInAtm);
 
-        float viewRayLengthInAtm = stepSize * float(i);
         vec3 viewRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, -rayDir, viewRayLengthInAtm);
 
         vec3 transmittance = exp(
@@ -78,13 +92,8 @@ vec3 celestialBodyUberShaderAtmosphereCalculateLight(
             - atmosphere_ozoneCoeffs * (sunRayOpticalDepth.z + viewRayOpticalDepth.z)
         );
 
-        vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(samplePoint);
-        totalOpticalDepth += localDensity * stepSize;
-
         inScatteredRayleigh += localDensity.x * transmittance * stepSize;
         inScatteredMie += localDensity.y * transmittance * stepSize;
-
-        samplePoint += rayDir * stepSize;
     }
 
     float costheta = dot(rayDir, starDir);
