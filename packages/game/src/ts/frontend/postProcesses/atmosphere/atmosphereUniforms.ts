@@ -52,7 +52,7 @@ export class AtmosphereUniforms {
     constructor(planetBoundingRadius: number, atmosphereThickness: number) {
         this.atmosphereRadius = meters(planetBoundingRadius + atmosphereThickness);
         this.optics = createDefaultAtmosphereOptics(atmosphereThickness);
-        this.lightIntensity = 15;
+        this.lightIntensity = 10;
     }
 
     /**
