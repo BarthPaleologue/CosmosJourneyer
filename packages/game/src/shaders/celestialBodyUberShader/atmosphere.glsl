@@ -16,23 +16,12 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #define ATMOSPHERE_POINTS_FROM_CAMERA 12
-#define ATMOSPHERE_OPTICAL_DEPTH_POINTS 12
 
-#include "../utils/atmosphere.glsl";
+#include "../utils/atmosphereTransmittance.glsl";
 
-vec3 celestialBodyUberShaderAtmosphereIntegrateDensity(vec3 rayOrigin, vec3 rayDir, float rayLength) {
-    float stepSize = rayLength / (float(ATMOSPHERE_OPTICAL_DEPTH_POINTS) - 1.0);
-    vec3 densitySamplePoint = rayOrigin;
-    vec3 integratedDensity = vec3(0.0);
-
-    for (int i = 0; i < ATMOSPHERE_OPTICAL_DEPTH_POINTS; i++) {
-        float altitude = max(0.0, length(densitySamplePoint) - object_radius);
-        integratedDensity += atmosphereDensityAtAltitude(altitude) * stepSize;
-        densitySamplePoint += rayDir * stepSize;
-    }
-
-    return integratedDensity;
-}
+uniform highp sampler2D atmosphere_transmittanceLut;
+uniform float atmosphere_mieAsymmetry;
+uniform float atmosphere_sunIntensity;
 
 bool atmosphereStellarRayHitsGround(float radius, float radialProjection) {
     float horizonDistanceSquared = (radius - object_radius) * (radius + object_radius);
@@ -40,17 +29,17 @@ bool atmosphereStellarRayHitsGround(float radius, float radialProjection) {
 }
 
 vec3 celestialBodyUberShaderAtmosphereStellarTransmittance(vec3 samplePoint, float radius, vec3 starDir) {
-    if (atmosphereStellarRayHitsGround(radius, dot(samplePoint, starDir))) {
+    float radialProjection = dot(samplePoint, starDir);
+    if (atmosphereStellarRayHitsGround(radius, radialProjection)) {
         return vec3(0.0);
     }
 
-    float entry, exit;
-    if (!rayIntersectSphere(samplePoint, starDir, vec3(0.0), atmosphere_radius, entry, exit)) {
-        return vec3(1.0);
-    }
-    return atmosphereTransmittanceFromIntegratedDensity(
-        celestialBodyUberShaderAtmosphereIntegrateDensity(samplePoint, starDir, exit)
-    );
+    float zenithCosine = clamp(radialProjection / radius, -1.0, 1.0);
+    float shellRadius = clamp(radius, object_radius, atmosphere_radius);
+    vec2 coordinates = atmosphereTransmittanceCoordinates(object_radius, shellRadius, zenithCosine);
+    vec2 resolution = vec2(textureSize(atmosphere_transmittanceLut, 0));
+    vec2 uv = (coordinates * (resolution - 1.0) + 0.5) / resolution;
+    return texture2D(atmosphere_transmittanceLut, uv).rgb;
 }
 
 bool celestialBodyUberShaderAtmosphereInterval(

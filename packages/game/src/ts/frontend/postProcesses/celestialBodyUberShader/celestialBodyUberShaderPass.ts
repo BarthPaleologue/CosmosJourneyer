@@ -19,15 +19,17 @@ import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Constants } from "@babylonjs/core/Engines/constants";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { Effect } from "@babylonjs/core/Materials/effect";
+import { EffectWrapper } from "@babylonjs/core/Materials/effectRenderer";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess";
 import type { Scene } from "@babylonjs/core/scene";
-import { seconds } from "@cosmos-journeyer/physics";
+import { meters, seconds } from "@cosmos-journeyer/physics";
 import type { Seconds } from "@cosmos-journeyer/physics";
 
 import type { DepthRendererManager } from "@/frontend/helpers/depthRendererManager";
+import { AtmosphereTransmittanceLut } from "@/frontend/postProcesses/atmosphere/atmosphereTransmittanceLut";
 import type { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import { CloudsSamplerNames, CloudsUniformNames } from "@/frontend/postProcesses/clouds/cloudsUniforms";
 import type { CloudsUniforms } from "@/frontend/postProcesses/clouds/cloudsUniforms";
@@ -61,6 +63,8 @@ const MatterJetsUniformNames = {
     INVERSE_ROTATION: "inverse_rotation",
     DIPOLE_TILT: "dipole_tilt",
 } as const;
+
+const AtmosphereTransmittanceSampler = "atmosphere_transmittanceLut";
 
 export type CelestialBodyUberShaderFeatures = {
     readonly matterJets: MatterJetsSettings | null;
@@ -125,9 +129,10 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
             defines.push("#define HAS_MATTER_JETS");
         }
 
-        if (enabledFeatures.atmosphere !== null) {
-            uniforms.push(...enabledFeatures.atmosphere.getUniformNames());
-            defines.push("#define HAS_ATMOSPHERE");
+        const atmosphere = enabledFeatures.atmosphere;
+        if (atmosphere !== null) {
+            uniforms.push(...atmosphere.getUniformNames());
+            samplers.push(AtmosphereTransmittanceSampler);
         }
 
         if (enabledFeatures.clouds !== null) {
@@ -152,21 +157,60 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
             defines.push("#define HAS_RINGS");
         }
 
+        const name = `${bodyTransform.name}CelestialBodyUberShaderPass`;
+        const engine = scene.getEngine();
+        const atmosphereDefines = [...defines, "#define HAS_ATMOSPHERE"].join("\n");
         this.postProcess = new PostProcess(
-            `${bodyTransform.name}CelestialBodyUberShaderPass`,
+            name,
             shaderName,
             uniforms,
             samplers,
             1,
             null,
             Texture.BILINEAR_SAMPLINGMODE,
-            scene.getEngine(),
+            engine,
             false,
             defines.join("\n"),
             Constants.TEXTURETYPE_HALF_FLOAT,
         );
 
         this.features = enabledFeatures;
+
+        let atmosphereTexture: Texture | null = null;
+        if (atmosphere !== null) {
+            const lut = new AtmosphereTransmittanceLut(scene, atmosphere, meters(body.boundingRadius));
+            let pendingAtmosphereEffect: EffectWrapper | null = new EffectWrapper({
+                name,
+                engine,
+                fragmentShader: shaderName,
+                useShaderStore: true,
+                useAsPostProcess: true,
+                uniforms,
+                samplers,
+                defines: atmosphereDefines,
+            });
+
+            const activation = this.postProcess.onActivateObservable.add(() => {
+                const texture = lut.getGeneratedTexture();
+                if (texture === null || pendingAtmosphereEffect?.isReady() !== true) {
+                    return;
+                }
+
+                // Reuse the compiled effect from Babylon's cache before releasing the temporary wrapper.
+                this.postProcess.updateEffect(atmosphereDefines);
+                pendingAtmosphereEffect.dispose();
+                pendingAtmosphereEffect = null;
+                atmosphereTexture = texture;
+                // Defer removal so Babylon still calls the remaining activation observers this frame.
+                activation.remove(true);
+            });
+
+            this.postProcess.onDisposeObservable.addOnce(() => {
+                activation.remove();
+                pendingAtmosphereEffect?.dispose();
+                lut.dispose();
+            });
+        }
 
         this.postProcess.onActivateObservable.add((camera) => {
             this.activeCamera = camera;
@@ -186,7 +230,10 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
             setObjectUniforms(effect, bodyTransform, body.boundingRadius, floatingOriginOffset);
             effect.setFloat(UberShaderUniformNames.ELAPSED_SECONDS, this.elapsedSeconds);
 
-            enabledFeatures.atmosphere?.setUniforms(effect);
+            if (atmosphere !== null && atmosphereTexture !== null) {
+                atmosphere.setScatteringUniforms(effect);
+                effect.setTexture(AtmosphereTransmittanceSampler, atmosphereTexture);
+            }
 
             if (enabledFeatures.matterJets !== null) {
                 bodyTransform.getWorldMatrix().getRotationMatrixToRef(this.matterJetsInverseRotation);

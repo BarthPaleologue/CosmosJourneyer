@@ -16,6 +16,7 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Effect } from "@babylonjs/core/Materials/effect";
+import type { ProceduralTexture } from "@babylonjs/core/Materials/Textures/Procedurals/proceduralTexture";
 import type { Meters } from "@cosmos-journeyer/physics";
 import { meters } from "@cosmos-journeyer/physics";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
@@ -54,22 +55,39 @@ export class AtmosphereUniforms {
         this.lightIntensity = 15;
     }
 
-    setUniforms(effect: Effect): void {
-        const optics = this.optics;
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_RADIUS, this.atmosphereRadius);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_HEIGHT, optics.rayleighScaleHeight);
-        effect.setColor3(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_COEFFS, optics.rayleighScatteringCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_HEIGHT, optics.mieScaleHeight);
-        effect.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_COEFFS, optics.mieScatteringCoefficients);
-        effect.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_ABSORPTION_COEFFS, optics.mieAbsorptionCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_ASYMMETRY, optics.mieAsymmetryFactor);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HEIGHT, optics.ozoneLayerAltitude);
-        effect.setColor3(AtmosphereUniformNames.ATMOSPHERE_OZONE_COEFFS, optics.ozoneAbsorptionCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HALF_WIDTH, optics.ozoneLayerHalfWidth);
+    /**
+     * @param texture - Procedural texture that bakes stellar transmittance.
+     */
+    setTransmittanceLutUniforms(texture: ProceduralTexture): void {
+        this.setMediumUniforms(texture);
+    }
+
+    /**
+     * @param effect - Effect that integrates scattering along the camera ray.
+     */
+    setScatteringUniforms(effect: Effect): void {
+        this.setMediumUniforms(effect);
+        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_ASYMMETRY, this.optics.mieAsymmetryFactor);
         effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_SUN_INTENSITY, this.lightIntensity);
     }
 
     getUniformNames(): Array<string> {
         return Object.values(AtmosphereUniformNames);
+    }
+
+    /**
+     * @param target - Shader receiving the shared optical medium.
+     */
+    private setMediumUniforms(target: Effect | ProceduralTexture): void {
+        const optics = this.optics;
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_RADIUS, this.atmosphereRadius);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_HEIGHT, optics.rayleighScaleHeight);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_COEFFS, optics.rayleighScatteringCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_HEIGHT, optics.mieScaleHeight);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_COEFFS, optics.mieScatteringCoefficients);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_ABSORPTION_COEFFS, optics.mieAbsorptionCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HEIGHT, optics.ozoneLayerAltitude);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_OZONE_COEFFS, optics.ozoneAbsorptionCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HALF_WIDTH, optics.ozoneLayerHalfWidth);
     }
 }

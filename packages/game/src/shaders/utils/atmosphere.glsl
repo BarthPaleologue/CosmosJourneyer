@@ -26,13 +26,10 @@ uniform vec3 atmosphere_rayleighCoeffs; // rayleigh scattering coefficients (1/m
 uniform float atmosphere_mieHeight; // height falloff of mie scattering (in meters)
 uniform vec3 atmosphere_mieCoeffs; // mie scattering coefficients (1/m)
 uniform vec3 atmosphere_mieAbsorptionCoeffs; // mie absorption coefficients (1/m)
-uniform float atmosphere_mieAsymmetry; // mie scattering asymmetry (between -1 and 1)
 
 uniform float atmosphere_ozoneHeight; // altitude of the ozone layer peak in meters above the surface
 uniform vec3 atmosphere_ozoneCoeffs; // ozone absorption coefficients (1/m)
 uniform float atmosphere_ozoneHalfWidth; // half-width of the triangular ozone profile in meters
-
-uniform float atmosphere_sunIntensity; // controls atmosphere overall brightness
 
 // The channels are the relative densities of Rayleigh, Mie and ozone respectively.
 vec3 atmosphereDensityAtAltitude(float heightAboveSurface) {
