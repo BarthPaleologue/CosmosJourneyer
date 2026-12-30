@@ -15,7 +15,7 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import { DirectionalLight, MeshBuilder, Vector3 } from "@babylonjs/core";
+import { Axis, DirectionalLight, MeshBuilder, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
 
@@ -42,32 +42,46 @@ export async function createAtmosphericScatteringScene(
     scene.useRightHandedSystem = true;
     scene.clearColor.set(0, 0, 0, 1);
 
-    const scalingFactor = 6_000e3;
+    const planetRadius = 6_000e3;
+    const view = new URLSearchParams(window.location.search).get("view");
 
     const controls = new DefaultControls(scene);
 
     const camera = controls.getActiveCamera();
-    controls.speed = scalingFactor;
-    camera.maxZ *= scalingFactor;
+    controls.speed = planetRadius;
+    camera.maxZ *= planetRadius;
 
-    controls.getTransform().setAbsolutePosition(new Vector3(0, 1, -2).scaleInPlace(scalingFactor));
-    lookAt(controls.getTransform(), Vector3.Zero(), scene.useRightHandedSystem);
+    const isSurfaceView = view === "ground" || view === "sunset" || view === "flight";
+    if (isSurfaceView) {
+        const altitude = view === "flight" ? 8e3 : 20;
+        const position = new Vector3(0, 0, -planetRadius - altitude);
+        controls.getTransform().setAbsolutePosition(position);
+        lookAt(controls.getTransform(), position.add(new Vector3(1e3, 0, 0)), scene.useRightHandedSystem);
+        controls.getTransform().rotate(Axis.Z, Math.PI / 2);
+    } else {
+        controls.getTransform().setAbsolutePosition(new Vector3(0, 1, -2).scaleInPlace(planetRadius));
+        lookAt(controls.getTransform(), Vector3.Zero(), scene.useRightHandedSystem);
+    }
 
     // This attaches the camera to the canvas
     camera.attachControl();
 
     const depthRendererManager = new DepthRendererManager(scene);
 
-    const light = new DirectionalLight("light1", new Vector3(-1, 0, 0), scene);
+    const lightDirection = new Vector3(-1, 0, isSurfaceView ? 1 : 0);
+    if (view === "sunset") {
+        lightDirection.z = -0.015;
+    }
+    const light = new DirectionalLight("light1", lightDirection.normalize(), scene);
 
-    const sphere = MeshBuilder.CreateSphere("sphere", { diameter: 2 * scalingFactor, segments: 64 }, scene);
+    const sphere = MeshBuilder.CreateSphere("sphere", { diameter: 2 * planetRadius, segments: 64 }, scene);
 
-    const atmosphereUniforms = new AtmosphereUniforms(scalingFactor, 100e3);
+    const atmosphereUniforms = new AtmosphereUniforms(planetRadius, 100e3);
 
     const atmosphere = new CelestialBodyUberShaderPass(
         {
             transform: sphere,
-            boundingRadius: scalingFactor,
+            boundingRadius: planetRadius,
             emitsLight: false,
         },
         {
