@@ -16,97 +16,30 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #define ATMOSPHERE_POINTS_FROM_CAMERA 12
-#define ATMOSPHERE_OPTICAL_DEPTH_POINTS 12
 
-#include "../utils/atmosphere.glsl";
+#include "../utils/atmosphereTransmittance.glsl";
 
-vec3 celestialBodyUberShaderAtmosphereDensityAtPoint(vec3 densitySamplePoint) {
-    float heightAboveSurface = length(densitySamplePoint - object_position) - object_radius;
+uniform highp sampler2D atmosphere_transmittanceLut;
+uniform float atmosphere_mieAsymmetry;
+uniform float atmosphere_sunIntensity;
 
-    vec3 density = vec3(exp(-heightAboveSurface / vec2(atmosphere_rayleighHeight, atmosphere_mieHeight)), 0.0);
-
-    float denom = (atmosphere_ozoneHeight - heightAboveSurface) / atmosphere_ozoneFalloff;
-    density.z = (1.0 / (denom * denom + 1.0)) * density.x;
-
-    return density;
+bool atmosphereStellarRayHitsGround(float radius, float radialProjection) {
+    float horizonDistanceSquared = (radius - object_radius) * (radius + object_radius);
+    return radialProjection < 0.0 && radialProjection * radialProjection >= horizonDistanceSquared;
 }
 
-vec3 celestialBodyUberShaderAtmosphereOpticalDepth(vec3 rayOrigin, vec3 rayDir, float rayLength) {
-    float stepSize = rayLength / (float(ATMOSPHERE_OPTICAL_DEPTH_POINTS) - 1.0);
-
-    vec3 densitySamplePoint = rayOrigin;
-    vec3 accumulatedOpticalDepth = vec3(0.0);
-
-    for (int i = 0; i < ATMOSPHERE_OPTICAL_DEPTH_POINTS; i++) {
-        vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(densitySamplePoint);
-        accumulatedOpticalDepth += localDensity * stepSize;
-        densitySamplePoint += rayDir * stepSize;
+vec3 celestialBodyUberShaderAtmosphereStellarTransmittance(vec3 samplePoint, float radius, vec3 starDir) {
+    float radialProjection = dot(samplePoint, starDir);
+    if (atmosphereStellarRayHitsGround(radius, radialProjection)) {
+        return vec3(0.0);
     }
 
-    return accumulatedOpticalDepth;
-}
-
-vec3 celestialBodyUberShaderAtmosphereCalculateLight(
-    vec3 rayOrigin,
-    vec3 starDir,
-    vec3 rayDir,
-    float rayLength,
-    vec3 originalColor
-) {
-    vec3 samplePoint = rayOrigin;
-    float stepSize = rayLength / (float(ATMOSPHERE_POINTS_FROM_CAMERA) - 1.0);
-
-    vec3 inScatteredRayleigh = vec3(0.0);
-    vec3 inScatteredMie = vec3(0.0);
-    vec3 totalOpticalDepth = vec3(0.0);
-
-    for (int i = 0; i < ATMOSPHERE_POINTS_FROM_CAMERA; i++) {
-        float sunRayLengthInAtm = atmosphere_radius - length(samplePoint - object_position);
-        float t0, t1;
-        if (rayIntersectSphere(samplePoint, starDir, object_position, atmosphere_radius, t0, t1)) {
-            sunRayLengthInAtm = t1;
-        }
-
-        vec3 sunRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, starDir, sunRayLengthInAtm);
-
-        float viewRayLengthInAtm = stepSize * float(i);
-        vec3 viewRayOpticalDepth = celestialBodyUberShaderAtmosphereOpticalDepth(samplePoint, -rayDir, viewRayLengthInAtm);
-
-        vec3 transmittance = exp(
-            -atmosphere_rayleighCoeffs * (sunRayOpticalDepth.x + viewRayOpticalDepth.x)
-            - atmosphere_mieCoeffs * (sunRayOpticalDepth.y + viewRayOpticalDepth.y)
-            - atmosphere_ozoneCoeffs * (sunRayOpticalDepth.z + viewRayOpticalDepth.z)
-        );
-
-        vec3 localDensity = celestialBodyUberShaderAtmosphereDensityAtPoint(samplePoint);
-        totalOpticalDepth += localDensity * stepSize;
-
-        inScatteredRayleigh += localDensity.x * transmittance * stepSize;
-        inScatteredMie += localDensity.y * transmittance * stepSize;
-
-        samplePoint += rayDir * stepSize;
-    }
-
-    float costheta = dot(rayDir, starDir);
-    float costheta2 = costheta * costheta;
-
-    float phaseRayleigh = 3.0 / (16.0 * PI) * (1.0 + costheta2);
-
-    float g = atmosphere_mieAsymmetry;
-    float g2 = g * g;
-    float phaseMie = (3.0 * (1.0 - g2) / (8.0 * PI * (2.0 + g2))) * (1.0 + costheta2)
-        / pow(1.0 + g2 - 2.0 * g * costheta, 1.5);
-
-    inScatteredRayleigh *= phaseRayleigh * atmosphere_rayleighCoeffs;
-    inScatteredMie *= phaseMie * atmosphere_mieCoeffs;
-
-    vec3 opacity = exp(
-        -(atmosphere_mieCoeffs * totalOpticalDepth.y
-            + atmosphere_rayleighCoeffs * totalOpticalDepth.x
-            + atmosphere_ozoneCoeffs * totalOpticalDepth.z)
-    );
-
-    return (inScatteredRayleigh + inScatteredMie) * atmosphere_sunIntensity + originalColor * opacity;
+    float zenithCosine = clamp(radialProjection / radius, -1.0, 1.0);
+    float shellRadius = clamp(radius, object_radius, atmosphere_radius);
+    vec2 coordinates = atmosphereTransmittanceCoordinates(object_radius, shellRadius, zenithCosine);
+    vec2 resolution = vec2(textureSize(atmosphere_transmittanceLut, 0));
+    vec2 uv = (coordinates * (resolution - 1.0) + 0.5) / resolution;
+    return texture2D(atmosphere_transmittanceLut, uv).rgb;
 }
 
 bool celestialBodyUberShaderAtmosphereInterval(
@@ -136,21 +69,59 @@ vec3 celestialBodyUberShaderAtmosphereScatterSegment(
         return originalColor;
     }
 
-    vec3 firstPointInAtmosphere = camera_position + rayDir * segmentStart;
+    float stepLength = distanceThroughAtmosphere / float(ATMOSPHERE_POINTS_FROM_CAMERA);
+    vec3 samplePoint = (camera_position - object_position) + rayDir * (segmentStart + 0.5 * stepLength);
+    vec3 cameraTransmittance = vec3(1.0);
 
-    vec3 light = vec3(0.0);
-    for (int i = 0; i < nbStars; i++) {
-        light = max(
-            light,
-            celestialBodyUberShaderAtmosphereCalculateLight(
-                firstPointInAtmosphere,
-                star_directions[i],
-                rayDir,
-                distanceThroughAtmosphere,
-                originalColor
-            )
-        );
+    vec3 rayleighSource[MAX_STARS];
+    vec3 mieSource[MAX_STARS];
+    vec3 scatteredLight[MAX_STARS];
+    float g = atmosphere_mieAsymmetry;
+    float gMagnitude = abs(g);
+    float oneMinusMagnitude = 1.0 - gMagnitude;
+    float gSquared = g * g;
+    for (int star = 0; star < nbStars; star++) {
+        float cosine = clamp(dot(rayDir, star_directions[star]), -1.0, 1.0);
+        float angularFactor = 1.0 + cosine * cosine;
+
+        float phaseRayleigh = 3.0 / (16.0 * PI) * angularFactor;
+        // This form stays positive for grazing differences near the forward lobe.
+        float mieDenominator = oneMinusMagnitude * oneMinusMagnitude
+            + 2.0 * gMagnitude * (1.0 - sign(g) * cosine);
+        float phaseMie = 3.0 * oneMinusMagnitude * (1.0 + gMagnitude) * angularFactor
+            / (8.0 * PI * (2.0 + gSquared) * pow(mieDenominator, 1.5));
+        rayleighSource[star] = phaseRayleigh * atmosphere_rayleighCoeffs;
+        mieSource[star] = phaseMie * atmosphere_mieCoeffs;
+        scatteredLight[star] = vec3(0.0);
     }
 
+    for (int i = 0; i < ATMOSPHERE_POINTS_FROM_CAMERA; i++) {
+        float radius = length(samplePoint);
+        vec3 density = atmosphereDensityAtAltitude(max(0.0, radius - object_radius));
+        vec3 opticalDepth = atmosphereExtinctionFromDensity(density) * stepLength;
+        vec3 stepTransmittance = exp(-opticalDepth);
+        // Integrate the constant source over the step, using the limit near zero extinction.
+        vec3 stepIntegral = stepLength * mix(
+            (1.0 - stepTransmittance) / max(opticalDepth, 1e-3),
+            1.0 - 0.5 * opticalDepth,
+            lessThan(opticalDepth, vec3(1e-3))
+        );
+        vec3 cameraWeight = cameraTransmittance * stepIntegral;
+
+        for (int star = 0; star < nbStars; star++) {
+            vec3 stellarTransmittance = celestialBodyUberShaderAtmosphereStellarTransmittance(samplePoint, radius, star_directions[star]);
+            vec3 scattering = density.x * rayleighSource[star] + density.y * mieSource[star];
+            scatteredLight[star] += scattering * stellarTransmittance * cameraWeight;
+        }
+
+        cameraTransmittance *= stepTransmittance;
+        samplePoint += rayDir * stepLength;
+    }
+
+    vec3 attenuatedBackground = originalColor * cameraTransmittance;
+    vec3 light = vec3(0.0);
+    for (int star = 0; star < nbStars; star++) {
+        light = max(light, attenuatedBackground + scatteredLight[star] * atmosphere_sunIntensity);
+    }
     return light;
 }

@@ -132,7 +132,7 @@ export class StellarLightSystem implements StellarLightSources {
         const upDirection = bodyToCamera.scaleInPlace(1 / distanceToBody);
 
         const heightAboveSurface = distanceToBody - nearestCelestialBody.getBoundingRadius();
-        const atmosphereDensity = Math.exp(-heightAboveSurface / atmosphere.rayleighHeight);
+        const atmosphereDensity = Math.exp(-heightAboveSurface / atmosphere.optics.rayleighScaleHeight);
         const lightExtinction = Math.max(upDirection.dot(overallDirectionToLight), 0.0);
 
         if (distanceToBody < atmosphere.atmosphereRadius) {

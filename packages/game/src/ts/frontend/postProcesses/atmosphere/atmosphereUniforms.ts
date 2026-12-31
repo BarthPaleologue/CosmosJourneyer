@@ -16,9 +16,13 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { Effect } from "@babylonjs/core/Materials/effect";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { ProceduralTexture } from "@babylonjs/core/Materials/Textures/Procedurals/proceduralTexture";
+import type { Meters } from "@cosmos-journeyer/physics";
+import { meters } from "@cosmos-journeyer/physics";
+import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 
-import { Settings } from "@/settings";
+import { createDefaultAtmosphereOptics } from "@/frontend/postProcesses/atmosphere/atmosphereOptics";
+import type { AtmosphereOptics } from "@/frontend/postProcesses/atmosphere/atmosphereOptics";
 
 const AtmosphereUniformNames = {
     ATMOSPHERE_RADIUS: "atmosphere_radius",
@@ -26,102 +30,64 @@ const AtmosphereUniformNames = {
     ATMOSPHERE_RAYLEIGH_COEFFS: "atmosphere_rayleighCoeffs",
     ATMOSPHERE_MIE_HEIGHT: "atmosphere_mieHeight",
     ATMOSPHERE_MIE_COEFFS: "atmosphere_mieCoeffs",
+    ATMOSPHERE_MIE_ABSORPTION_COEFFS: "atmosphere_mieAbsorptionCoeffs",
     ATMOSPHERE_MIE_ASYMMETRY: "atmosphere_mieAsymmetry",
     ATMOSPHERE_OZONE_HEIGHT: "atmosphere_ozoneHeight",
     ATMOSPHERE_OZONE_COEFFS: "atmosphere_ozoneCoeffs",
-    ATMOSPHERE_OZONE_FALLOFF: "atmosphere_ozoneFalloff",
+    ATMOSPHERE_OZONE_HALF_WIDTH: "atmosphere_ozoneHalfWidth",
     ATMOSPHERE_SUN_INTENSITY: "atmosphere_sunIntensity",
 };
 
 export class AtmosphereUniforms {
-    /**
-     * Radius of the atmosphere in meters (planetRadius + 100km in the case of Earth)
-     */
-    atmosphereRadius: number;
+    readonly optics: DeepReadonly<AtmosphereOptics>;
 
     /**
-     * Height falloff of rayleigh scattering (bigger = slower decrease)
+     * Radius of the atmosphere in meters (planetBoundingRadius + atmosphereThickness).
      */
-    rayleighHeight: number;
+    readonly atmosphereRadius: Meters;
 
-    /**
-     * Rayleigh scattering coefficients (red, green, blue)
-     * @see https://sebh.github.io/publications/egsr2020.pdf (Hillaire 2020)
-     */
-    rayleighScatteringCoefficients: Vector3;
-
-    /**
-     * Height falloff of mie scattering (bigger = slower decrease)
-     */
-    mieHeight: number;
-
-    /**
-     * Mie scattering coefficients (red, green, blue)
-     */
-    mieScatteringCoefficients: Vector3;
-
-    /**
-     * Mie scattering asymmetry factor (between -1 and 1)
-     */
-    mieAsymmetry: number;
-
-    /**
-     * Height of the ozone layer in meters above the planet surface
-     */
-    ozoneHeight: number;
-
-    /**
-     * Ozone absorption coefficients (red, green, blue)
-     * @see https://sebh.github.io/publications/egsr2020.pdf (Hillaire 2020)
-     */
-    ozoneAbsorptionCoefficients: Vector3;
-
-    /**
-     * Ozone absorption falloff around the ozone layer height (in meters)
-     */
-    ozoneFalloff: number;
-
-    /**
-     * Intensity of the sun
-     */
+    /** Display gain for in-scattered light. */
     lightIntensity: number;
 
     constructor(planetBoundingRadius: number, atmosphereThickness: number) {
-        this.atmosphereRadius = planetBoundingRadius + atmosphereThickness;
-        this.rayleighHeight = (8e3 * atmosphereThickness) / Settings.EARTH_ATMOSPHERE_THICKNESS;
-        this.rayleighScatteringCoefficients = new Vector3(5.8e-6, 13.5e-6, 33.1e-6).scaleInPlace(
-            Settings.EARTH_ATMOSPHERE_THICKNESS / atmosphereThickness,
-        );
-
-        // https://playerunknownproductions.net/news/atmospheric-scattering
-        this.mieHeight = (1.2e3 * atmosphereThickness) / Settings.EARTH_ATMOSPHERE_THICKNESS;
-        this.mieScatteringCoefficients = new Vector3(0.00002, 0.00002, 0.00002).scaleInPlace(
-            Settings.EARTH_ATMOSPHERE_THICKNESS / atmosphereThickness,
-        );
-        this.mieAsymmetry = 0.76;
-
-        this.ozoneHeight = (25e3 * atmosphereThickness) / Settings.EARTH_ATMOSPHERE_THICKNESS;
-        this.ozoneAbsorptionCoefficients = new Vector3(0.6e-6, 1.8e-6, 0.085e-6).scaleInPlace(
-            Settings.EARTH_ATMOSPHERE_THICKNESS / atmosphereThickness,
-        );
-        this.ozoneFalloff = (5e3 * atmosphereThickness) / Settings.EARTH_ATMOSPHERE_THICKNESS;
-        this.lightIntensity = 15;
+        this.atmosphereRadius = meters(planetBoundingRadius + atmosphereThickness);
+        this.optics = createDefaultAtmosphereOptics(atmosphereThickness);
+        this.lightIntensity = 10;
     }
 
-    setUniforms(effect: Effect): void {
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_RADIUS, this.atmosphereRadius);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_HEIGHT, this.rayleighHeight);
-        effect.setVector3(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_COEFFS, this.rayleighScatteringCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_HEIGHT, this.mieHeight);
-        effect.setVector3(AtmosphereUniformNames.ATMOSPHERE_MIE_COEFFS, this.mieScatteringCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_ASYMMETRY, this.mieAsymmetry);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HEIGHT, this.ozoneHeight);
-        effect.setVector3(AtmosphereUniformNames.ATMOSPHERE_OZONE_COEFFS, this.ozoneAbsorptionCoefficients);
-        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_FALLOFF, this.ozoneFalloff);
+    /**
+     * @param texture - Procedural texture that bakes stellar transmittance.
+     */
+    setTransmittanceLutUniforms(texture: ProceduralTexture): void {
+        this.setMediumUniforms(texture);
+    }
+
+    /**
+     * @param effect - Effect that integrates scattering along the camera ray.
+     */
+    setScatteringUniforms(effect: Effect): void {
+        this.setMediumUniforms(effect);
+        effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_ASYMMETRY, this.optics.mieAsymmetryFactor);
         effect.setFloat(AtmosphereUniformNames.ATMOSPHERE_SUN_INTENSITY, this.lightIntensity);
     }
 
     getUniformNames(): Array<string> {
         return Object.values(AtmosphereUniformNames);
+    }
+
+    /**
+     * @param target - Shader receiving the shared optical medium.
+     */
+    private setMediumUniforms(target: Effect | ProceduralTexture): void {
+        const optics = this.optics;
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_RADIUS, this.atmosphereRadius);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_HEIGHT, optics.rayleighScaleHeight);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_RAYLEIGH_COEFFS, optics.rayleighScatteringCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_MIE_HEIGHT, optics.mieScaleHeight);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_COEFFS, optics.mieScatteringCoefficients);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_MIE_ABSORPTION_COEFFS, optics.mieAbsorptionCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HEIGHT, optics.ozoneLayerAltitude);
+        target.setColor3(AtmosphereUniformNames.ATMOSPHERE_OZONE_COEFFS, optics.ozoneAbsorptionCoefficients);
+        target.setFloat(AtmosphereUniformNames.ATMOSPHERE_OZONE_HALF_WIDTH, optics.ozoneLayerHalfWidth);
     }
 }

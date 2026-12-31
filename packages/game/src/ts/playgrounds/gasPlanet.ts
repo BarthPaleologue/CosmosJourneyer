@@ -31,6 +31,7 @@ import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imagePro
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { GasPlanet } from "@/frontend/universe/planets/gasPlanet/gasPlanet";
 
+import { addToWindow } from "@/utils/addToWindow";
 import { getRgbFromTemperature } from "@/utils/specrend";
 
 import { ItemPool } from "../utils/itemPool";
@@ -58,7 +59,7 @@ export async function createGasPlanetScene(
 
     const gasPlanetModel = generateGasPlanetModel(
         "gasPlanet",
-        seed !== null ? Number(seed) : Math.random() * 1000,
+        seed !== null ? Number(seed) : Math.floor(Math.random() * 10_000),
         "Gas Planet",
         [],
     );
@@ -118,6 +119,8 @@ export async function createGasPlanetScene(
     });
 
     attachImageProcessingPipeline(scene, [camera], { depthRendererManager });
+
+    addToWindow("planet", planet);
 
     return scene;
 }
