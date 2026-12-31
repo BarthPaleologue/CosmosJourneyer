@@ -21,7 +21,7 @@ export class SpatialBinner {
     public constructor(config: GridConfig) {
         this.config = config;
     }
-    public get cubes(): ReadonlyMap<CubeId, SpatialCube> {
+    public getCubes(): ReadonlyMap<CubeId, SpatialCube> {
         return this.#cubes;
     }
     public addStar(star: StarRecord): boolean {

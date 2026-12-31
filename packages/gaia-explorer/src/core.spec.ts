@@ -32,7 +32,7 @@ describe("ported domain", () => {
         expect(star?.x).toBeCloseTo(16.3078);
         const binner = new SpatialBinner({ gridSize: 10, halfExtent: 20 });
         expect(star && binner.addStar(star)).toBe(true);
-        expect(binner.cubes.get("1:0:0")?.stars[0]?.relative_position[0]).toBeCloseTo(0.63078);
+        expect(binner.getCubes().get("1:0:0")?.stars[0]?.relative_position[0]).toBeCloseTo(0.63078);
         expect(
             binner.addStar({ name: "Far away", x: 21, y: 0, z: 0, temperature: 5000, sourceId: null, nature: null }),
         ).toBe(false);

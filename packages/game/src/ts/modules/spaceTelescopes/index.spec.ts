@@ -80,12 +80,14 @@ describe("space telescope module in Vesta", () => {
         };
         assets = {
             materials,
+            /* eslint-disable cosmos/explicit-property-access -- This fixture fails immediately if an unused asset is read. */
             get textures(): RenderingAssets["textures"] {
                 throw new Error("Texture assets are not used by this fixture");
             },
             get objects(): RenderingAssets["objects"] {
                 throw new Error("Object assets are not used by this fixture");
             },
+            /* eslint-enable cosmos/explicit-property-access */
         };
         loader = new SystemEntityLoader();
         processors = new SystemEntityProcessors();
