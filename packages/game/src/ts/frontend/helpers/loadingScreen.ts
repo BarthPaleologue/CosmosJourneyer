@@ -147,6 +147,7 @@ export class LoadingScreen implements ILoadingScreen {
         this.progressBar?.style.setProperty("--progress", `${percentage}%`);
     }
 
+    /* eslint-disable cosmos/explicit-property-access -- Babylon exposes both values as writable ILoadingScreen properties. */
     /**
      * @param text - Loading message to display.
      */
@@ -178,6 +179,8 @@ export class LoadingScreen implements ILoadingScreen {
 
         this.loadingDiv.style.backgroundColor = this.loadingDivBackgroundColor;
     }
+
+    /* eslint-enable cosmos/explicit-property-access */
 
     // Resize
     private readonly resizeLoadingUI = (): void => {

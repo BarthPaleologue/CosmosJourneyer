@@ -92,10 +92,6 @@ export class CelestialBodyUberShaderPass implements UpdatablePostProcess {
 
     readonly features: CelestialBodyUberShaderFeatures;
 
-    public get ringsUniforms(): RingsUniforms | null {
-        return this.features.rings;
-    }
-
     constructor(
         body: CelestialBodyUberShaderBody,
         features: Partial<CelestialBodyUberShaderFeatures>,

@@ -25,6 +25,7 @@ import { canEngageWarpDrive } from "./warpDriveUtils";
 function createStarTextures(scene: Scene): Textures {
     const texture = new Texture(null, scene);
     return {
+        /* eslint-disable cosmos/explicit-property-access -- This fixture fails immediately if an unused asset is read. */
         get terrains(): Textures["terrains"] {
             throw new Error("Terrain textures are not used by this fixture");
         },
@@ -53,6 +54,7 @@ function createStarTextures(scene: Scene): Textures {
         get empty(): Textures["empty"] {
             throw new Error("The empty texture is not used by this fixture");
         },
+        /* eslint-enable cosmos/explicit-property-access */
         pools: createTexturePools(scene),
     };
 }

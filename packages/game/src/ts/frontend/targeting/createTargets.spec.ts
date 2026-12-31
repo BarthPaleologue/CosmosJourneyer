@@ -74,6 +74,7 @@ describe("mission guidance targets", () => {
      */
     function createStarTextures(): Textures {
         return {
+            /* eslint-disable cosmos/explicit-property-access -- This fixture fails immediately if an unused asset is read. */
             get terrains(): Textures["terrains"] {
                 throw new Error("Terrain textures are not used by this fixture");
             },
@@ -104,6 +105,7 @@ describe("mission guidance targets", () => {
             get empty(): Textures["empty"] {
                 throw new Error("The empty texture is not used by this fixture");
             },
+            /* eslint-enable cosmos/explicit-property-access */
             pools: createTexturePools(scene),
         };
     }

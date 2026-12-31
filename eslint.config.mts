@@ -264,6 +264,13 @@ export default defineConfig([
     nextCoreWebVitals,
     typeScriptWorkspaceRules,
     {
+        // wasm-bindgen generates accessors from the Rust data model.
+        files: ["packages/terrain-generation/pkg/terrain_generation_bg.js"],
+        rules: {
+            "cosmos/explicit-property-access": "off",
+        },
+    },
+    {
         files: ["**/*.{spec,test}.{ts,tsx,mts,cts}"],
         rules: {
             "@typescript-eslint/no-empty-function": "off",

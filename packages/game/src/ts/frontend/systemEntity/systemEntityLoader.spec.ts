@@ -71,6 +71,7 @@ describe("system entity content factories", () => {
         new FreeCamera("camera", Vector3.Zero(), scene);
         loader = new SystemEntityLoader();
         const assets: RenderingAssets = {
+            /* eslint-disable cosmos/explicit-property-access -- This fixture fails immediately if an unused asset is read. */
             get materials(): RenderingAssets["materials"] {
                 throw new Error("This factory does not use materials");
             },
@@ -80,6 +81,7 @@ describe("system entity content factories", () => {
             get objects(): RenderingAssets["objects"] {
                 throw new Error("This factory does not use objects");
             },
+            /* eslint-enable cosmos/explicit-property-access */
         };
         context = {
             scene,

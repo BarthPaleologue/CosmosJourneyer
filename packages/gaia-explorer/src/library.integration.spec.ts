@@ -80,7 +80,7 @@ describe("public library API", () => {
             binner.addStar(star);
         }
         const payload = buildOutput(
-            binner.cubes,
+            binner.getCubes(),
             { gridSize: 5, halfExtent: 50 },
             { radiusLy: 50, parallaxOverErrorMin: 10, ruweMax: 10 },
             gaiaResult.value.length,

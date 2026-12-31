@@ -49,6 +49,7 @@ export function createTestRenderingAssets(scene: Scene): RenderingAssets {
         },
     };
     const textures: Textures = {
+        /* eslint-disable cosmos/explicit-property-access -- This fixture fails immediately if an unused asset is read. */
         get terrains(): Textures["terrains"] {
             throw new Error("Terrain textures are not used in tests");
         },
@@ -82,6 +83,7 @@ export function createTestRenderingAssets(scene: Scene): RenderingAssets {
         get materials(): Materials {
             throw new Error("Materials are not used in tests");
         },
+        /* eslint-enable cosmos/explicit-property-access */
         objects,
     };
 }
