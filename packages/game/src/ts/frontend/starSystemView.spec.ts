@@ -147,6 +147,7 @@ async function createTestView(options?: {
         universeBackend,
         entityLoader,
         entityProcessors,
+        new Map(),
         soundPlayer,
         tts,
         notificationManager,
@@ -189,7 +190,6 @@ const blackHoleSystemModel: StarSystemModel = {
     stellarObjects: [blackHoleModel],
     planets: [],
     satellites: [],
-    anomalies: [],
 };
 
 const stationType = makeSystemContentType<SystemContentModel<"test-station">, SystemContent>("test-station");

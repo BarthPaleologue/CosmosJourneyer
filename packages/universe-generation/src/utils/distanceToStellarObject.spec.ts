@@ -118,7 +118,6 @@ describe("distanceToStellarObject", () => {
             },
         ],
         satellites: [],
-        anomalies: [],
     };
 
     it("uses the stellar ancestor distance for an object orbiting a planet", () => {

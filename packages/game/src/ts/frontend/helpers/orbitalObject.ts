@@ -32,12 +32,6 @@ import type { KeplerianObject } from "../universe/keplerianOrbitalSimulation";
  */
 export function getOrbitalObjectTypeToI18nString(model: DeepReadonly<OrbitalObjectModel>, t: TFunction): string {
     switch (model.type) {
-        case "mandelbulb":
-        case "juliaSet":
-        case "mandelbox":
-        case "sierpinskiPyramid":
-        case "mengerSponge":
-            return t("objectTypes:anomaly");
         case "gasPlanet":
             return t("objectTypes:gasPlanet");
         case "telluricPlanet":

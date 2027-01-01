@@ -18,8 +18,10 @@
 import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 
 import type { AssetsExtensionPoint } from "./assets";
+import type { DiscoveryExtensionPoint } from "./discovery";
 import type { I18nExtensionPoint } from "./i18n";
 import type { LandingPadExtensionPoint } from "./landingPads";
+import type { MissionsExtensionPoint } from "./missions";
 import type { MusicExtensionPoint } from "./music";
 import type { RenderingExtensionPoint } from "./rendering";
 import type { StarMapSystemInfoExtensionPoint } from "./starMapSystemInfo";
@@ -28,6 +30,7 @@ import type { TargetingExtensionPoint } from "./targeting";
 
 export type GameModuleApi = Readonly<{
     i18n: I18nExtensionPoint;
+    discovery: DiscoveryExtensionPoint;
     starSystems: {
         registerAuthored(model: StarSystemModel): void;
     };
@@ -35,6 +38,7 @@ export type GameModuleApi = Readonly<{
     systemEntities: SystemEntitiesExtensionPoint;
     targeting: TargetingExtensionPoint;
     music: MusicExtensionPoint;
+    missions: MissionsExtensionPoint;
     rendering: RenderingExtensionPoint;
     landingPad: LandingPadExtensionPoint;
     starMapSystemInfo: StarMapSystemInfoExtensionPoint;

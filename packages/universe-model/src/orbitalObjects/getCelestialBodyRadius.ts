@@ -36,11 +36,6 @@ export function getCelestialBodyRadius(body: DeepReadonly<CelestialBodyModel>): 
         case "telluricPlanet":
         case "telluricSatellite":
         case "gasPlanet":
-        case "mandelbulb":
-        case "juliaSet":
-        case "mandelbox":
-        case "sierpinskiPyramid":
-        case "mengerSponge":
             return body.radius;
         default:
             return assertUnreachable(body);

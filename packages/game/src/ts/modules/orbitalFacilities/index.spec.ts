@@ -9,6 +9,7 @@ import type { Seconds } from "@cosmos-journeyer/physics";
 import { createOrbitalObjectId } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EncyclopaediaGalacticaLocal } from "@/backend/encyclopaedia/encyclopaediaGalacticaLocal";
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
@@ -43,7 +44,15 @@ describe("orbital facilities module", () => {
         info = new StarMapSystemInfoRegistry();
         i18n = await I18n.New();
         OrbitalFacilitiesModule.setup(
-            createGameModuleApi(backend, new SystemEntityLoader(), processors, new ModuleAssetRegistry(), info, i18n),
+            createGameModuleApi(
+                { universe: backend, encyclopaedia: new EncyclopaediaGalacticaLocal(backend) },
+                new SystemEntityLoader(),
+                processors,
+                new ModuleAssetRegistry(),
+                info,
+                new Map(),
+                i18n,
+            ),
         );
     });
     afterEach(() => {

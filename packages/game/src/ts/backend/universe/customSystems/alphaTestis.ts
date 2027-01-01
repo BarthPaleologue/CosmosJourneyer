@@ -85,7 +85,6 @@ export function getAlphaTestisSystemModel(): StarSystemContentModel {
         stellarObjects: [weierstrass],
         planets: [hecate, ares, andromaque],
         satellites: [manaleth],
-        anomalies: [],
     };
 
     const spaceStation = generateSpaceStationModel("hecate->station", 0, hecate, model);

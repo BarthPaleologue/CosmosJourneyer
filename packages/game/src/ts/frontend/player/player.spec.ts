@@ -620,7 +620,7 @@ describe("Player", () => {
             expect(player.spareSpaceshipComponents.size).toBe(0);
         });
 
-        it("drops missions whose asteroid field is missing and restores the other missions", () => {
+        it("drops entire missions with missing targets and restores the other missions", () => {
             const { system } = getLoneStarSystem();
             universeBackend.registerAuthoredSystem(system);
             const star = { systemCoordinates: system.coordinates, idInSystem: system.stellarObjects[0].id };
@@ -629,6 +629,22 @@ describe("Player", () => {
                 tree: { type: "fly_by", objectId: star, state: FlyByState.NOT_IN_SYSTEM },
                 reward: 1000,
                 type: MissionType.SIGHT_SEEING_FLY_BY,
+            };
+            const missingFlyBy: MissionSerialized = {
+                ...flyBy,
+                tree: {
+                    type: "fly_by",
+                    objectId: { ...star, idInSystem: "removed-anomaly" },
+                    state: FlyByState.NOT_IN_SYSTEM,
+                },
+            };
+            const brokenSequence: MissionSerialized = {
+                ...flyBy,
+                tree: {
+                    type: "sequence",
+                    activeChildIndex: 0,
+                    children: [flyBy.tree, { type: "or", children: [flyBy.tree, missingFlyBy.tree] }],
+                },
             };
             const missingAsteroidField: MissionSerialized = {
                 missionGiver: star,
@@ -644,8 +660,8 @@ describe("Player", () => {
             const player = Player.Deserialize(
                 {
                     ...savedPlayer,
-                    currentMissions: [flyBy, missingAsteroidField],
-                    completedMissions: [missingAsteroidField, flyBy],
+                    currentMissions: [flyBy, missingAsteroidField, missingFlyBy, brokenSequence],
+                    completedMissions: [missingAsteroidField, missingFlyBy, brokenSequence, flyBy],
                 },
                 universeBackend,
             );

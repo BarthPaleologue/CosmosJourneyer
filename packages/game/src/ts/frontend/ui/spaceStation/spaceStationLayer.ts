@@ -17,7 +17,7 @@
 
 import { Observable } from "@babylonjs/core/Misc/observable";
 import { assertUnreachable } from "@cosmos-journeyer/typescript";
-import type { DeepReadonly } from "@cosmos-journeyer/typescript";
+import type { DeepReadonly, Result } from "@cosmos-journeyer/typescript";
 import { universeObjectIdEquals } from "@cosmos-journeyer/universe-model";
 import type { UniverseObjectId } from "@cosmos-journeyer/universe-model";
 import type { TFunction } from "i18next";
@@ -26,9 +26,11 @@ import type { EncyclopaediaGalactica } from "@/backend/encyclopaedia/encyclopaed
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
+import type { Mission } from "@/frontend/missions/mission";
 import type { Player } from "@/frontend/player/player";
 import { alertModal, promptModalString } from "@/frontend/ui/dialogModal";
 
+import type { DiscoveryCategories } from "@/modules/discovery";
 import { Settings } from "@/settings";
 
 import type { INotificationManager } from "../notificationManager";
@@ -41,6 +43,8 @@ import liftOffIcon from "@assets/icons/launch.webp";
 import missionsIcon from "@assets/icons/space-exploration.webp";
 import shipHangarIcon from "@assets/icons/spaceship_gear.webp";
 import explorationIcon from "@assets/icons/telescope.webp";
+
+type GetMissionOffers = (stationId: DeepReadonly<UniverseObjectId>) => Result<ReadonlyArray<Mission>, Error>;
 
 type MainPanelState = "none" | "missions" | "spaceship" | "exploration_center";
 
@@ -79,15 +83,20 @@ export class SpaceStationLayer {
 
     private readonly t: TFunction;
 
+    private readonly getMissionOffers: GetMissionOffers;
+
     constructor(
         player: Player,
         encyclopaedia: EncyclopaediaGalactica,
         universeBackend: UniverseBackend,
+        discoveryCategories: DiscoveryCategories,
+        getMissionOffers: GetMissionOffers,
         soundPlayer: ISoundPlayer,
         notificationManager: INotificationManager,
         t: TFunction,
     ) {
         this.soundPlayer = soundPlayer;
+        this.getMissionOffers = getMissionOffers;
 
         this.t = t;
 
@@ -161,6 +170,7 @@ export class SpaceStationLayer {
             encyclopaedia,
             player,
             universeBackend,
+            discoveryCategories,
             this.soundPlayer,
             notificationManager,
             this.t,
@@ -310,13 +320,13 @@ export class SpaceStationLayer {
         this.mainPanel.classList.remove("hidden");
         this.mainPanel.innerHTML = "";
 
-        const domResult = generateMissionsDom(stationId, player, universe, this.soundPlayer, this.t);
-        if (!domResult.success) {
+        const offers = this.getMissionOffers(stationId);
+        if (!offers.success) {
             void alertModal(this.t("spaceStation:missionGenerationFailed"), this.soundPlayer, this.t);
             return;
         }
 
-        this.mainPanel.appendChild(domResult.value);
+        this.mainPanel.appendChild(generateMissionsDom(offers.value, player, universe, this.soundPlayer, this.t));
     }
 
     public setVisibility(visible: boolean): void {

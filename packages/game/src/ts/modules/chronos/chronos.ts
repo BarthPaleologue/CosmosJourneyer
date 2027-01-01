@@ -314,7 +314,6 @@ export function getChronosModel(): { systemModel: StarSystemModel; systemEntityM
             stellarObjects: [chronos],
             planets: [],
             satellites: [],
-            anomalies: [],
         },
         systemEntityModels: [ananke, chronosResearchLab, anankeOutpost, bigDream, zurvanInstance],
     };

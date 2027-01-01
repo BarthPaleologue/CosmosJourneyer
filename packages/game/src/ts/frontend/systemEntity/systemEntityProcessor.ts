@@ -41,6 +41,10 @@ export class SystemEntityProcessorRegistry<TContext, TOutput> {
         this.registry.set(type, eraseProcessor(type, processor));
     }
 
+    has(type: AnySystemContentType): boolean {
+        return this.registry.has(type);
+    }
+
     dispatch(entity: SystemEntity, context: TContext): TOutput {
         const processor = this.registry.get(entity.model.content.type);
         if (processor === undefined) {

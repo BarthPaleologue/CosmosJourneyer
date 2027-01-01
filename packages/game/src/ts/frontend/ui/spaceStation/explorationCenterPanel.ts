@@ -24,6 +24,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import type { Player } from "@/frontend/player/player";
 
+import type { DiscoveryCategories } from "@/modules/discovery";
 import { Settings } from "@/settings";
 
 import type { INotificationManager } from "../notificationManager";
@@ -61,6 +62,7 @@ export class ExplorationCenterPanel {
         encyclopaedia: EncyclopaediaGalactica,
         player: Player,
         universeBackend: UniverseBackend,
+        discoveryCategories: DiscoveryCategories,
         soundPlayer: ISoundPlayer,
         notificationManager: INotificationManager,
         t: TFunction,
@@ -151,6 +153,7 @@ export class ExplorationCenterPanel {
             player,
             encyclopaedia,
             universeBackend,
+            discoveryCategories,
             this.soundPlayer,
             this.notificationManager,
             this.t,

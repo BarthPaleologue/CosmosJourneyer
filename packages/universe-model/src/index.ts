@@ -18,11 +18,6 @@
 export * from "./starSystemCoordinates";
 export * from "./starSystemModel";
 export * from "./universeObjectId";
-export type * from "./orbitalObjects/anomalies/juliaSetModel";
-export type * from "./orbitalObjects/anomalies/mandelboxModel";
-export type * from "./orbitalObjects/anomalies/mandelbulbModel";
-export type * from "./orbitalObjects/anomalies/mengerSpongeModel";
-export type * from "./orbitalObjects/anomalies/sierpinskiPyramidModel";
 export type * from "./orbitalObjects/atmosphereModel";
 export type * from "./orbitalObjects/cloudsModel";
 export type * from "./orbitalObjects/gasPlanetModel";

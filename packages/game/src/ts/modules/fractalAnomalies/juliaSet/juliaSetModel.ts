@@ -15,10 +15,23 @@
 //  You should have received a copy of the GNU Affero General Public License
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+import { meters } from "@cosmos-journeyer/physics";
 import type { LinearSrgbColor, Meters } from "@cosmos-journeyer/physics";
+import { getRngFromSeed } from "@cosmos-journeyer/random";
+
+import { generateFractalAccentColor } from "../proceduralGeneration/fractalAccentColor";
 
 export type JuliaSetContentModel = {
     type: "juliaSet";
     radius: Meters;
     accentColor: LinearSrgbColor;
 };
+
+/**
+ * @param seed Seed for reproducible procedural choices.
+ * @returns The generated Julia set content.
+ */
+export function generateJuliaSetModel(seed: number): JuliaSetContentModel {
+    const rng = getRngFromSeed(seed);
+    return { type: "juliaSet", radius: meters(1_000e3), accentColor: generateFractalAccentColor(rng) };
+}

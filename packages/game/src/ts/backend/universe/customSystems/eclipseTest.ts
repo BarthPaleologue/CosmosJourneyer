@@ -52,6 +52,5 @@ export function getEclipseTestSystemModel(): StarSystemModel {
         stellarObjects: [star],
         planets: [planet],
         satellites: [moon],
-        anomalies: [],
     };
 }

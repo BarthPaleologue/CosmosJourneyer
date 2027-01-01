@@ -25,7 +25,7 @@ import type { AnySystemContentType, SystemContentFactoryOf } from "@/frontend/sy
 import type { SystemEntityProcessor } from "@/frontend/systemEntity/systemEntityProcessor";
 import type { SystemEntityUpdateContext } from "@/frontend/systemEntity/systemEntityProcessors";
 import type { GravitySource } from "@/frontend/universe/gravitySystem";
-import type { SpatialGeometry, ScannableObject } from "@/frontend/universe/systemObject";
+import type { SpatialGeometry } from "@/frontend/universe/systemObject";
 
 export interface SystemEntitiesExtensionPoint {
     registerAuthored(coordinates: StarSystemCoordinates, models: Iterable<DeepReadonly<SystemEntityModel>>): void;
@@ -42,11 +42,6 @@ export interface SystemEntitiesExtensionPoint {
     registerGravitySource<T extends AnySystemContentType>(
         type: T,
         getSource: SystemEntityProcessor<T, void, GravitySource | null>,
-    ): void;
-
-    registerDiscovery<T extends AnySystemContentType>(
-        type: T,
-        getObject: SystemEntityProcessor<T, void, ScannableObject>,
     ): void;
 
     registerUpdate<T extends AnySystemContentType>(

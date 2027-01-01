@@ -88,7 +88,6 @@ export async function createSpaceElevatorScene(
         stellarObjects: [sun],
         planets: [planet],
         satellites: [],
-        anomalies: [],
     };
 
     const urlParams = new URLSearchParams(window.location.search);

@@ -22,9 +22,6 @@ export const GenerationSteps = {
     ORBITAL_PLANE_ALIGNMENT: 1600,
     RINGS: 1200,
 
-    POWER: 300,
-    ACCENT_COLOR: 400,
-
     TEMPERATURE: 1100,
     STELLAR_TYPE: 1900,
 
