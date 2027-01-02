@@ -21,7 +21,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
 import { pressInteractionToStrings } from "@/frontend/helpers/inputControlsString";
-import type { Mission } from "@/frontend/missions/mission";
+import type { Mission, MissionTypePresentationLookup } from "@/frontend/missions/mission";
 import type { MissionContext } from "@/frontend/missions/missionContext";
 import type { Player } from "@/frontend/player/player";
 import { SpaceShipControlsInputs } from "@/frontend/spaceship/spaceShipControlsInputs";
@@ -48,10 +48,19 @@ export class CurrentMissionDisplay {
 
     private readonly player: Player;
 
+    private readonly missions: MissionTypePresentationLookup;
+
     private readonly t: TFunction;
 
-    constructor(player: Player, universeBackend: UniverseBackend, soundPlayer: ISoundPlayer, t: TFunction) {
+    constructor(
+        player: Player,
+        universeBackend: UniverseBackend,
+        missions: MissionTypePresentationLookup,
+        soundPlayer: ISoundPlayer,
+        t: TFunction,
+    ) {
         this.player = player;
+        this.missions = missions;
 
         this.t = t;
 
@@ -246,7 +255,7 @@ export class CurrentMissionDisplay {
 
     private setMission(mission: Mission, universeBackend: UniverseBackend): void {
         this.activeMission = mission;
-        this.missionPanelTitle.innerText = mission.getTypeString(this.t);
+        this.missionPanelTitle.innerText = mission.getTypeString(this.t, this.missions);
         this.missionPanelDescription.innerText = mission.describe(universeBackend, this.t);
 
         this.updateMissionCounter();

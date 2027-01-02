@@ -21,11 +21,14 @@ import type { StarSystemCoordinates } from "@cosmos-journeyer/universe-model";
 import type { SystemEntityModelGenerator } from "@/backend/systemEntity/systemEntityBackend";
 import type { SystemEntityModel } from "@/backend/systemEntity/systemEntityModel";
 
+import type { WarpInfluence } from "@/frontend/spaceship/components/warpInfluence";
 import type { AnySystemContentType, SystemContentFactoryOf } from "@/frontend/systemEntity/systemEntity";
 import type { SystemEntityProcessor } from "@/frontend/systemEntity/systemEntityProcessor";
 import type { SystemEntityUpdateContext } from "@/frontend/systemEntity/systemEntityProcessors";
 import type { GravitySource } from "@/frontend/universe/gravitySystem";
 import type { SpatialGeometry, ScannableObject } from "@/frontend/universe/systemObject";
+
+import type { RingVolume } from "@/utils/ringVolume";
 
 export interface SystemEntitiesExtensionPoint {
     registerAuthored(coordinates: StarSystemCoordinates, models: Iterable<DeepReadonly<SystemEntityModel>>): void;
@@ -52,5 +55,15 @@ export interface SystemEntitiesExtensionPoint {
     registerUpdate<T extends AnySystemContentType>(
         type: T,
         update: SystemEntityProcessor<T, SystemEntityUpdateContext, void>,
+    ): void;
+
+    registerWarpInfluence<T extends AnySystemContentType>(
+        type: T,
+        getInfluences: SystemEntityProcessor<T, void, Array<WarpInfluence>>,
+    ): void;
+
+    registerRingVolume<T extends AnySystemContentType>(
+        type: T,
+        getVolumes: SystemEntityProcessor<T, void, Array<RingVolume>>,
     ): void;
 }

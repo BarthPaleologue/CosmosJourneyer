@@ -20,7 +20,7 @@ import type { TFunction } from "i18next";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
-import type { Mission } from "@/frontend/missions/mission";
+import type { Mission, MissionTypePresentationLookup } from "@/frontend/missions/mission";
 import type { Player } from "@/frontend/player/player";
 
 import { Settings } from "@/settings";
@@ -34,6 +34,7 @@ export class MissionContainer {
         mission: Mission,
         player: Player,
         universeBackend: UniverseBackend,
+        missions: MissionTypePresentationLookup,
         soundPlayer: ISoundPlayer,
         t: TFunction,
     ) {
@@ -45,7 +46,7 @@ export class MissionContainer {
         this.rootNode.appendChild(descriptionContainer);
 
         const missionH4 = document.createElement("h4");
-        missionH4.innerText = mission.getTypeString(t);
+        missionH4.innerText = mission.getTypeString(t, missions);
         descriptionContainer.appendChild(missionH4);
 
         const missionP = document.createElement("p");

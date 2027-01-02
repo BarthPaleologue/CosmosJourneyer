@@ -23,7 +23,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { ModuleAssetRegistry } from "@/frontend/assets/moduleAssetRegistry";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
-import { Mission } from "@/frontend/missions/mission";
+import { MissionService } from "@/frontend/missions/missionService";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "@/frontend/systemEntity/systemEntityProcessors";
@@ -38,7 +38,9 @@ const t = createInstance().getFixedT("en-US");
 describe("StarMapTutorial", () => {
     let universeBackend: UniverseBackend;
     let processors: SystemEntityProcessors;
+    let missions: MissionService;
     beforeEach(async () => {
+        missions = new MissionService();
         processors = new SystemEntityProcessors();
         const i18n = await I18n.New();
         universeBackend = new UniverseBackend(new SystemEntityBackend());
@@ -50,6 +52,7 @@ describe("StarMapTutorial", () => {
                 new ModuleAssetRegistry(),
                 new StarMapSystemInfoRegistry(),
                 i18n,
+                missions,
             ),
         );
     });
@@ -110,11 +113,13 @@ describe("StarMapTutorial", () => {
             const missionGiver = universeBackend.getObjectModel(missionGiverId);
             expect(missionGiver).not.toBe(null);
 
-            const mission = Mission.Deserialize(serializedMission, universeBackend);
-            expect(mission).not.toBe(null);
+            const result = missions.deserializeMission(serializedMission, universeBackend);
+            expect(result.type).toBe("available");
+            if (result.type !== "available") {
+                throw new Error(`Expected mission to restore: ${result.reason}`);
+            }
 
-            const targetSystems = mission?.getTargetSystems();
-            for (const targetSystem of targetSystems ?? []) {
+            for (const targetSystem of result.mission.getTargetSystems()) {
                 const systemModel = universeBackend.getSystemContentModelAt(targetSystem);
                 expect(systemModel).not.toBe(null);
             }

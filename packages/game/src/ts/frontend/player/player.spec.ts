@@ -19,9 +19,8 @@ import type { StarSystemCoordinates, UniverseObjectId } from "@cosmos-journeyer/
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SpaceDiscoveryData } from "@/backend/encyclopaedia/encyclopaediaGalactica";
-import { AsteroidFieldMissionState } from "@/backend/missions/missionAsteroidFieldNodeSerialized";
 import { FlyByState } from "@/backend/missions/missionFlyByNodeSerialized";
-import { MissionType } from "@/backend/missions/missionSerialized";
+import { SightSeeingMissionType } from "@/backend/missions/missionSerialized";
 import type { MissionSerialized } from "@/backend/missions/missionSerialized";
 import { SerializedPlayerSchema } from "@/backend/player/serializedPlayer";
 import type { SerializedPlayer } from "@/backend/player/serializedPlayer";
@@ -30,19 +29,25 @@ import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend"
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
+import { MissionService } from "@/frontend/missions/missionService";
+
+import { AsteroidFieldMissionState } from "@/modules/asteroidFields/missions/missionAsteroidFieldNodeSerialized";
+
 import { Player } from "./player";
 
 describe("Player", () => {
     let universeBackend: UniverseBackend;
+    let missions: MissionService;
 
     beforeEach(() => {
         universeBackend = new UniverseBackend(new SystemEntityBackend());
+        missions = new MissionService();
         vi.clearAllMocks();
     });
 
     describe("Default Player Creation", () => {
         it("should create a default player with correct initial values", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             expect(player.uuid).toBeDefined();
             expect(player.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
@@ -70,8 +75,8 @@ describe("Player", () => {
         });
 
         it("should create unique UUIDs for different default players", () => {
-            const player1 = Player.Default(universeBackend);
-            const player2 = Player.Default(universeBackend);
+            const player1 = Player.Default(universeBackend, missions);
+            const player2 = Player.Default(universeBackend, missions);
 
             expect(player1.uuid).not.toBe(player2.uuid);
         });
@@ -119,10 +124,10 @@ describe("Player", () => {
 
     describe("Serialization and Deserialization", () => {
         it("should serialize and deserialize a default player without data loss", () => {
-            const originalPlayer = Player.Default(universeBackend);
+            const originalPlayer = Player.Default(universeBackend, missions);
 
             const serialized = Player.Serialize(originalPlayer);
-            const deserializedPlayer = Player.Deserialize(serialized, universeBackend);
+            const deserializedPlayer = Player.Deserialize(serialized, universeBackend, missions);
 
             expect(deserializedPlayer.uuid).toBe(originalPlayer.uuid);
             expect(deserializedPlayer.getName()).toBe(originalPlayer.getName());
@@ -146,7 +151,7 @@ describe("Player", () => {
         });
 
         it("should serialize and deserialize a complex player with all data types", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             // Populate with complex data
             player.setName("Test Explorer");
@@ -215,7 +220,7 @@ describe("Player", () => {
             player.tutorials.starMapCompleted = true;
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             // Verify all data is preserved
             expect(deserialized.uuid).toBe(player.uuid);
@@ -238,7 +243,7 @@ describe("Player", () => {
         });
 
         it("should serialize independent snapshots of stored spaceships", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
             const original = player.serializedSpaceships[0];
             const snapshot = Player.Serialize(player).spaceShips[0];
             if (original === undefined || snapshot === undefined || snapshot.components.primary.fuelTank === null) {
@@ -253,7 +258,7 @@ describe("Player", () => {
         });
 
         it("should handle mission serialization/deserialization", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             const { system, entities } = getLoneStarSystem();
             universeBackend.registerAuthoredSystem(system);
@@ -278,7 +283,7 @@ describe("Player", () => {
                     state: FlyByState.NOT_IN_SYSTEM,
                 },
                 reward: 1000,
-                type: MissionType.SIGHT_SEEING_FLY_BY,
+                type: SightSeeingMissionType.FLY_BY,
             } satisfies MissionSerialized;
 
             // Directly add to serialized data to bypass mission creation issues
@@ -288,7 +293,7 @@ describe("Player", () => {
                 completedMissions: [mockSerializedMission],
             };
 
-            const deserialized = Player.Deserialize(serializedPlayer, universeBackend);
+            const deserialized = Player.Deserialize(serializedPlayer, universeBackend, missions);
 
             // Should handle missions gracefully (they will be filtered out if invalid)
             expect(Array.isArray(deserialized.currentMissions)).toBe(true);
@@ -296,21 +301,21 @@ describe("Player", () => {
         });
 
         it("should handle null and edge case values correctly", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             // Set edge cases
             player.currentItinerary = null;
             player.timePlayedSeconds = 0.123456789; // Fractional seconds
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             expect(deserialized.currentItinerary).toBeNull();
             expect(deserialized.timePlayedSeconds).toBe(0); // Should be rounded
         });
 
         it("should validate serialized data against schema", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
             const serialized = Player.Serialize(player);
 
             const validationResult = SerializedPlayerSchema.safeParse(serialized);
@@ -318,7 +323,7 @@ describe("Player", () => {
         });
 
         it("should preserve deep nested object references correctly", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             // Add complex nested data
             const systemCoords: StarSystemCoordinates = {
@@ -335,7 +340,7 @@ describe("Player", () => {
             player.currentItinerary = [systemCoords, systemCoords];
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             // Verify deep equality but separate object references
             expect(deserialized.visitedSystemHistory[0]).toEqual(systemCoords);
@@ -355,7 +360,7 @@ describe("Player", () => {
 
     describe("Visited Objects Tracking", () => {
         it("should track visited objects correctly", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             const objectId: UniverseObjectId = {
                 systemCoordinates: {
@@ -385,7 +390,7 @@ describe("Player", () => {
         });
 
         it("should distinguish between different objects correctly", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             const objectId1: UniverseObjectId = {
                 systemCoordinates: {
@@ -436,7 +441,7 @@ describe("Player", () => {
         });
 
         it("should preserve visited objects through serialization", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             const objectId: UniverseObjectId = {
                 systemCoordinates: {
@@ -453,7 +458,7 @@ describe("Player", () => {
             player.addVisitedObjectIfNew(objectId);
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             expect(deserialized.hasVisitedObject(objectId)).toBe(true);
             expect(deserialized.discoveries.local).toHaveLength(1);
@@ -463,7 +468,7 @@ describe("Player", () => {
 
     describe("Balance and Name Management", () => {
         it("should manage name changes with observable notifications", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
             let notifiedName = "";
 
             player.onNameChangedObservable.add((name) => {
@@ -477,7 +482,7 @@ describe("Player", () => {
         });
 
         it("should manage balance changes with observable notifications", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
             let notifiedBalance = 0;
 
             player.onBalanceChangedObservable.add((balance) => {
@@ -491,7 +496,7 @@ describe("Player", () => {
         });
 
         it("should handle pay and earn operations correctly", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
             const initialBalance = player.getBalance();
 
             player.earn(5000);
@@ -502,7 +507,7 @@ describe("Player", () => {
         });
 
         it("should allow negative balances from pay operations", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             player.pay(player.getBalance() + 1000);
             expect(player.getBalance()).toBe(-1000);
@@ -511,8 +516,8 @@ describe("Player", () => {
 
     describe("Deep Copy Functionality", () => {
         it("should perform deep copy with copyFrom method", () => {
-            const sourcePlayer = Player.Default(universeBackend);
-            const targetPlayer = Player.Default(universeBackend);
+            const sourcePlayer = Player.Default(universeBackend, missions);
+            const targetPlayer = Player.Default(universeBackend, missions);
 
             // Modify source player
             sourcePlayer.setName("Source Player");
@@ -572,8 +577,8 @@ describe("Player", () => {
         });
 
         it("should handle null itinerary in copyFrom", () => {
-            const sourcePlayer = Player.Default(universeBackend);
-            const targetPlayer = Player.Default(universeBackend);
+            const sourcePlayer = Player.Default(universeBackend, missions);
+            const targetPlayer = Player.Default(universeBackend, missions);
 
             sourcePlayer.currentItinerary = null;
 
@@ -608,7 +613,7 @@ describe("Player", () => {
                 },
             };
 
-            const player = Player.Deserialize(serializedData, universeBackend);
+            const player = Player.Deserialize(serializedData, universeBackend, missions);
 
             expect(player.visitedSystemHistory).toEqual([]);
             expect(player.discoveries.local).toEqual([]);
@@ -620,7 +625,7 @@ describe("Player", () => {
             expect(player.spareSpaceshipComponents.size).toBe(0);
         });
 
-        it("drops missions whose asteroid field is missing and restores the other missions", () => {
+        it("preserves missions whose asteroid field module is missing while restoring other missions", () => {
             const { system } = getLoneStarSystem();
             universeBackend.registerAuthoredSystem(system);
             const star = { systemCoordinates: system.coordinates, idInSystem: system.stellarObjects[0].id };
@@ -628,7 +633,7 @@ describe("Player", () => {
                 missionGiver: star,
                 tree: { type: "fly_by", objectId: star, state: FlyByState.NOT_IN_SYSTEM },
                 reward: 1000,
-                type: MissionType.SIGHT_SEEING_FLY_BY,
+                type: SightSeeingMissionType.FLY_BY,
             };
             const missingAsteroidField: MissionSerialized = {
                 missionGiver: star,
@@ -638,9 +643,9 @@ describe("Player", () => {
                     state: AsteroidFieldMissionState.NOT_IN_SYSTEM,
                 },
                 reward: 1000,
-                type: MissionType.SIGHT_SEEING_ASTEROID_FIELD,
+                type: "sightSeeingAsteroidField",
             };
-            const savedPlayer = Player.Serialize(Player.Default(universeBackend));
+            const savedPlayer = Player.Serialize(Player.Default(universeBackend, missions));
             const player = Player.Deserialize(
                 {
                     ...savedPlayer,
@@ -648,14 +653,17 @@ describe("Player", () => {
                     completedMissions: [missingAsteroidField, flyBy],
                 },
                 universeBackend,
+                missions,
             );
 
             expect(player.currentMissions.map((mission) => mission.serialize())).toEqual([flyBy]);
             expect(player.completedMissions.map((mission) => mission.serialize())).toEqual([flyBy]);
+            expect(player.unavailableCurrentMissions).toEqual([missingAsteroidField]);
+            expect(player.unavailableCompletedMissions).toEqual([missingAsteroidField]);
         });
 
         it("should preserve exact floating point precision where possible", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             const preciseCoordinates: StarSystemCoordinates = {
                 starSectorX: 1,
@@ -669,13 +677,13 @@ describe("Player", () => {
             player.visitedSystemHistory.push(preciseCoordinates);
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             expect(deserialized.visitedSystemHistory[0]).toEqual(preciseCoordinates);
         });
 
         it("should handle very large collections efficiently", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             // Add many discoveries
             const startTime = Date.now();
@@ -695,7 +703,7 @@ describe("Player", () => {
             }
 
             const serialized = Player.Serialize(player);
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
             const endTime = Date.now();
 
             expect(deserialized.discoveries.local).toHaveLength(1000);
@@ -720,7 +728,7 @@ describe("Player", () => {
 
     describe("Observable Behavior", () => {
         it("should not trigger observables during deserialization", () => {
-            const player = Player.Default(universeBackend);
+            const player = Player.Default(universeBackend, missions);
 
             let nameChangeCount = 0;
             let balanceChangeCount = 0;
@@ -742,7 +750,7 @@ describe("Player", () => {
             balanceChangeCount = 0;
 
             // Deserialize should not trigger observables
-            const deserialized = Player.Deserialize(serialized, universeBackend);
+            const deserialized = Player.Deserialize(serialized, universeBackend, missions);
 
             expect(nameChangeCount).toBe(0);
             expect(balanceChangeCount).toBe(0);

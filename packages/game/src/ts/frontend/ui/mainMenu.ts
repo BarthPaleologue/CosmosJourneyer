@@ -368,7 +368,19 @@ export class MainMenu {
         const finalRotation = Quaternion.Identity();
         alignRotationToRef(initialRotation, localForward, newForward, finalRotation);
 
-        const targetPosition = positionNearObjectAsteroidField(celestialBody, starSystemController, 0.9);
+        const ringVolume = starSystemController.getRingVolumesForBody(celestialBody.model.id)[0];
+        let targetPosition: Vector3;
+        if (ringVolume !== undefined) {
+            targetPosition = positionNearObjectAsteroidField(ringVolume, starSystemController, 0.9);
+        } else {
+            targetPosition = celestialBody
+                .getTransform()
+                .getAbsolutePosition()
+                .subtract(this.controls.getTransform().getAbsolutePosition())
+                .normalize()
+                .scale(celestialBody.getBoundingRadius() * 2)
+                .add(celestialBody.getTransform().getAbsolutePosition());
+        }
 
         const rotationAnimation = CustomAnimation.FromTo(
             initialRotation,

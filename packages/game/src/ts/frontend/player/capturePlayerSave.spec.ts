@@ -22,6 +22,8 @@ import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend"
 import { getLoneStarSystem } from "@/backend/universe/customSystems/loneStar";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
+import { MissionService } from "@/frontend/missions/missionService";
+
 import { capturePlayerSave } from "./capturePlayerSave";
 import { Player } from "./player";
 
@@ -30,7 +32,7 @@ describe("capturePlayerSave", () => {
         "snapshots the player and ship location before thumbnail creation (station: %s)",
         async (stationId) => {
             const { system } = getLoneStarSystem();
-            const player = Player.Default(new UniverseBackend(new SystemEntityBackend()));
+            const player = Player.Default(new UniverseBackend(new SystemEntityBackend()), new MissionService());
             const ship = player.serializedSpaceships[0];
             if (ship === undefined) {
                 throw new Error("Default player has no spaceship");

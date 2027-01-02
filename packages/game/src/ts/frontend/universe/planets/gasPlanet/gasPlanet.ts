@@ -34,7 +34,6 @@ import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { AtmosphereUniforms } from "@/frontend/postProcesses/atmosphere/atmosphereUniforms";
 import type { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
 import { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
-import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 
 import type { ItemPool } from "@/utils/itemPool";
 
@@ -59,7 +58,6 @@ export class GasPlanet implements CelestialBodyBase<"gasPlanet">, Cullable {
     readonly atmosphereUniforms: AtmosphereUniforms;
 
     readonly ringsUniforms: RingsUniforms | null;
-    readonly asteroidField: AsteroidField | null;
 
     /**
      * Creates a gas-planet presentation with its atmosphere, surface, and rings.
@@ -114,17 +112,8 @@ export class GasPlanet implements CelestialBodyBase<"gasPlanet">, Cullable {
 
         if (this.model.rings !== null) {
             this.ringsUniforms = RingsUniforms.New(this.model.rings, textures, Settings.RINGS_FADE_OUT_DISTANCE, scene);
-
-            this.asteroidField = new AsteroidField(
-                this.model.seed,
-                this.getTransform(),
-                this.model.rings.innerRadius,
-                this.model.rings.outerRadius,
-                scene,
-            );
         } else {
             this.ringsUniforms = null;
-            this.asteroidField = null;
         }
     }
 
@@ -159,7 +148,6 @@ export class GasPlanet implements CelestialBodyBase<"gasPlanet">, Cullable {
     public dispose(ringsLutPool: ItemPool<RingsProceduralPatternLut>): void {
         this.mesh.dispose();
         this.getMaterial().dispose();
-        this.asteroidField?.dispose();
         this.ringsUniforms?.dispose(ringsLutPool);
     }
 

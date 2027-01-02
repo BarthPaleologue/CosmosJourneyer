@@ -29,10 +29,11 @@ import { lookAt } from "@/frontend/helpers/transform";
 import { CelestialBodyUberShaderPass } from "@/frontend/postProcesses/celestialBodyUberShader/celestialBodyUberShaderPass";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 import { RingsProceduralPatternLut } from "@/frontend/postProcesses/rings/ringsProceduralLut";
-import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
 import { GasPlanet } from "@/frontend/universe/planets/gasPlanet/gasPlanet";
 
 import { ItemPool } from "@/utils/itemPool";
+
+import { AsteroidField } from "@/modules/asteroidFields/asteroidField";
 
 import { enablePhysics } from "../utils";
 
@@ -81,10 +82,11 @@ export async function createSaturnScene(
     if (gasPlanetModel.rings !== null) {
         asteroidField = new AsteroidField(
             0,
-            planet.getTransform(),
             gasPlanetModel.rings.innerRadius,
             gasPlanetModel.rings.outerRadius,
             scene,
+            assets.objects.asteroids,
+            "asteroidField_saturn",
         );
     }
 
@@ -110,7 +112,7 @@ export async function createSaturnScene(
 
         planet.updateMaterial([light], deltaSeconds);
 
-        asteroidField?.update(camera.globalPosition, assets.objects.asteroids, deltaSeconds);
+        asteroidField?.update(camera.globalPosition, deltaSeconds);
     });
 
     attachImageProcessingPipeline(scene, [camera], { depthRendererManager });

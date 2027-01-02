@@ -16,13 +16,14 @@
 //  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
-import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { IDisposable, Scene } from "@babylonjs/core/scene";
 import { meters } from "@cosmos-journeyer/physics";
 import type { Meters, Seconds } from "@cosmos-journeyer/physics";
 import { getRngFromSeed } from "@cosmos-journeyer/random";
 
 import type { Asteroid } from "@/frontend/assets/objects/asteroids";
+import type { SystemContent } from "@/frontend/systemEntity/systemEntity";
 
 import type { RingVolume } from "@/utils/ringVolume";
 
@@ -32,11 +33,9 @@ import { AsteroidPatch } from "./asteroidPatch";
  * An asteroid field is basically a collection of instance chunks that can be created and destroyed depending on where the player is.
  * This allows to only render the asteroids close to the player, saving immense resources.
  */
-export class AsteroidField implements IDisposable {
+export class AsteroidField implements SystemContent, IDisposable {
     readonly seed: number;
     readonly rng: (step: number) => number;
-
-    readonly parent: TransformNode;
 
     readonly averageRadius: number;
     readonly spread: number;
@@ -51,23 +50,36 @@ export class AsteroidField implements IDisposable {
 
     readonly neighborCellsRenderRadius = 2;
 
+    private readonly root: TransformNode;
+
+    private readonly asteroids: ReadonlyArray<Asteroid>;
+
     private readonly patches = new Map<string, { patch: AsteroidPatch; cellX: number; cellZ: number }>();
 
     readonly scene: Scene;
 
     /**
-     * Creates a new asteroid field around a given transform
+     * Creates a new asteroid field owning its local transform and chunks.
      * @param seed The seed of the asteroid field
-     * @param parent A parent transform node for the asteroids
-     * @param innerRadius The minimum distance from the parent at which asteroids can spawn
-     * @param outerRadius The maximum distance from the parent at which asteroids can spawn
+     * @param innerRadius The minimum distance from the field origin at which asteroids can spawn
+     * @param outerRadius The maximum distance from the field origin at which asteroids can spawn
      * @param scene The scene where the asteroid field exists
+     * @param asteroids Shared asteroid mesh and physics shape variants.
+     * @param name Transform name, typically the stable entity identifier.
      */
-    constructor(seed: number, parent: TransformNode, innerRadius: Meters, outerRadius: Meters, scene: Scene) {
+    constructor(
+        seed: number,
+        innerRadius: Meters,
+        outerRadius: Meters,
+        scene: Scene,
+        asteroids: ReadonlyArray<Asteroid>,
+        name: string,
+    ) {
         this.seed = seed;
         this.rng = getRngFromSeed(this.seed);
 
-        this.parent = parent;
+        this.root = new TransformNode(name, scene);
+        this.asteroids = asteroids;
 
         this.innerRadius = innerRadius;
         this.outerRadius = outerRadius;
@@ -79,9 +91,12 @@ export class AsteroidField implements IDisposable {
     }
 
     public getRingVolume(): RingVolume {
+        this.root.computeWorldMatrix(true);
+        const worldMatrix = this.root.getWorldMatrix();
+        const normal = Vector3.TransformNormal(Vector3.Up(), worldMatrix).normalize();
         return {
-            center: this.parent.position,
-            normal: this.parent.up,
+            center: this.root.getAbsolutePosition().clone(),
+            normal,
             innerRadius: this.innerRadius,
             outerRadius: this.outerRadius,
             halfThickness: meters(this.patchThickness / 2),
@@ -92,13 +107,13 @@ export class AsteroidField implements IDisposable {
      * Updates the asteroid field. The position of the camera is used to determine which chunks to load and unload.
      * The delta seconds are used to fade in and out the chunks
      * @param cameraWorldPosition The position of the camera in world space
-     * @param asteroids - The asteroid instances currently assigned to nearby patches.
      * @param deltaSeconds The seconds elapsed since last frame
      */
-    public update(cameraWorldPosition: Vector3, asteroids: ReadonlyArray<Asteroid>, deltaSeconds: Seconds): void {
-        const planetInverseWorld = this.parent.getWorldMatrix().clone().invert();
+    public update(cameraWorldPosition: Vector3, deltaSeconds: Seconds): void {
+        this.root.computeWorldMatrix(true);
+        const fieldInverseWorld = this.root.getWorldMatrix().clone().invert();
 
-        const cameraLocalPosition = Vector3.TransformCoordinates(cameraWorldPosition, planetInverseWorld);
+        const cameraLocalPosition = Vector3.TransformCoordinates(cameraWorldPosition, fieldInverseWorld);
 
         const cameraCellX = Math.round(cameraLocalPosition.x / this.patchSize);
         const cameraCellY = Math.round(cameraLocalPosition.y / this.patchSize) / 5.0;
@@ -119,7 +134,7 @@ export class AsteroidField implements IDisposable {
 
                 this.patches.delete(key);
             } else {
-                patch.update(cameraWorldPosition, asteroids, deltaSeconds);
+                patch.update(cameraWorldPosition, this.asteroids, deltaSeconds);
             }
         }
 
@@ -158,7 +173,7 @@ export class AsteroidField implements IDisposable {
                         this.patchThickness,
                         this.innerRadius,
                         this.outerRadius,
-                        asteroids.length - 1,
+                        this.asteroids.length - 1,
                         this.rng,
                     );
                 const patch = new AsteroidPatch(
@@ -167,7 +182,7 @@ export class AsteroidField implements IDisposable {
                     typeIndices,
                     rotationAxes,
                     rotationSpeeds,
-                    this.parent,
+                    this.root,
                 );
                 patch.createInstances();
 
@@ -182,6 +197,11 @@ export class AsteroidField implements IDisposable {
         }
 
         this.patches.clear();
+        this.root.dispose();
+    }
+
+    getTransform(): TransformNode {
+        return this.root;
     }
 
     /**

@@ -27,6 +27,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { loadParticleTextures } from "@/frontend/assets/textures/particles";
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import { StarMapView } from "@/frontend/starmap/starMapView";
@@ -54,7 +55,7 @@ export async function createStarMapViewScene(
     universeBackend.registerAuthoredSystem(systemContent.system);
     universeBackend.registerAuthoredEntities(systemContent.system.coordinates, systemContent.entities);
 
-    const player = Player.Default(universeBackend);
+    const player = Player.Default(universeBackend, new MissionService());
 
     const encyclopaediaGalactica = new EncyclopaediaGalacticaLocal(universeBackend);
 

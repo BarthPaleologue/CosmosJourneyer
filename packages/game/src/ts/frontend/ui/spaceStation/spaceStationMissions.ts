@@ -23,7 +23,7 @@ import type { TFunction } from "i18next";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
-import { generateSightseeingMissions } from "@/frontend/missions/generateSightSeeingMissions";
+import type { MissionBoardService } from "@/frontend/missions/mission";
 import type { Player } from "@/frontend/player/player";
 
 import { MissionContainer } from "./missionContainer";
@@ -33,6 +33,7 @@ import { MissionContainer } from "./missionContainer";
  * @param stationId Universe identifier of the station offering the missions
  * @param player The player for which the missions are generated
  * @param universeBackend Backend used to resolve the station's star system.
+ * @param missions Mission service owning providers and category presentation.
  * @param soundPlayer Sound player passed to each mission entry.
  * @param t Translation function for mission labels and actions.
  * @returns Mission entries, or an error when the station system cannot be resolved.
@@ -41,10 +42,11 @@ export function generateMissionsDom(
     stationId: DeepReadonly<UniverseObjectId>,
     player: Player,
     universeBackend: UniverseBackend,
+    missions: MissionBoardService,
     soundPlayer: ISoundPlayer,
     t: TFunction,
 ): Result<HTMLDivElement, Error> {
-    const sightSeeingMissionsResult = generateSightseeingMissions(stationId, universeBackend, player, Date.now());
+    const sightSeeingMissionsResult = missions.generateMissions(stationId, universeBackend, player, Date.now());
     if (!sightSeeingMissionsResult.success) {
         return sightSeeingMissionsResult;
     }
@@ -66,7 +68,7 @@ export function generateMissionsDom(
     htmlRoot.appendChild(missionList);
 
     sightSeeingMissions.forEach((mission) => {
-        const missionContainer = new MissionContainer(mission, player, universeBackend, soundPlayer, t);
+        const missionContainer = new MissionContainer(mission, player, universeBackend, missions, soundPlayer, t);
         missionList.appendChild(missionContainer.rootNode);
     });
 

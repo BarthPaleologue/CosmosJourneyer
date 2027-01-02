@@ -17,8 +17,6 @@
 
 import type { RingsUniforms } from "@/frontend/postProcesses/rings/ringsUniform";
 
-import type { AsteroidField } from "../asteroidFields/asteroidField";
-
 /**
  * Describes objects that can have a ring system
  */
@@ -27,9 +25,4 @@ export interface CanHaveRings {
      * Returns the uniforms used to render the rings, or null if the object has no rings
      */
     readonly ringsUniforms: RingsUniforms | null;
-
-    /**
-     * Returns the asteroid belt of the object's ring, or null if the object has no rings
-     */
-    readonly asteroidField: AsteroidField | null;
 }

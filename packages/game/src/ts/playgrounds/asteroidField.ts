@@ -33,8 +33,9 @@ import { DefaultControls } from "@/frontend/controls/defaultControls/defaultCont
 import { getDeltaSeconds } from "@/frontend/helpers/time";
 import { lookAt } from "@/frontend/helpers/transform";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
-import { AsteroidField } from "@/frontend/universe/asteroidFields/asteroidField";
-import { AsteroidPatch } from "@/frontend/universe/asteroidFields/asteroidPatch";
+
+import { AsteroidField } from "@/modules/asteroidFields/asteroidField";
+import { AsteroidPatch } from "@/modules/asteroidFields/asteroidPatch";
 
 import { enablePhysics } from "./utils";
 
@@ -84,10 +85,11 @@ export async function createAsteroidFieldScene(
 
     const belt = new AsteroidField(
         42,
-        sphere,
         meters(beltRadius - beltSpread / 2),
         meters(beltRadius + beltRadius / 2),
         scene,
+        asteroids,
+        "asteroidField_playground",
     );
 
     const torus = MeshBuilder.CreateTorus(
@@ -103,7 +105,7 @@ export async function createAsteroidFieldScene(
 
     scene.onBeforeRenderObservable.add(() => {
         defaultControls.update(getDeltaSeconds(engine));
-        belt.update(defaultControls.getTransform().getAbsolutePosition(), asteroids, getDeltaSeconds(engine));
+        belt.update(defaultControls.getTransform().getAbsolutePosition(), getDeltaSeconds(engine));
     });
 
     attachImageProcessingPipeline(scene, [camera]);

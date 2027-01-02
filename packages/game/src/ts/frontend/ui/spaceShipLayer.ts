@@ -21,6 +21,7 @@ import type { TFunction } from "i18next";
 import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
+import type { MissionTypePresentationLookup } from "@/frontend/missions/mission";
 import type { MissionContext } from "@/frontend/missions/missionContext";
 import type { Player } from "@/frontend/player/player";
 import type { Spaceship } from "@/frontend/spaceship/spaceship";
@@ -61,6 +62,7 @@ export class SpaceShipLayer {
         player: Player,
         targetingSystem: TargetingSystem,
         universeBackend: UniverseBackend,
+        missions: MissionTypePresentationLookup,
         soundPlayer: ISoundPlayer,
         t: TFunction,
     ) {
@@ -105,7 +107,7 @@ export class SpaceShipLayer {
         fuelIcon.alt = "Fuel canister icon";
         this.fuelIndicator.appendChild(fuelIcon);
 
-        this.currentMissionDisplay = new CurrentMissionDisplay(player, universeBackend, soundPlayer, this.t);
+        this.currentMissionDisplay = new CurrentMissionDisplay(player, universeBackend, missions, soundPlayer, this.t);
         this.root.appendChild(this.currentMissionDisplay.rootNode);
 
         this.cursor = document.createElement("div");

@@ -7,6 +7,7 @@ import { getSolSystemModel } from "@/backend/universe/customSystems/sol/sol";
 import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { SoundPlayerMock } from "@/frontend/audio/soundPlayer";
+import { MissionService } from "@/frontend/missions/missionService";
 import { Player } from "@/frontend/player/player";
 import { installTestDialogSupport } from "@/frontend/test/dialog";
 import { NotificationManagerMock } from "@/frontend/ui/notificationManager";
@@ -25,11 +26,13 @@ describe("station service identity", () => {
         const i18n = createInstance();
         await i18n.init({ lng: "en-US", resources: { "en-US": { spaceStation: enUS } } });
         backend = new UniverseBackend(new SystemEntityBackend());
-        player = Player.Default(backend);
+        const missions = new MissionService();
+        player = Player.Default(backend, missions);
         layer = new SpaceStationLayer(
             player,
             new EncyclopaediaGalacticaLocal(backend),
             backend,
+            missions,
             new SoundPlayerMock(),
             new NotificationManagerMock(),
             i18n.t,

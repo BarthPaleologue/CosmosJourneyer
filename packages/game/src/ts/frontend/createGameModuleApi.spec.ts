@@ -12,6 +12,7 @@ import { ok } from "@cosmos-journeyer/typescript";
 import type { StarSystemModel } from "@cosmos-journeyer/universe-model";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Mock } from "vitest";
+import { z } from "zod";
 
 import { SystemEntityBackend } from "@/backend/systemEntity/systemEntityBackend";
 import type { SystemContentModel } from "@/backend/systemEntity/systemEntityModel";
@@ -31,6 +32,7 @@ import { createGameModuleApi } from "./createGameModuleApi";
 import type { ClusteredLightingRegion } from "./helpers/clusteredLightingSystem";
 import { DepthRendererManager } from "./helpers/depthRendererManager";
 import { createHavokForTests } from "./helpers/havokTest";
+import { MissionService } from "./missions/missionService";
 import { StarMapSystemInfoRegistry } from "./starmap/starMapSystemInfoRegistry";
 import { makeSystemContentType } from "./systemEntity/systemEntity";
 import type { SystemContent, SystemEntity } from "./systemEntity/systemEntity";
@@ -64,6 +66,7 @@ describe("module entity capabilities", () => {
     let ignored: SystemEntity;
     let geometry: SpatialGeometry;
     let disposeContent: Mock<() => void>;
+    let missions: MissionService;
     beforeAll(async () => {
         havok = await createHavokForTests();
     });
@@ -75,6 +78,7 @@ describe("module entity capabilities", () => {
         processors = new SystemEntityProcessors();
         loader = new SystemEntityLoader();
         starMapSystemInfo = new StarMapSystemInfoRegistry();
+        missions = new MissionService();
         api = createGameModuleApi(
             new UniverseBackend(new SystemEntityBackend()),
             loader,
@@ -82,6 +86,7 @@ describe("module entity capabilities", () => {
             new ModuleAssetRegistry(),
             starMapSystemInfo,
             i18n,
+            missions,
         );
         const model = getVestaModel().systemEntities[0];
         if (model === undefined) {
@@ -264,6 +269,52 @@ describe("module entity capabilities", () => {
         const controller = await createController();
         expect(controller.getLandableFacilities()).toEqual([]);
         expect(controller.getLandableFacilityById(entity.model.id)).toBeUndefined();
+    });
+
+    it("exposes mission node, category and provider registration through the module API", () => {
+        api.missions.registerType("apiCategory", { translationKey: "missions:sightseeing:flyBy" });
+        expect(() => {
+            api.missions.registerType("apiCategory", { translationKey: "missions:sightseeing:flyBy" });
+        }).toThrow('Mission type "apiCategory" is already registered');
+
+        api.missions.registerNodeType("api_node", {
+            schema: z.object({ type: z.literal("api_node") }),
+            deserialize: () => null,
+        });
+        const backend = new UniverseBackend(new SystemEntityBackend());
+        const nodeResult = missions.deserializeNode({ type: "api_node" }, backend);
+        expect(nodeResult).toMatchObject({ type: "unavailable", reason: "missingTarget" });
+        api.missions.unregisterNodeType("api_node");
+        expect(missions.deserializeNode({ type: "api_node" }, backend)).toMatchObject({
+            type: "unavailable",
+            reason: "unknownType",
+        });
+        api.missions.unregisterType("apiCategory");
+
+        const provider = vi.fn(() => []);
+        api.missions.registerProvider("apiProvider", provider);
+        expect(() => {
+            api.missions.registerProvider("apiProvider", provider);
+        }).toThrow('Mission provider "apiProvider" is already registered');
+        api.missions.unregisterProvider("apiProvider");
+        expect(() => {
+            api.missions.registerProvider("apiProvider", provider);
+        }).not.toThrow();
+    });
+
+    it("collects ring volumes from in-frame entities owned by a body", async () => {
+        const ringVolume = {
+            center: new Vector3(1, 2, 3),
+            normal: Vector3.Up(),
+            innerRadius: meters(100),
+            outerRadius: meters(200),
+            halfThickness: meters(10),
+        };
+        api.systemEntities.registerRingVolume(type, () => [ringVolume]);
+        const controller = await createController();
+        const [star] = controller.getStellarObjects();
+        expect(controller.getRingVolumesForBody(star.model.id)).toEqual([ringVolume]);
+        expect(controller.getRingVolumesForBody("other")).toEqual([]);
     });
 
     it("shares module information registrations with the game's star-map registry", () => {

@@ -14,6 +14,7 @@ import { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import { ModuleAssetRegistry } from "@/frontend/assets/moduleAssetRegistry";
 import { createGameModuleApi } from "@/frontend/createGameModuleApi";
+import { MissionService } from "@/frontend/missions/missionService";
 import { StarMapSystemInfoRegistry } from "@/frontend/starmap/starMapSystemInfoRegistry";
 import type { SystemEntity } from "@/frontend/systemEntity/systemEntity";
 import { SystemEntityLoader } from "@/frontend/systemEntity/systemEntityLoader";
@@ -43,7 +44,15 @@ describe("orbital facilities module", () => {
         info = new StarMapSystemInfoRegistry();
         i18n = await I18n.New();
         OrbitalFacilitiesModule.setup(
-            createGameModuleApi(backend, new SystemEntityLoader(), processors, new ModuleAssetRegistry(), info, i18n),
+            createGameModuleApi(
+                backend,
+                new SystemEntityLoader(),
+                processors,
+                new ModuleAssetRegistry(),
+                info,
+                i18n,
+                new MissionService(),
+            ),
         );
     });
     afterEach(() => {

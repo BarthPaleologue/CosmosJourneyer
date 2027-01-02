@@ -21,6 +21,7 @@ import type { UniverseBackend } from "@/backend/universe/universeBackend";
 
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
 import type { ISoundPlayer } from "@/frontend/audio/soundPlayer";
+import type { MissionRestorationService } from "@/frontend/missions/mission";
 import { AiSpaceshipControls } from "@/frontend/spaceship/aiSpaceshipControls";
 import { Spaceship } from "@/frontend/spaceship/spaceship";
 
@@ -37,8 +38,9 @@ export class AiPlayerControls {
         scene: Scene,
         assets: RenderingAssets,
         soundPlayer: ISoundPlayer,
+        missions: MissionRestorationService,
     ): Promise<AiPlayerControls> {
-        const player = Player.Default(universeBackend);
+        const player = Player.Default(universeBackend, missions);
         player.setName("AI");
 
         const spaceshipSerialized = player.serializedSpaceships.shift();

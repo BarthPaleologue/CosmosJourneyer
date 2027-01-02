@@ -31,6 +31,7 @@ The game's entry point is `CosmosJourneyer`. It owns the following:
 - An `ICosmosJourneyerBackend` responsible for producing data models.
 - The Babylon 3d engine instance, responsible for using the GPU.
 - The player's current state.
+- A `MissionService` responsible for mission node/category registries, mission providers, and save restoration.
 - A `StarSystemView` responsible for gameplay and rendering inside a star system.
 - A `StarMapView` responsible for rendering the star map.
 - `GameModule` setup, responsible for adding new content.
@@ -68,3 +69,5 @@ The game can be extended using modules loaded by `CosmosJourneyer` at startup.
 Following the separation between data models and presentation, modules are expected to provide data models for the new content, and instructions on how to create presentations for these data models.
 
 For example, a module may register a system entity model inside a star system. This means a module must register a factory to turn this data model into an object that can be placed inside the 3d scene.
+
+Modules can contribute gameplay through the `missions` extension point: register mission node types with their serialized schema and deserializer, declare localized mission category metadata, and register mission providers that generate offers from star-system content models. Mission generation stays deterministic and does not require loaded systems or runtime scenes. Unknown mission node payloads from unavailable modules are preserved opaquely across save/load and restored when the module is registered again.

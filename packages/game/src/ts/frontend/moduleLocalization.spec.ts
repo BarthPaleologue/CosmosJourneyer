@@ -11,6 +11,7 @@ import { setupModules } from "@/modules/moduleLoader";
 
 import { ModuleAssetRegistry } from "./assets/moduleAssetRegistry";
 import { createGameModuleApi } from "./createGameModuleApi";
+import { MissionService } from "./missions/missionService";
 import { StarMapSystemInfoRegistry } from "./starmap/starMapSystemInfoRegistry";
 import { SystemEntityLoader } from "./systemEntity/systemEntityLoader";
 import { SystemEntityProcessors } from "./systemEntity/systemEntityProcessors";
@@ -34,6 +35,7 @@ describe("module localization", () => {
             new ModuleAssetRegistry(),
             info,
             translations,
+            new MissionService(),
         );
     });
     afterEach(() => {
@@ -123,6 +125,7 @@ describe("module localization", () => {
             new ModuleAssetRegistry(),
             secondInfo,
             secondTranslations,
+            new MissionService(),
         );
         const id = "alpha";
         const firstModule: GameModule = {
