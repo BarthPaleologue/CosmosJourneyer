@@ -92,7 +92,7 @@ export function createChunkBuffers(task: BuildChunkWorkerPayload): TerrainBuffer
 
     const terrainSettings = createTerrainSettings(planetModel);
 
-    const buildData: BuildData = new BuildData(
+    const buildData = new BuildData(
         task.depth,
         faceIndexToDirection(task.faceIndex),
         task.position[0],

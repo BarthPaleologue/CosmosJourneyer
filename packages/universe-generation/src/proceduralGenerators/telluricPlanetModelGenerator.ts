@@ -38,10 +38,8 @@ import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { getCelestialBodyRadius } from "@cosmos-journeyer/universe-model";
 import type {
     AtmosphereModel,
-    CloudsModel,
     OceanModel,
     Orbit,
-    RingsModel,
     SpinModel,
     StellarObjectModel,
     TelluricPlanetModel,
@@ -164,7 +162,7 @@ export function generateTelluricPlanetModel(
     }
 
     const averageTemperature = kelvin((temperatureRange.min + temperatureRange.max) / 2);
-    const clouds: CloudsModel | null =
+    const clouds =
         ocean !== null
             ? generateCloudsModel(
                   meters(radius + ocean.depth),
@@ -188,9 +186,7 @@ export function generateTelluricPlanetModel(
         mountains_frequency: (60 * radius) / ScaledEarthRadius,
     };
 
-    const rings: RingsModel | null = uniformRandBool(0.01, rng, GenerationSteps.RINGS)
-        ? generateSeededRingsModel(radius, rng)
-        : null;
+    const rings = uniformRandBool(0.01, rng, GenerationSteps.RINGS) ? generateSeededRingsModel(radius, rng) : null;
 
     return {
         type: "telluricPlanet",

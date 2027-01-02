@@ -39,7 +39,6 @@ import type { DeepReadonly, NonEmptyArray } from "@cosmos-journeyer/typescript";
 import { getCelestialBodyRadius } from "@cosmos-journeyer/universe-model";
 import type {
     AtmosphereModel,
-    CloudsModel,
     PlanetModel,
     StellarObjectModel,
     OceanModel,
@@ -194,7 +193,7 @@ export function generateTelluricSatelliteModel(
     };
 
     const averageTemperature = kelvin((temperatureRange.min + temperatureRange.max) / 2);
-    const clouds: CloudsModel | null =
+    const clouds =
         ocean !== null
             ? generateCloudsModel(
                   meters(radius + ocean.depth),

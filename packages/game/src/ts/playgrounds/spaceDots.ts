@@ -19,7 +19,6 @@ import { Color4, FreeCamera, Quaternion, TransformNode, Vector3 } from "@babylon
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { radians } from "@cosmos-journeyer/physics";
-import type { Radians } from "@cosmos-journeyer/physics";
 
 import type { ILoadingProgressMonitor } from "@/frontend/assets/loadingProgressMonitor";
 import { SpaceDots } from "@/frontend/assets/procedural/spaceDots";
@@ -28,8 +27,8 @@ import { ensureRotationQuaternion } from "@/frontend/helpers/transform";
 import { attachImageProcessingPipeline } from "@/frontend/postProcesses/imageProcessingPipeline";
 
 const DEFAULT_THROTTLE = 0.6;
-const DEFAULT_YAW: Radians = radians(0);
-const DEFAULT_PITCH: Radians = radians(0);
+const DEFAULT_YAW = radians(0);
+const DEFAULT_PITCH = radians(0);
 const DEFAULT_ROLL = 0;
 
 /**

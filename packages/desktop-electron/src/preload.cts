@@ -22,13 +22,10 @@ const desktopApi = {
         installOnQuit: (): Promise<void> => ipcRenderer.invoke(updateIpcChannels.installOnQuit),
         installNow: (): Promise<void> => ipcRenderer.invoke(updateIpcChannels.installNow),
         openReleasePage: (): Promise<void> => ipcRenderer.invoke(updateIpcChannels.openReleasePage),
-        onStateChanged: (listener: (state: DesktopUpdateState) => void): void => {
-            ipcRenderer.on(
-                updateIpcChannels.stateChanged,
-                (_event: Electron.IpcRendererEvent, state: DesktopUpdateState) => {
-                    listener(state);
-                },
-            );
+        onStateChanged: (listener: (state: DesktopUpdateState) => void) => {
+            ipcRenderer.on(updateIpcChannels.stateChanged, (_event, state: DesktopUpdateState) => {
+                listener(state);
+            });
         },
     },
 };

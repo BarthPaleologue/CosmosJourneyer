@@ -25,7 +25,7 @@ import { Observable } from "@babylonjs/core/Misc/observable";
 import { Tools } from "@babylonjs/core/Misc/tools";
 import type { Scene } from "@babylonjs/core/scene";
 import { meters, metersPerSecond, radians, seconds } from "@cosmos-journeyer/physics";
-import type { Radians, Seconds } from "@cosmos-journeyer/physics";
+import type { Seconds } from "@cosmos-journeyer/physics";
 import type { TFunction } from "i18next";
 
 import type { RenderingAssets } from "@/frontend/assets/renderingAssets";
@@ -406,8 +406,8 @@ export class ShipControls implements Controls {
             inputPitch *= 0;
         }
 
-        let spaceDotsYawIntent: Radians = radians(0);
-        let spaceDotsPitchIntent: Radians = radians(0);
+        let spaceDotsYawIntent = radians(0);
+        let spaceDotsPitchIntent = radians(0);
 
         const warpDrive = spaceship.getInternals().getWarpDrive();
         if (warpDrive !== null && warpDrive.isEnabled()) {
