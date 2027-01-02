@@ -33,14 +33,7 @@ import {
     radians,
     wattsPerSquareMeter,
 } from "@cosmos-journeyer/physics";
-import type {
-    AmpereSquareMeters,
-    LocalStellarWindModel,
-    Meters,
-    Pascals,
-    Radians,
-    WattsPerSquareMeter,
-} from "@cosmos-journeyer/physics";
+import type { AmpereSquareMeters, LocalStellarWindModel, Meters, Pascals, Radians } from "@cosmos-journeyer/physics";
 import type { IndexedRng } from "@cosmos-journeyer/random";
 import { randRange, seededSquirrelNoise } from "@cosmos-journeyer/random";
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
@@ -126,7 +119,7 @@ export class Aurora implements SystemContent {
         }
         this.root.setEnabled(true);
 
-        let energyFlux: WattsPerSquareMeter = wattsPerSquareMeter(0);
+        let energyFlux = wattsPerSquareMeter(0);
         if (dominantWind !== null) {
             const capLatitude = getPolarCapLatitude(this.planetRadius, this.moment, dominantWind);
             energyFlux = getAuroralVisibleEnergyFlux(this.planetRadius, this.moment, dominantWind, [

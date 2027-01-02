@@ -17,7 +17,7 @@
 
 import type { DeepReadonly } from "@cosmos-journeyer/typescript";
 import { createInstance } from "i18next";
-import type { Resource, ResourceLanguage, TFunction, i18n } from "i18next";
+import type { Resource, TFunction, i18n } from "i18next";
 import { z } from "zod";
 
 import type { I18nExtensionPoint, ModuleLocales } from "./modules/i18n";
@@ -44,7 +44,7 @@ function loadResources(): Resource {
             throw new Error("Language folder is undefined: some json files are at root level in the locales folder");
         }
 
-        const subFolders: Array<string> = parts.slice(1, parts.length - 1); // (en-US/subFolder/subSubFolder/notifications.json) => ["subFolder", "subSubFolder"]
+        const subFolders = parts.slice(1, parts.length - 1); // (en-US/subFolder/subSubFolder/notifications.json) => ["subFolder", "subSubFolder"]
         const fileName = parts.at(-1); // (./en-US/notifications.json) => notifications.json
         if (fileName === undefined) {
             throw new Error("File name is undefined");
@@ -56,7 +56,7 @@ function loadResources(): Resource {
         }
 
         resources[languageFolder] = resources[languageFolder] ?? {};
-        let currentResource: ResourceLanguage = resources[languageFolder];
+        let currentResource = resources[languageFolder];
         subFolders.forEach((subFolder) => {
             if (!(subFolder in currentResource)) {
                 currentResource[subFolder] = {};

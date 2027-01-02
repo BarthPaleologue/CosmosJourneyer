@@ -31,12 +31,7 @@ export type CreateLinesMeshFunction = (
     scene: Scene,
 ) => Mesh;
 
-export const CreateGreasedLineHelper: CreateLinesMeshFunction = (
-    name: string,
-    points: ReadonlyArray<Vector3>,
-    color: LinearSrgbColor,
-    scene: Scene,
-) => {
+export const CreateGreasedLineHelper: CreateLinesMeshFunction = (name, points, color, scene) => {
     return CreateGreasedLine(
         name,
         {
@@ -53,12 +48,7 @@ export const CreateGreasedLineHelper: CreateLinesMeshFunction = (
     );
 };
 
-export const CreateLinesHelper: CreateLinesMeshFunction = (
-    name: string,
-    points: ReadonlyArray<Vector3>,
-    color: LinearSrgbColor,
-    scene: Scene,
-) => {
+export const CreateLinesHelper: CreateLinesMeshFunction = (name, points, color, scene) => {
     const color4 = new Color4(color.r, color.g, color.b, 1.0);
     const colors = points.map(() => color4);
     return CreateLines(name, { points: [...points], colors, updatable: false }, scene);

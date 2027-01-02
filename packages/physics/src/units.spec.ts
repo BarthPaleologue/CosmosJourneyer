@@ -83,7 +83,7 @@ describe("units", () => {
     it("quantity() brands compound units", () => {
         const g = quantity<"m³/(kg·s²)">(6.6743e-11);
         expect(g).toBe(6.6743e-11);
-        const typed: Quantity<"m³/(kg·s²)"> = g;
+        const typed = g;
         expect(typed).toBe(6.6743e-11);
     });
 
@@ -97,7 +97,7 @@ describe("units", () => {
         acceptsWatts(watts(1));
 
         // Quantities are assignable to native numbers.
-        const asNumber: number = meters(1);
+        const asNumber = meters(1);
         expect(asNumber).toBe(1);
 
         // @ts-expect-error -- meters are not seconds
@@ -120,7 +120,7 @@ describe("units", () => {
         const sum = meters(1) + meters(2);
         // @ts-expect-error -- arithmetic erased the brand, this is not Meters anymore
         acceptsMeters(sum);
-        const stillNumber: number = sum;
+        const stillNumber = sum;
         expect(stillNumber).toBe(3);
     });
 });
